@@ -127,8 +127,10 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
     // Nothing is taken in `lines` for this request, so the checkpoint may fall. The guess is served once the
     // checkpoint that holds this request is sealed. Whoever asks again with the same key — the relay of a machine
     // that was rewound after a wrong guess — is given the true answer instead, on a connection of its own.
+    // The effect is found on the history the caller stands on now, not under the machine id it was first asked
+    // for: a rewound machine has a new id, and the key is what carries the request over.
     const mine = (): Effect | undefined =>
-      [...ledger.effects.values()].findLast((effect) => effect.machine === machine && (key ? effect.key === key : effect.key === undefined));
+      effectsOn(ledger, ledger.open.get(machine)!).findLast((effect) => (key ? effect.key === key : effect.key === undefined));
     const answer = (effect: Effect): void =>
       reply(response, 200, { status: effect.state, effect_id: effect.id, answer: effect.answer }, { "x-undo": "answer" });
 

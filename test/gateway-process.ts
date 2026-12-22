@@ -8,7 +8,7 @@ import { Lines } from "../src/lines.ts";
 import { type Routes, Sender } from "../src/sender.ts";
 import { Store } from "../src/store.ts";
 
-const [home, routesText] = process.argv.slice(2) as [string, string];
+const [home, routesText, at] = process.argv.slice(2) as [string, string, string?];
 const routes = JSON.parse(routesText) as Routes;
 const store = new Store(join(home, "ledger.db"));
 const sender = new Sender(store, routes);
@@ -26,8 +26,10 @@ const door: RequestListener = (request, response) => {
   void machinesDoor(store, routes, async () => (typeof machine === "string" ? machine : undefined), tls ? ["api.payments.example"] : [], lines)(request, response);
 };
 const ports: number[] = [];
+const base = at ? Number(at) : 0;
 for (const machines of [guarded(door), ...(tls ? [guarded(door, tls)] : [])]) {
-  await new Promise<void>((done) => machines.listen(0, "127.0.0.1", done));
+  // Fixed ports, when one is given, so that a gateway that ends and starts again is found at the same addresses.
+  await new Promise<void>((done) => machines.listen({ port: base === 0 ? 0 : base + ports.length, host: "127.0.0.1" }, done));
   ports.push((machines.address() as AddressInfo).port);
 }
 console.log(ports.join(" "));

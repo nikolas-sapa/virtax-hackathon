@@ -14,7 +14,7 @@ import { operator } from "../src/operator.ts";
 const SITE = "api.payments.example";
 interface Arrived { method: string; path: string; headers: IncomingHttpHeaders; body: Buffer }
 
-async function setUp(t: TestContext) {
+async function setUp(t: TestContext, guess?: string) {
   const home = mkdtempSync(join(tmpdir(), "undo-"));
   execFileSync(join(import.meta.dirname, "../infra/certificates.sh"), [home, SITE]);
   const arrived: Arrived[] = [];
@@ -26,7 +26,7 @@ async function setUp(t: TestContext) {
   });
   await new Promise<void>((done) => website.listen(0, "127.0.0.1", done));
   const url = `http://127.0.0.1:${(website.address() as AddressInfo).port}`;
-  const routes = JSON.stringify({ [SITE]: { url, token: "SITE_TOKEN" }, pay: { url } });
+  const routes = JSON.stringify({ [SITE]: { url, token: "SITE_TOKEN", ...(guess === undefined ? {} : { guess }) }, pay: { url } });
   const gateway = spawn(process.execPath, [join(import.meta.dirname, "gateway-process.ts"), home, routes], { env: { ...process.env, SITE_TOKEN: "ours" }, stdio: ["ignore", "pipe", "inherit"] });
   t.after(() => {
     gateway.kill("SIGKILL");
@@ -175,4 +175,60 @@ test("what is not held is refused", async (t) => {
   assert.equal((await call("a", { path: "*" })).status, 400);
   assert.equal((await call("a", { body: Buffer.alloc(300_000), headers: { "content-length": "300000" } })).status, 413);
   assert.equal((await operate.ledger()).effects.length, 0);
+});
+
+test("a guessed site is answered at the checkpoint, and the truth when the same key asks again", async (t) => {
+  const { call, operate, seal, arrived } = await setUp(t, '{"status":"paid"}');
+  await operate.run({ do: "begin", machine: "a" });
+  const waiting = call("a", { path: "/v1/charges", headers: { "idempotency-key": "k" }, body: "euros=9" });
+  while ((await operate.ledger()).effects.length === 0) await soon(10);
+  assert.equal((await operate.ledger()).effects[0]!.guess, '{"status":"paid"}', "the reviewer sees the guess");
+  // A checkpoint may fall while the program waits for its guess: sealing does not fail as half-read.
+  const checkpoint = await seal("a");
+  const given = await waiting;
+  assert.equal(given.status, 200);
+  assert.deepEqual(given.body, { status: "paid" });
+  assert.equal(arrived.length, 0, "the website has heard nothing");
+  const { manifest } = await operate.checkpoint(checkpoint);
+  await operate.run({ do: "commit", checkpoint, manifest });
+  while ((await operate.ledger()).effects[0]!.state !== "sent") await soon(20);
+  assert.equal(arrived.length, 1, "the website got the charge, once");
+  assert.equal((await operate.ledger()).effects[0]!.verdict, "wrong", "the truth was not what was guessed");
+  // Whoever asks again with the same key — the relay of a machine that was rewound — is told the truth.
+  const again = await call("a", { path: "/v1/charges", headers: { "idempotency-key": "k" }, body: "euros=9" });
+  assert.equal(again.status, 200);
+  assert.equal(again.body["answer"], "200 ok", "the truth, not the guess");
+});
+
+test("a checkpoint may fall while a program waits for its guess, and nothing reaches the website", async (t) => {
+  const { call, operate, closeGate, arrived } = await setUp(t, '{"status":"paid"}');
+  await operate.run({ do: "begin", machine: "a" });
+  const waiting = call("a", { path: "/v1/charges", body: "euros=9" });
+  while ((await operate.ledger()).effects.length === 0) await soon(10);
+  const ticket = await closeGate("a");
+  await soon(100);
+  await operate.run({ do: "seal", machine: "a", ticket, point: "p" });
+  assert.deepEqual((await waiting).body, { status: "paid" }, "the guess came once the machine was saved");
+  assert.equal(arrived.length, 0);
+});
+
+test("a rewound machine has a new id, and asking again with the same key is still answered with the truth", async (t) => {
+  const { call, operate, seal } = await setUp(t, '{"status":"paid"}');
+  await operate.run({ do: "begin", machine: "a" });
+  const waiting = call("a", { path: "/v1/charges", headers: { "idempotency-key": "k" }, body: "euros=9" });
+  while ((await operate.ledger()).effects.length === 0) await soon(10);
+  const checkpoint = await seal("a");
+  assert.deepEqual((await waiting).body, { status: "paid" });
+  // The copy of the machine that the undo starts has another id, and is bound to the checkpoint.
+  await operate.run({ do: "bind", checkpoint, machine: "b" });
+  // Before anyone commits, the truth is not known: held, as ever, and no error.
+  const early = await call("b", { path: "/v1/charges", headers: { "idempotency-key": "k" }, body: "euros=9" });
+  assert.equal(early.status, 202);
+  assert.equal(early.body["status"], "held");
+  const { manifest } = await operate.checkpoint(checkpoint);
+  await operate.run({ do: "commit", checkpoint, manifest });
+  while ((await operate.ledger()).effects[0]!.state !== "sent") await soon(20);
+  const told = await call("b", { path: "/v1/charges", headers: { "idempotency-key": "k" }, body: "euros=9" });
+  assert.equal(told.status, 200);
+  assert.equal(told.body["answer"], "200 ok", "the copy's relay is given the true answer for its program");
 });

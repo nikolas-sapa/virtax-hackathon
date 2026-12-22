@@ -19,7 +19,7 @@ import sys
 import time
 import uuid
 
-GATEWAY = sys.argv[1]  # the gateway's address; it listens on 443 for the websites' names
+GATEWAY, GATE = (sys.argv[1].split(":") + ["443"])[:2]  # the gateway's address and port, 443 as it is in the machine
 CERT = sys.argv[2] if len(sys.argv) > 2 else "/etc/undo/site.pem"
 KEY = sys.argv[3] if len(sys.argv) > 3 else "/etc/undo/site.key"
 CA = sys.argv[4] if len(sys.argv) > 4 else "/etc/undo/ca.pem"
@@ -31,7 +31,8 @@ serve = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 serve.load_cert_chain(CERT, KEY)
 
 # What a program sends of its own connection, or what HTTP itself needs: none of it is what will be sent.
-PASSED_ON = ("host", "connection", "content-length", "transfer-encoding", "expect", "te", "keep-alive", "proxy-connection")
+# The Host stays: it is the website's name, which the gateway goes by, and which we say again to it.
+PASSED_ON = ("connection", "content-length", "transfer-encoding", "expect", "te", "keep-alive", "proxy-connection")
 
 
 class Ask(http.client.HTTPSConnection):
@@ -39,10 +40,10 @@ class Ask(http.client.HTTPSConnection):
 
     def __init__(self, name: str, context: ssl.SSLContext):
         super().__init__(name, context=context)
-        self.where = GATEWAY
+        self.where = (GATEWAY, int(GATE))
 
     def connect(self) -> None:
-        self.sock = self._context.wrap_socket(socket.create_connection((self.where, 443)), server_hostname=self.host)
+        self.sock = self._context.wrap_socket(socket.create_connection(self.where), server_hostname=self.host)
 
 
 class Relay(http.server.BaseHTTPRequestHandler):
@@ -53,30 +54,20 @@ class Relay(http.server.BaseHTTPRequestHandler):
 
     do_PUT = do_PATCH = do_DELETE = do_POST
 
-    def answer(self, status: int, text: bytes) -> None:
-        try:
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(text)))
-            self.end_headers()
-            self.wfile.write(text)
-        except OSError:
-            pass  # the program is gone; nothing is owed to it
-
-    def log_message(self, format: str, *args: object) -> None:
-        pass
-
     def forward(self) -> None:
         if self.headers.get("Transfer-Encoding"):
-            return self.answer(411, b"")
+            return self.answer(411, b"", 0.0)
         size = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(size)
         own = {name: value for name, value in self.headers.items() if name.lower() not in PASSED_ON}
+        if not own.get("Host"):
+            return self.answer(400, b"", 0.0)  # it names no website: nothing to ask for it
         key = uuid.uuid4().hex  # in memory only, so a copy of this machine asks again with the same one
-        came_at = 0.0
-        while True:
+        print(f"holding what was asked, with the key {key}", file=sys.stderr, flush=True)
+        came_at, given = 0.0, None
+        while given is None:
             try:
-                asked = Ask(own.get("Host") or "", trust)
+                asked = Ask(own["Host"].split(":")[0], trust)
                 asked.request(self.command, self.path, body=body, headers={**own, "Idempotency-Key": key})
                 came = asked.getresponse()
                 text, marked, status = came.read(), came.getheader("x-undo"), came.status
@@ -86,16 +77,18 @@ class Relay(http.server.BaseHTTPRequestHandler):
                 given = (502, str(error).encode())
                 break  # we cannot vouch for the gateway: say so, and never pretend
             except (OSError, http.client.HTTPException):
-                continue  # the connection died: after a rewind we ask again with the same key
+                time.sleep(0.2)  # the connection died: after a rewind we ask again with the same key
+                continue
             if marked == "held" or status == 503:
                 time.sleep(0.5)  # the true answer is still to come, or the gateway is starting
                 continue
             if marked == "answer":
                 told = json.loads(text)
                 at = told["answer"].find(" ")
-                status, text = int(told["answer"][:at]), told["answer"][at + 1 :].encode()
-            break
-        self.answer(status, text, came_at)
+                given = (int(told["answer"][:at]), told["answer"][at + 1 :].encode())
+            else:
+                given = (status, text)
+        self.answer(given[0], given[1], came_at)
 
     def answer(self, status: int, text: bytes, came_at: float) -> None:
         try:
