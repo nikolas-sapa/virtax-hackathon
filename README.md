@@ -47,6 +47,7 @@ Every task is isolated in its own virtual machine with its own kernel. One comma
 | 6 | [Ideas & scoring](docs/06-ideas-and-scoring.md) | The 3 candidates, the scoring matrix, the winner |
 | 7 | [Premortem](docs/07-premortem.md) | "It failed — here's why": 7 failure modes analyzed, and the plan fixes |
 | 8 | [Proposed plan](docs/08-plan.md) | The spike-first schedule (draft, pending team confirmation) |
+| 9 | [Arcy deep-dive](docs/arcy-deep-dive/00-overview.md) | Learning-only analysis of the Arcy winner: architecture, frontend/UX craft, team tooling, product strategy — **concepts only, zero code copied** |
 
 ## TL;DR of the research
 
@@ -55,3 +56,4 @@ Every task is isolated in its own virtual machine with its own kernel. One comma
 - **What impresses them:** measured numbers with methodology, honest negative results, touching the platform's hard primitives (not just calling the API), a working demo on video.
 - **The crowd is predictable:** on day 2, others were already building Python SDKs and fork-based apps. The under-exploited primitives are pins, hibernate/wake, live migration, and sandboxed multi-tenancy.
 - **The premortem's core lesson:** the original plan died of sequencing, not technology — every load-bearing number was assumed and measured last. The fix is spike-first: prove the riskiest assumption in 48 hours before building anything.
+- **The Arcy lesson:** winners are *verification machines* — every claim one click, one command, or one file away from being checked, with honest negative results volunteered. We adopt the patterns, not the code (their repo is unlicensed; we copy nothing).
