@@ -4,6 +4,11 @@
 // the copy would remember a question, and the original an answer. Two rules see to it. While a machine's gate is
 // closed, new requests wait and the ledger knows nothing of them. And the gate counts as closed only once every
 // request that was taken has its answer read, which a program shows by closing the connection.
+//
+// The one exception is a request on a route that names a guess, taken by the gateway from the machine's relay: the
+// machine is SAVED while the program waits, on purpose, and the guess is served once the checkpoint is sealed.
+// What the copy remembers is the program still waiting, with the relay's key in its memory, which is what the
+// experiment in killtest 6 is about. Such a connection is never taken here.
 import { EventEmitter, once } from "node:events";
 import type { Socket } from "node:net";
 
@@ -44,8 +49,10 @@ export class Lines {
     };
   }
 
-  /** The ledger has just taken a request that came on `socket`. */
-  took(machine: string, socket: Socket): void {
+  /** The ledger has just taken a request that came on `socket`. One on a route that names a guess is never taken:
+   *  the machine is saved while it waits for its answer, on purpose. */
+  took(machine: string, socket: Socket, guess = false): void {
+    if (guess) return;
     const reading = this.#reading.get(machine) ?? new Set();
     this.#reading.set(machine, reading.add(socket));
     socket.once("close", () => {
