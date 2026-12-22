@@ -1,0 +1,330 @@
+// The ledger: which effects an agent asked for, on which history, and what became of each.
+//
+// Pure: no I/O, no clock, no randomness. `decide` turns a command into at most one event or refuses it;
+// `evolve` applies an event. The store makes that one event durable before anyone hears of it, so every
+// command is atomic: a crash leaves it wholly done or not done at all.
+//
+// History is a tree of segments. A checkpoint seals an agent's open segment and opens the next. A fork or an
+// undo opens a segment below an older checkpoint. An effect belongs to the segment it was asked for in.
+
+export type EffectState = "held" | "approved" | "sending" | "sent" | "rejected" | "unknown" | "discarded";
+
+export interface Effect {
+  readonly id: string;
+  readonly segment: string;
+  readonly machine: string;
+  /** The guest's Idempotency-Key. It lives in guest memory, so a restored guest asks again with the same one. */
+  readonly key: string;
+  readonly route: string;
+  readonly body: string;
+  /** An effect of an undone history that already left and that this one repeats, acknowledged by the agent. */
+  readonly repeats?: string;
+  state: EffectState;
+  answer?: string;
+  /** Rejected, and a person said that the ones after it may go on. */
+  passed?: true;
+}
+
+export interface Segment {
+  readonly id: string;
+  readonly parent: string | null;
+  readonly machine: string;
+  /** open: takes effects. sealed: a checkpoint. void: undone, or lost to the branch that was committed. */
+  state: "open" | "sealed" | "void";
+  /** On the history that was committed. */
+  committed?: true;
+  /** The virtax point captured where this segment ends. */
+  point?: string;
+  label?: string;
+}
+
+export interface Ledger {
+  readonly segments: Map<string, Segment>;
+  readonly effects: Map<string, Effect>;
+  /** Machine id to its one open segment. A machine that is not here may ask for nothing. */
+  readonly open: Map<string, string>;
+  /** Machines whose gate is closed because a capture is under way, each with the ticket of the latest closing. */
+  readonly gated: Map<string, string>;
+  count: number;
+}
+
+export type Command =
+  | { do: "begin"; machine: string }
+  | { do: "ask"; machine: string; key: string; route: string; body: string; repeat?: boolean }
+  | { do: "close-gate"; machine: string }
+  | { do: "open-gate"; machine: string; ticket: string }
+  | { do: "seal"; machine: string; ticket: string; point: string; label?: string }
+  | { do: "bind"; checkpoint: string; machine: string }
+  | { do: "undo"; machine: string; checkpoint: string }
+  | { do: "commit"; checkpoint: string; manifest: string }
+  | { do: "send"; effect: string }
+  /** Sends one in doubt again. Only for a receiver that honours the key, so that twice does it once. */
+  | { do: "retry"; effect: string }
+  | { do: "settle"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string }
+  /** Lets the effects after a rejected one go on without it. */
+  | { do: "pass"; effect: string }
+  | { do: "recover" };
+
+export type Event =
+  | { is: "begun"; segment: string; machine: string }
+  | { is: "asked"; effect: string; machine: string; key: string; route: string; body: string; repeats?: string }
+  | { is: "gate-closed"; machine: string; ticket: string }
+  | { is: "gate-opened"; machine: string }
+  | { is: "sealed"; machine: string; point: string; label?: string; next: string }
+  | { is: "bound"; checkpoint: string; machine: string; segment: string }
+  | { is: "undone"; machine: string; checkpoint: string; void: string[] }
+  | { is: "committed"; checkpoint: string; void: string[] }
+  | { is: "sending"; effect: string }
+  | { is: "settled"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string }
+  | { is: "passed"; effect: string }
+  | { is: "recovered" };
+
+export type Code =
+  | "unknown-machine" | "gate-closed" | "gate-open" | "not-found" | "wrong-state" | "key-reused" | "already-left"
+  | "manifest-changed" | "not-an-ancestor" | "below-commit" | "too-much";
+
+export class Refused extends Error {
+  readonly code: Code;
+  readonly effect: string | undefined;
+  constructor(code: Code, message: string, effect?: string) {
+    super(message);
+    this.code = code;
+    this.effect = effect;
+  }
+}
+
+export const empty = (): Ledger => ({ segments: new Map(), effects: new Map(), open: new Map(), gated: new Map(), count: 0 });
+
+/** What one agent may ask for over its whole history, all branches together: the ledger is on the server's disk. */
+export const MOST = { effects: 10_000, characters: 16 * 1024 * 1024 };
+
+/** Effects in these states reached the network, or may have: no undo takes them back. */
+const LEFT: ReadonlySet<EffectState> = new Set(["sending", "sent", "unknown"]);
+
+const segmentOf = (ledger: Ledger, id: string): Segment => {
+  const segment = ledger.segments.get(id);
+  if (!segment) throw new Refused("not-found", `there is no checkpoint ${id}`);
+  return segment;
+};
+const effectOf = (ledger: Ledger, id: string): Effect => {
+  const effect = ledger.effects.get(id);
+  if (!effect) throw new Refused("not-found", `there is no effect ${id}`);
+  return effect;
+};
+const openOf = (ledger: Ledger, machine: string): Segment => {
+  const id = ledger.open.get(machine);
+  if (id === undefined) throw new Refused("unknown-machine", `machine ${machine} has no open history`);
+  return segmentOf(ledger, id);
+};
+
+/** The segments from the root down to `id`, both included. */
+export function path(ledger: Ledger, id: string): Segment[] {
+  const found: Segment[] = [];
+  for (let at: string | null = id; at !== null; ) {
+    const segment = segmentOf(ledger, at);
+    found.unshift(segment);
+    at = segment.parent;
+  }
+  return found;
+}
+
+/** Every segment at or below one of `roots`. A parent is always older than its children. */
+function below(ledger: Ledger, roots: Iterable<string>): string[] {
+  const found = new Set(roots);
+  for (const segment of ledger.segments.values()) if (segment.parent !== null && found.has(segment.parent)) found.add(segment.id);
+  return [...found];
+}
+
+/** The effects on the way to `checkpoint`, in the order they were asked for. */
+export function effectsOn(ledger: Ledger, checkpoint: string): Effect[] {
+  const on = new Set(path(ledger, checkpoint).map((segment) => segment.id));
+  return [...ledger.effects.values()].filter((effect) => on.has(effect.segment));
+}
+
+/** What a commit of `checkpoint` would release now. */
+export const toRelease = (ledger: Ledger, checkpoint: string): Effect[] =>
+  effectsOn(ledger, checkpoint).filter((effect) => effect.state === "held");
+
+/** Names exactly what was reviewed; a commit is refused if it would release anything else. */
+export const manifestOf = (ledger: Ledger, checkpoint: string): string =>
+  toRelease(ledger, checkpoint).map((effect) => effect.id).join(",") || "nothing";
+
+/** The effect to send next: the oldest approved one whose history has none on its way, refused or in doubt. */
+export function nextToSend(ledger: Ledger): Effect | undefined {
+  const stuck = (effect: Effect): boolean =>
+    effectsOn(ledger, effect.segment).some(({ state, passed }) => state === "sending" || state === "unknown" || (state === "rejected" && !passed));
+  return [...ledger.effects.values()].find((effect) => effect.state === "approved" && !stuck(effect));
+}
+
+const sameRequest = (effect: Effect, command: { route: string; body: string }): boolean =>
+  effect.route === command.route && effect.body === command.body;
+
+export function decide(ledger: Ledger, command: Command): Event | undefined {
+  const id = (kind: string): string => `${kind}_${ledger.count + 1}`;
+  switch (command.do) {
+    case "begin":
+      if (ledger.open.has(command.machine)) throw new Refused("wrong-state", `machine ${command.machine} already has a history`);
+      return { is: "begun", segment: id("cp"), machine: command.machine };
+
+    case "ask": {
+      const { machine, key, route, body } = command;
+      const segment = openOf(ledger, machine);
+      if (ledger.gated.has(machine)) throw new Refused("gate-closed", "a checkpoint is being taken, ask again");
+      // Asked before on this same history: a retry whose answer was lost, perhaps in a capture. Not a new effect.
+      const before = effectsOn(ledger, segment.id).find((effect) => effect.key === key);
+      if (before) {
+        if (!sameRequest(before, command)) throw new Refused("key-reused", `the key ${key} was used for another request`, before.id);
+        return undefined;
+      }
+      const family = new Set(below(ledger, [path(ledger, segment.id)[0]!.id]));
+      const relatives = [...ledger.effects.values()].filter((effect) => family.has(effect.segment));
+      const size = relatives.reduce((sum, effect) => sum + effect.body.length + effect.key.length, body.length + key.length);
+      if (relatives.length >= MOST.effects || size > MOST.characters) throw new Refused("too-much", "this agent has asked for all it may");
+      const left = relatives.find((effect) => LEFT.has(effect.state) && sameRequest(effect, command) && segmentOf(ledger, effect.segment).state === "void");
+      if (left && !command.repeat) throw new Refused("already-left", "the same request already left on a history that was undone", left.id);
+      return { is: "asked", effect: id("eff"), machine, key, route, body, ...(left ? { repeats: left.id } : {}) };
+    }
+
+    case "close-gate":
+      // Closed already, by a checkpoint that was cut short or still runs: the new ticket takes over from the old one.
+      openOf(ledger, command.machine);
+      return { is: "gate-closed", machine: command.machine, ticket: id("gate") };
+    case "open-gate":
+      return ledger.gated.get(command.machine) === command.ticket ? { is: "gate-opened", machine: command.machine } : undefined;
+
+    case "seal":
+      openOf(ledger, command.machine);
+      // With the gate closed since before the capture, no effect can fall between the point and the seal.
+      if (ledger.gated.get(command.machine) !== command.ticket) throw new Refused("gate-open", "the gate has not been closed since before this capture");
+      return { is: "sealed", machine: command.machine, point: command.point, next: id("cp"), ...(command.label ? { label: command.label } : {}) };
+
+    case "bind":
+      if (segmentOf(ledger, command.checkpoint).state !== "sealed") throw new Refused("wrong-state", `${command.checkpoint} is not a checkpoint one can start from`);
+      if (ledger.open.has(command.machine)) throw new Refused("wrong-state", `machine ${command.machine} already has a history`);
+      // A branch from before a commit would be a second history that can be committed. Only an undo, which says
+      // what has left, may give up a committed one.
+      if (below(ledger, [command.checkpoint]).some((at) => at !== command.checkpoint && ledger.segments.get(at)!.committed && ledger.segments.get(at)!.state !== "void"))
+        throw new Refused("below-commit", `a later checkpoint than ${command.checkpoint} was committed: go back to this one with an undo`);
+      return { is: "bound", checkpoint: command.checkpoint, machine: command.machine, segment: id("cp") };
+
+    case "undo": {
+      const way = path(ledger, openOf(ledger, command.machine).id);
+      const at = way.findIndex((segment) => segment.id === command.checkpoint);
+      if (at < 0 || way[at]!.state !== "sealed") throw new Refused("not-an-ancestor", `${command.checkpoint} is not an earlier checkpoint of machine ${command.machine}`);
+      return { is: "undone", machine: command.machine, checkpoint: command.checkpoint, void: below(ledger, [way[at + 1]!.id]) };
+    }
+
+    case "commit": {
+      if (segmentOf(ledger, command.checkpoint).state !== "sealed") throw new Refused("wrong-state", `${command.checkpoint} is not a checkpoint one can commit`);
+      if (manifestOf(ledger, command.checkpoint) !== command.manifest) throw new Refused("manifest-changed", "what this commit releases is not what was reviewed");
+      // One history becomes real, so every branch that left it before this checkpoint is given up.
+      const way = new Set(path(ledger, command.checkpoint).map((segment) => segment.id));
+      const others = [...ledger.segments.values()].filter(
+        ({ id, parent, state }) => state !== "void" && !way.has(id) && parent !== null && parent !== command.checkpoint && way.has(parent),
+      );
+      return { is: "committed", checkpoint: command.checkpoint, void: below(ledger, others.map((segment) => segment.id)) };
+    }
+
+    case "send": {
+      const effect = effectOf(ledger, command.effect);
+      if (nextToSend(ledger)?.id !== effect.id) throw new Refused("wrong-state", `${effect.id} is ${effect.state} or not the next to send`);
+      return { is: "sending", effect: effect.id };
+    }
+    case "retry": {
+      const effect = effectOf(ledger, command.effect);
+      if (effect.state !== "unknown" || segmentOf(ledger, effect.segment).state === "void") throw new Refused("wrong-state", `${effect.id} is ${effect.state} or undone`);
+      return { is: "sending", effect: effect.id };
+    }
+    case "settle": {
+      const effect = effectOf(ledger, command.effect);
+      const byHand = effect.state === "unknown" && command.as !== "unknown";
+      if (effect.state !== "sending" && !byHand) throw new Refused("wrong-state", `${effect.id} is ${effect.state}`);
+      return { is: "settled", effect: effect.id, as: command.as, answer: command.answer };
+    }
+    case "pass": {
+      const effect = effectOf(ledger, command.effect);
+      if (effect.state !== "rejected" || effect.passed) throw new Refused("wrong-state", `${effect.id} is ${effect.state}, only a rejected effect can be passed over`);
+      return { is: "passed", effect: effect.id };
+    }
+    case "recover":
+      return [...ledger.effects.values()].some((effect) => effect.state === "sending") ? { is: "recovered" } : undefined;
+  }
+}
+
+export function evolve(ledger: Ledger, event: Event): void {
+  ledger.count += 1;
+  const start = (id: string, parent: string | null, machine: string): void => {
+    ledger.segments.set(id, { id, parent, machine, state: "open" });
+    ledger.open.set(machine, id);
+  };
+  const giveUp = (ids: string[]): void => {
+    const gone = new Set(ids);
+    for (const id of ids) {
+      const segment = ledger.segments.get(id)!;
+      if (segment.state === "open") {
+        ledger.open.delete(segment.machine);
+        ledger.gated.delete(segment.machine);
+      }
+      segment.state = "void";
+    }
+    for (const effect of ledger.effects.values())
+      if (gone.has(effect.segment) && (effect.state === "held" || effect.state === "approved")) effect.state = "discarded";
+  };
+  switch (event.is) {
+    case "begun":
+      return start(event.segment, null, event.machine);
+    case "asked": {
+      const { effect: id, machine, key, route, body, repeats } = event;
+      ledger.effects.set(id, { id, segment: ledger.open.get(machine)!, machine, key, route, body, state: "held", ...(repeats ? { repeats } : {}) });
+      return;
+    }
+    case "gate-closed":
+      ledger.gated.set(event.machine, event.ticket);
+      return;
+    case "gate-opened":
+      ledger.gated.delete(event.machine);
+      return;
+    case "sealed": {
+      const segment = ledger.segments.get(ledger.open.get(event.machine)!)!;
+      segment.state = "sealed";
+      segment.point = event.point;
+      if (event.label) segment.label = event.label;
+      ledger.gated.delete(event.machine);
+      return start(event.next, segment.id, event.machine);
+    }
+    case "bound":
+      return start(event.segment, event.checkpoint, event.machine);
+    case "undone":
+      return giveUp(event.void);
+    case "committed":
+      giveUp(event.void);
+      for (const effect of toRelease(ledger, event.checkpoint)) effect.state = "approved";
+      for (const segment of path(ledger, event.checkpoint)) segment.committed = true;
+      return;
+    case "sending":
+      ledger.effects.get(event.effect)!.state = "sending";
+      return;
+    case "settled": {
+      const effect = ledger.effects.get(event.effect)!;
+      effect.state = event.as;
+      effect.answer = event.answer;
+      return;
+    }
+    case "passed":
+      ledger.effects.get(event.effect)!.passed = true;
+      return;
+    case "recovered":
+      // We stopped between saying "sending" and learning the outcome. Nobody can tell, so we say so.
+      for (const effect of ledger.effects.values()) if (effect.state === "sending") effect.state = "unknown";
+      return;
+  }
+}
+
+/** What the undo of `machine` to `checkpoint` could not take back. Read from the ledger, so it can be asked again. */
+export function leftBehind(ledger: Ledger, machine: string, checkpoint: string): Effect[] {
+  const last = [...ledger.segments.values()].findLast((segment) => segment.machine === machine);
+  if (last?.state !== "void") throw new Refused("wrong-state", `machine ${machine} was not undone`);
+  const way = path(ledger, last.id);
+  if (way.find((segment) => segment.state === "void")!.parent !== checkpoint) throw new Refused("wrong-state", `machine ${machine} was not undone to ${checkpoint}`);
+  return effectsOn(ledger, last.id).filter((effect) => LEFT.has(effect.state) && segmentOf(ledger, effect.segment).state === "void");
+}

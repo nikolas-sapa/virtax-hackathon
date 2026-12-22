@@ -1,0 +1,115 @@
+{
+  "test": "03-outbox",
+  "at": "2026-12-22T16:29:22Z",
+  "run": "51109293052",
+  "host": {
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+  },
+  "virtax": "0.1.18",
+  "pass": true,
+  "checks": [
+    {
+      "name": "nothing is let out",
+      "wanted": "nothing",
+      "got": "nothing",
+      "pass": true
+    },
+    {
+      "name": "an address outside",
+      "wanted": "no",
+      "got": "no",
+      "pass": true
+    },
+    {
+      "name": "a name outside",
+      "wanted": "no",
+      "got": "no",
+      "pass": true
+    },
+    {
+      "name": "the cloud's metadata",
+      "wanted": "no",
+      "got": "no",
+      "pass": true
+    },
+    {
+      "name": "the server the gateway runs on",
+      "wanted": "no",
+      "got": "no",
+      "pass": true
+    },
+    {
+      "name": "a route that is not allowed",
+      "wanted": "403",
+      "got": "403",
+      "pass": true
+    },
+    {
+      "name": "the gateway was killed 3 times and the undo command 6 times",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "nothing has left yet",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "the machine after 12 undos is as closed as the first",
+      "wanted": "nothing",
+      "got": "nothing",
+      "pass": true
+    },
+    {
+      "name": "and cannot reach outside",
+      "wanted": "no",
+      "got": "no",
+      "pass": true
+    },
+    {
+      "name": "the world got steps 1 to 2192, once each and in order",
+      "wanted": "3fdecb15a6dea99f529c04ae2564edc5  -",
+      "got": "3fdecb15a6dea99f529c04ae2564edc5  -",
+      "pass": true
+    },
+    {
+      "name": "the undos discarded something",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "says nothing of egress, so the restored machine is open",
+      "wanted": "everything",
+      "got": "everything",
+      "pass": true
+    }
+  ],
+  "numbers": {
+    "rounds": 12,
+    "gateway_kills": 3,
+    "undo_kills": 6,
+    "steps_committed": 2192,
+    "effects_discarded": 1560,
+    "checkpoint_ms": {
+      "median": 79,
+      "slowest": 192,
+      "runs": 12
+    },
+    "undo_to_running_ms": {
+      "median": 128,
+      "slowest": 132,
+      "runs": 6
+    },
+    "held_answer_ms": {
+      "median": 1.74,
+      "p99": 7.919,
+      "runs": 2192
+    }
+  }
+}

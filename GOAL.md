@@ -7,7 +7,7 @@ Win (or place) in the virtax holiday hackathon with **Undo for AI agents** — a
 ## The deliverable (definition of done)
 
 - [ ] A public repo with a README that a stranger can follow: what it does, how to run it, what was built during the hackathon
-- [ ] A working system on virtax: agent in a VM → checkpoint → undo (world / world+mind) → blast-radius revoke → branch mode
+- [ ] A working system on virtax: agent in a VM → effects held → checkpoint → undo → fork → commit of one branch ([spec](docs/11-project-spec.md))
 - [ ] `bench.sh`: one command regenerates every number in the README, with committed result artifacts
 - [ ] A ≤3-minute video showing the real system, honest timings, working demo in the first 90 seconds
 - [ ] Submitted via virtax.dev/hackathon/submit **at least 24h before** the deadline (2 Jan, 23:59 CET)
@@ -17,7 +17,7 @@ Win (or place) in the virtax holiday hackathon with **Undo for AI agents** — a
 1. **Submitted, complete, early** — a missing or late submission loses regardless of quality
 2. **The core demo survives a live rerun** — the judges may ask to see it run; the demo path must be the rehearsed path
 3. **Every claim verifiable** — one click, one command, or one file from proof (the standard that wins this jury)
-4. **The composite is real** — RAM-inclusive restore + blast-radius undo + branching exists in no shipped product; that's the scoreable delta
+4. **The promise holds under attack** — the five promises in the spec survive random histories and a kill at every step, on real virtax; that's the scoreable delta
 5. Placing is the outcome; 1–4 are the controllable inputs
 
 ## Constraints (fixed)
@@ -34,12 +34,12 @@ Win (or place) in the virtax holiday hackathon with **Undo for AI agents** — a
 
 ## Hard rules (from the premortems — violating these lost us simulations)
 
-1. No model call on the undo path; lessons are data, not inference
+1. No model call on the undo path
 2. No hidden reconnects; the fork-based restore is shown as proof
 3. No timing claim we haven't measured on our own hardware
-4. No feature work before the kill-tests pass (docs/12-kill-tests.md)
+4. A change to `src/` keeps `npm test` and kill-test 3 passing
 5. Cut features before cutting the demo; the fallback ladder is pre-committed, not improvised
 
 ## Out of scope (declared, not failed)
 
-Multi-agent, multi-user, clusters, GPU, Windows, non-virtax platforms, the LLM-generated-lesson mode (unless kill-test 4 passes ≥90%).
+Multi-user, several workers, GPU, Windows, non-virtax platforms, a dashboard, lessons after an undo, holding traffic of unmodified tools.

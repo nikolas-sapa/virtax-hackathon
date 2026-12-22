@@ -1,0 +1,38 @@
+{
+  "test": "01-platform",
+  "at": "2026-12-22T16:08:34Z",
+  "run": "51104748698",
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+  },
+  "virtax": "0.1.18",
+  "pass": true,
+  "checks": [
+    {
+      "name": "a machine answers exec",
+      "wanted": "kt1",
+      "got": "kt1",
+      "pass": true
+    },
+    {
+      "name": "the fork has the original's file",
+      "wanted": "from-the-original",
+      "got": "from-the-original",
+      "pass": true
+    },
+    {
+      "name": "the fork's server still runs",
+      "wanted": "from-the-original",
+      "got": "from-the-original",
+      "pass": true
+    }
+  ],
+  "numbers": {
+    "cold_boot_ms": 1271,
+    "capture_ready_ms": 178,
+    "fork_usable_ms": 204
+  }
+}
