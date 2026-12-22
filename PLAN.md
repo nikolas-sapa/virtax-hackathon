@@ -17,6 +17,7 @@ Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 
 | #4 | What survives next to boxd's own product | [doc 13](docs/13-attack.md) |
 | #11, #12 | Checkpoints with labels, `undo` command with honest timings | `src/`, `npm test` |
 | #14 | Three copies of a jammed shop, one is kept, on a real virtax | `docs/bench/04-three-copies.json` |
+| #28 | Ordinary programs (curl, wget, Python, Node) held without changing them | `docs/bench/05-normal-programs.json`, [doc 14](docs/14-ordinary-programs.md) |
 | new | Ledger, gateway, crash tests, the live test, CI | `test/`, `killtests/03-outbox.sh` |
 
 ## 23 December
@@ -32,7 +33,6 @@ Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 
 
 | Issue | Task | Who | Done when |
 |---|---|---|---|
-| – | Ordinary programs held without changing them | 🟦 | [doc 14](docs/14-ordinary-programs.md) |
 | #8 | A real agent writes the fixes itself, given only the shop's status and `demo/live.ts` | 🟩 | One of its fixes is kept, chosen by the same check |
 | – | One read-only screen: three copies and the payment log | 🟨 | Shows the ledger and the log, and nothing of its own |
 | – | Checkpoint pruning, and a clear refusal near 64 layers | 🟦 | A test takes 100 checkpoints in a row |

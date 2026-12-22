@@ -48,18 +48,23 @@ command is one event, written to disk before anyone hears of it, so each command
 **A checkpoint:** close the gate for that machine → capture a point → wait until it is ready → seal → open the gate. Nothing
 is logged while the gate is closed, so where exactly the point froze does not matter. The machine need not be stopped. An
 agent whose answer was lost in the capture asks again with the same `Idempotency-Key`, which was in its memory, and gets
-the same effect.
+the same effect. An ordinary program has no key, so for those the gate counts as closed only once each has read its answer.
 
 **An undo:** one ledger event fences the old machine and discards what it held → start a new machine from the point, with
-egress closed, on a new network → bind it to the checkpoint → remove the old one. Killed anywhere, run again.
+egress closed, on a new network → bind it to the checkpoint → close the connections it brought along, which are dead →
+remove the old one. Killed anywhere, run again.
 
 **A commit** releases one checkpoint's effects in order and gives up every branch that parted before it. After it, no
 branch can start from an earlier checkpoint; only an undo, which says what has left, goes back past a commit. A refused
 effect stops the ones after it until a person lets them pass.
 
-## What an agent sees
+## What a program sees
 
-Plain HTTP at `10.64.255.200`, and nothing else:
+**A program that knows nothing of us** calls a website over HTTPS, by its name, and is told `202`, held. It needs no key and no change.
+During a checkpoint its request waits. After an undo, a call that was waiting breaks, as when a server breaks off.
+How, and what does not work: [doc 14](14-ordinary-programs.md).
+
+**An agent written for us** has plain HTTP at `10.64.255.200`, and nothing else:
 
 | Request | Answer |
 |---|---|
@@ -73,7 +78,7 @@ Credentials for receivers live in the gateway. The agent never has them.
 
 ## Out of scope
 
-Holding HTTPS from unmodified tools, SQL or SMTP; several workers; a dashboard; lessons after an undo; a live model in the demo.
+Holding anything but HTTP, such as SQL or SMTP; several workers; a dashboard; lessons after an undo; a live model in the demo.
 An agent that calls a model needs a route that passes through at once: open, see the plan.
 
 ## The demo (three minutes)

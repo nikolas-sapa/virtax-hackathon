@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 
@@ -37,6 +38,16 @@ static int stale(int fd)
     return gone;
 }
 
+/* The process is on the machine's own network, not on that of a container inside the machine: a container has
+ * addresses that the machine does not have, and its connections to other containers are alive. */
+static int ours(int pid)
+{
+    char path[64];
+    struct stat here, there;
+    snprintf(path, sizeof path, "/proc/%d/ns/net", pid);
+    return !stat("/proc/self/ns/net", &here) && !stat(path, &there) && here.st_ino == there.st_ino;
+}
+
 int main(void)
 {
     int closed = 0;
@@ -44,7 +55,7 @@ int main(void)
     if (!processes) return perror("/proc"), 1;
     for (struct dirent *process; (process = readdir(processes));) {
         int pid = atoi(process->d_name);
-        if (pid <= 0 || pid == getpid()) continue;
+        if (pid <= 0 || pid == getpid() || !ours(pid)) continue;
         int handle = (int)syscall(SYS_pidfd_open, pid, 0);
         if (handle < 0) continue; /* it has ended */
         char path[64];

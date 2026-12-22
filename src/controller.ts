@@ -60,7 +60,7 @@ export class Controller {
   async #prepare(id: Machine["id"], { address, sites, ca, cut }: Guest): Promise<void> {
     const { fs } = this.#client.machine;
     const root = { user: "root" };
-    await fs.mkdir(id, "/etc/undo", root);
+    await fs.mkdir(id, "/etc/undo", { mode: 0o755, ...root });
     await fs.write(id, CUT, Buffer.from(cut, "base64"), { mode: 0o755, ...root });
     if (sites.length === 0) return;
     await fs.write(id, CA, ca, { mode: 0o644, ...root });

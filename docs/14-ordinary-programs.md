@@ -1,60 +1,59 @@
-# 14 — Can ordinary programs be held without changing them?
+# 14 — Ordinary programs
 
-22 December 2026. Today a program must be written to ask our gateway. This asks whether `curl https://api.payments.example/…`,
-from a program that knows nothing of us, can be held in the same way. **Yes for many programs, on a real virtax. It is not
-built into the gateway yet.** The experiment is on the branch `feature/14-spike-normal-programs`.
+22 December 2026. A program that knows nothing of us calls `https://api.payments.example/…` as it always does. Its request is
+held, shown for review, sent after a commit, and discarded by an undo, like any other effect. Kill-test 5
+(`killtests/05-normal-programs.sh`) shows it on a real virtax with curl, wget, Python and Node, none of them changed.
 
 ## How
 
-The machine stays as closed as it is now. Two things are put in it before its first checkpoint, so every copy has them:
+The machine stays as closed as before. `undo start` puts three things in it, before its first checkpoint, so every copy has them:
 
-- `/etc/hosts` gives the names of the websites we hold the gateway's address;
-- the machine's list of trusted certificate authorities has one of ours, made for this server, so HTTPS works.
+- `/etc/hosts` gives the websites' names the gateway's address;
+- its list of trusted certificate authorities has one of ours, made on this server and trusted by these machines only. Programs
+  with a list of their own (Node, Python's `requests`, git, the AWS tools) are told by their own standard settings;
+- a small program that is used after an undo, see below.
 
-The gateway answers under the website's name, and virtax's `WhoIs` still says which machine is asking.
+The gateway answers under the website's name, and virtax's `WhoIs` still says which machine is asking. It keeps the method, path,
+headers and body, whatever the body is, and the reviewer sees all of it. A program's own credentials (`authorization`,
+cookies, API keys) are neither kept nor sent: the gateway adds the real ones, which the machine never has.
 
-## What we saw
+```sh
+ROUTES='{ "api.example.com" = { url = "https://api.example.com" } }' SITES="api.example.com" infra/up.sh
+```
 
-GitHub run 51122080249, each sending a POST over HTTPS to a made-up payment website from a closed machine:
+## Two hard problems
 
-| Program | Reached the gateway |
-|---|---|
-| curl | Yes, unchanged |
-| wget | Yes, unchanged |
-| Python 3.13, its own library | Yes, unchanged |
-| curl in a copy of the machine | Yes, and it is known as the copy |
-| Node 24 | Only with the setting `NODE_USE_SYSTEM_CA=1`: it brings its own list of authorities |
-| curl, to a website we did not name | No: it stays closed |
+### Programs send no key
 
-## The two hard questions
+Our own agents ask again with the same key when an answer is lost. Ordinary programs have none. If a checkpoint fell between
+the moment we take a request and the moment the program has its answer, the copy would ask again and be held twice. So:
 
-**Programs send no key.** Our agents ask again with the same key when an answer is lost in a capture. Ordinary programs do not.
-A copy would then find its request unanswered, ask again, and be held twice. So a checkpoint must not cut a request in two:
+1. While a machine's gate is closed, new requests **wait**. They are not refused, and the ledger knows nothing of them.
+2. The gate counts as closed only once every request we took has its answer read. A program shows that by closing the
+   connection. Until then nothing is captured, and after two seconds the checkpoint fails and says why.
+3. A request whose program gave up while waiting is dropped. It was never written down.
 
-1. Closing the gate stops new requests from being recorded. They wait, and are not refused.
-2. The gate counts as closed only when each recorded request's connection has been closed by the machine. A program that
-   waits for its answer closes after it has read it, so the answer is in the memory that is about to be captured.
-3. If a machine does not close in time, the checkpoint fails and says so. Nothing is captured.
+`src/lines.ts` does this. `test/histories.test.ts` has ordinary programs in its random histories, and notices when rule 2 is
+taken out.
 
-In the copy, a request that was waiting finds its connection dead, and was never recorded. The program sees an ordinary
-network error, and a retry is held once.
+### A copy would wait for ever
 
-**Not solved:** a program that gives up waiting closes too, without its answer. If it asks again, without a key, it is held
-twice. That is so with any website and without us, but we would have to show such pairs to the reviewer.
+A copy has another network address than the machine it came from. The Linux kernel leaves the old connections open, though
+nothing will ever arrive on them. A program that was waiting for an answer, without a time limit of its own, waits for ever.
+Kill-test 5 shows it: `curl` still waits in a plain copy.
 
- All of this is reasoned and not yet tested; `test/histories.test.ts` and kill-test 3 must
-show it before we claim it.
+So after every undo and fork we run [`guest/cut.c`](../guest/cut.c) in the new machine. It looks for connections whose own address the
+machine no longer has, takes each from the process that holds it (`pidfd_getfd`), and shuts it down. The program sees what it
+sees when any server breaks off, and if it tries again, that is held once.
 
-**Programs want an answer.** The true answer exists only after a commit. We can say `202` and "held", never invent a payment's
-id. That is enough for e-mail, webhooks and "do this" calls. A program that needs what the website would say cannot go on, and
-reads need a route that passes them through at once.
+## What it does not do
 
-## What will not work
-
-Programs that trust only their own certificate list, unless told otherwise; programs that pin a certificate; anything that is
-not HTTP; websites whose names we were not given, which stay closed.
-
-## Recommendation
-
-Build it on 27 December, after the demo has run on our own server: HTTPS under given names, with the closing rule above. The
-claim would be: *a program you did not change, in a machine you can copy and undo, and nothing it sends gets out until you say so.*
+- **An answer is a receipt.** The program gets `202` and "held", never an invented payment id. That is enough for e-mail,
+  webhooks and "do this" calls. A program that needs what the website would say cannot go on.
+- **Reading is refused** (`403`). Letting reads through would let data out. It needs a route that says so, which is still to be built.
+- **A kill of the gateway can still make a program ask twice.** So can a program that breaks off just after we took its request.
+  Nobody can tell that from two real requests. Both are held, and the reviewer sees `SAME AS eff_7`.
+- **A call that was waiting at a checkpoint breaks in the copy**, though not in the original. A program that never tries again fails there.
+- **It does not reach everything:** programs that pin a certificate or have a fixed list; anything but HTTP/1.1; websites whose names we were
+  not given, which stay closed; the old connections of containers inside the machine.
+- The machine's own first command starts a moment before the names are there.
