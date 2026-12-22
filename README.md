@@ -1,7 +1,7 @@
 # Undo for AI agents
 
-**Let an AI act on the real world. Nothing happens until you say so.** It tries risky fixes on copies of a live machine. You keep
-the one that worked, and the others never happened, inside the machine or outside it. Built on [virtax](https://virtax.dev) for its holiday hackathon, December 2026.
+**Let an agent try risky fixes on copies of a live machine. Nothing happens outside until you say so.** Keep the one that worked. The
+others never happened, inside the machine or outside it. Built on [virtax](https://virtax.dev) for its holiday hackathon, December 2026.
 
 A shop is jammed. 37 orders exist only in its memory, so a restart would lose them. We copy the running machine three times
 and try another fix in each. This is a real run, on a real virtax:

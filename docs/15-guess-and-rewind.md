@@ -27,6 +27,8 @@ do that with a whole running machine:
 | A save while a program waits for its answer | **Missing.** Today a checkpoint waits until no program is in the middle of a request |
 | A rewound program that notices nothing | **Missing.** Today its connection breaks |
 | Comparing the guess with the true answer | **Missing** |
+| Keeping the true answer whole, to hand it back | **Missing.** Today only the status and the first 2,000 characters are kept |
+| Something that saves and rewinds by itself | **Missing.** Today only the `undo` command does, when a person runs it. The gateway has no right to |
 
 ## The hard parts
 
@@ -37,7 +39,8 @@ on `127.0.0.1`, should live on in the copy, for that address does not change.
 
 So the plan is a small relay inside the machine. The program talks to the relay, and the relay talks to the gateway. After a rewind only the
 relay's own connection is dead. It asks again, with a key that it keeps in its memory, and passes the true answer on. The program has
-waited a little longer, and that is all. The key would also end the problem that ordinary programs send none.
+waited a little longer, and that is all. The key also stops the relay's own second
+tries from being held twice. A program that gives up and asks again is still held twice, as today.
 
 HTTPS must then end in the relay, so each machine needs a certificate's key. A program with root could read it, and could
 only fool programs in its own machine: machines cannot reach each other.
@@ -52,6 +55,9 @@ the made-up one in what it receives. The machine never learns the difference.
 
 This works only while the id is passed on as it is. If a program hashes, shortens or encodes it, we cannot find it. The reviewer sees every made-up id.
 
+This changes promise 1. What is sent would be what was reviewed, **except that each listed made-up id is replaced by the true one**.
+Nothing else may change.
+
 ### What counts as wrong
 
 A route says how to guess: a fixed answer, with places for made-up ids. **No AI model makes a guess.** A route without a
@@ -59,9 +65,20 @@ guess says "held", as today. The true answer is compared with the guess:
 
 | The true answer | What happens |
 |---|---|
-| The same, or different only in made-up ids | Go on with the next request |
+| The same in its status and in the fields that the route says matter | Go on with the next request |
 | Anything else, such as "card declined" | Stop. Discard everything asked for after it. Rewind, and give the true answer |
 | Nobody can tell, after a crash or a timeout | Stop, and a person decides, as today |
+
+A real answer always has a time and a request number that no guess can match. So a route also lists the fields that do not matter, and the
+reviewer sees that list. The program keeps the guess for those fields.
+
+The sender must stop at a wrong guess whatever its status, even a "200". And once the program has the true answer, that request must no
+longer block the ones after it. Today a refused request blocks them until a person runs `undo pass`.
+
+### Something must save and rewind by itself
+
+Today a person runs `undo`, and only that command holds the key to virtax. Here a service that always runs needs it. It must not be
+the gateway, which the machines can reach: it is a program of its own, which the gateway asks.
 
 ### A person must approve again
 
@@ -72,7 +89,8 @@ rewind needs a new review.
 
 Each guess needs a save of its own. In [kill-test 5](bench/05-normal-programs.json) a checkpoint took 149 ms at the median, on a GitHub
 machine. A running machine can have 64 memory layers, and the saves fill the disk. So only routes that name a guess are saved, and
-removing old checkpoints (issue #29) must come first.
+removing old checkpoints (issue #29) must come before anything larger than the experiment. We do not know yet whether that also helps
+with the 64 layers (issue #7).
 
 ## The experiment, before anything else (issue #35)
 
@@ -91,7 +109,7 @@ finished and tested, and nothing here may break it.
 ## New promises, only once they are tested
 
 6. A program gets a guess only where a route says so, and the reviewer sees each guess.
-7. When a guess was wrong, nothing that was asked for after it leaves. The machine goes back to the moment it asked, and gets the true answer.
+7. When a guess was wrong, nothing that was asked for after the save leaves. The machine goes back to the moment it asked, and gets the true answer.
 
 Both belong in `test/histories.test.ts`, with a fault put in on purpose for each, as for the first five.
 
