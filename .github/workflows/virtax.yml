@@ -1,0 +1,39 @@
+# Runs our tests on a real virtax, installed fresh on a free GitHub runner (nested KVM).
+name: virtax
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: ["feature/**"]
+    paths: ["infra/**", "killtests/**", ".github/workflows/virtax.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: virtax-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  killtest:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [01-platform, 02-session]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install virtax
+        run: infra/virtax-up.sh
+      - name: ${{ matrix.test }}
+        run: |
+          source .virtax/env
+          echo "::add-mask::$VIRTAX_API_KEY"
+          killtests/${{ matrix.test }}.sh
+      - name: Logs of virtax
+        if: failure()
+        run: sudo journalctl -u 'virtax-*' -n 200 --no-pager
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.test }}
+          path: .results/*.json
+          include-hidden-files: true
