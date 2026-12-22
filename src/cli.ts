@@ -8,7 +8,7 @@ import { operator } from "./operator.ts";
 const USAGE = `undo start NAME IMAGE [-- ARGS…]     start an agent's machine that can reach nothing but the gateway
 undo checkpoint MACHINE [LABEL]      save the machine, memory included
 undo ls                              checkpoints, machines and effects
-undo review CHECKPOINT               what a commit would release, in full
+undo review CHECKPOINT [--json]      what a commit would release, in full
 undo commit CHECKPOINT MANIFEST      release exactly what was reviewed, and give up every other branch
 undo back MACHINE CHECKPOINT         put the machine back, and discard what it asked for since
 undo fork CHECKPOINT                 another machine from there, on a branch of its own
@@ -67,6 +67,10 @@ switch (verb) {
   }
   case "review": {
     const { releases, manifest } = await gateway.checkpoint(need(0));
+    if (rest.includes("--json")) {
+      console.log(JSON.stringify({ releases, manifest }));
+      break;
+    }
     console.log(releases.map(line).join("\n") || "  nothing");
     console.log(`\nundo commit ${need(0)} ${manifest}`);
     break;

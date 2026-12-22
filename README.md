@@ -1,20 +1,33 @@
 # Undo for AI agents
 
-**Nothing an AI agent asks of the outside world leaves until a person commits it. Undo puts its machine back, memory
-included, and discards everything it asked for since.** Built on [virtax](https://virtax.dev) for its holiday hackathon,
-December 2026.
+**Let an agent try risky fixes on copies of a live machine. Keep the one that worked. The others never happened, inside
+the machine or outside it.** Built on [virtax](https://virtax.dev) for its holiday hackathon, December 2026.
 
-virtax can rewind a machine, but not what the machine told the world: a payment that was sent stays sent. So here the
-agent's machine can reach nothing but a gateway, which holds each request and ties it to the checkpoint it depends on.
+A shop is jammed. 37 orders exist only in its memory, so a restart would lose them. We copy the running machine three times
+and try another fix in each. This is a real run, on a real virtax:
 
 ```
-$ undo checkpoint $M "before the refund"
-cp_4
-  … the agent asks for three payments, then breaks its own machine …
-$ undo back $M cp_4
-mch_8bec44f596a9066c1b48          # running again, memory and all; the payments never left
-$ undo review cp_9                # what would leave, in full
-$ undo commit cp_9 eff_7,eff_8    # exactly that leaves, in order; every other branch is given up
+restart       it holds  0 orders and would charge 19 times: 18 missed
+charge-again  it holds 37 orders and would charge 56 times: 19 charged more than once
+read-comma    it holds 37 orders and would charge 37 times: right
+```
+
+All three copies have charges waiting to go out. **The payment company has heard nothing.** We keep the third, and
+kill our own gateway while its payments go out. The payment company's log ends at exactly 37: nobody missed, nobody
+charged twice. The other two copies left no trace. [The script](killtests/04-three-copies.sh) also checks that the winner is
+still the same process, with all its orders.
+
+virtax copies and rewinds a machine. It cannot rewind what the machine told the world: a payment that was sent stays sent.
+So an agent's machine here can reach nothing but a gateway, which holds each request and ties it to the checkpoint it
+depends on. The hard part is keeping the two in agreement through copies, undos and crashes.
+
+```
+$ undo checkpoint $SHOP jammed      # memory, processes and disks
+$ undo fork cp_1                    # a copy that goes on from there; as many as you like
+$ undo checkpoint $COPY repaired     # cp_4: the copy, once a fix has been tried in it
+$ undo review cp_4                  # what this copy would send, in full
+$ undo commit cp_4 eff_1,eff_2,…    # exactly that is sent, in order; every other copy is given up
+$ undo back $MACHINE cp_1           # or: put a machine back, and discard what it asked for since
 ```
 
 ## What it promises
@@ -35,6 +48,7 @@ gateway is held. The full list is in [doc 13](docs/13-attack.md#what-we-still-ca
 | Random histories of asking, checkpoint, undo, fork, commit and crash, checked after every step against separate books | 0 broken promises in 100,000 histories with 719,298 crashes | `HISTORIES=25000 SEED=1000000 npm test` (also seeds 2, 3 and 4 million) |
 | Five faults put into the ledger on purpose | Each one noticed | `npm test` |
 | The gateway killed with SIGKILL at each step that matters | Nothing sent twice under two keys, nothing lost silently | `npm test` |
+| **On a real virtax:** the jammed shop above, with the gateway killed after 10 of 37 payments and one of them in doubt | 37 payments, one for each customer, and nothing from the other copies | `killtests/04-three-copies.sh` |
 | **On a real virtax:** an agent that never stops asking, through 12 undos, with the gateway killed 3 times and the undo command 6 times | The receiver got steps 1 to 2,192, once each and in order; 1,560 undone ones never left | `killtests/03-outbox.sh` |
 | **On a real virtax:** an agent's session that exists only in memory, damaged and undone | The same process goes on from the same thought | `killtests/02-session.sh` |
 
@@ -42,10 +56,11 @@ gateway is held. The full list is in [doc 13](docs/13-attack.md#what-we-still-ca
 |---|---|---|
 | Checkpoint, not counting tries that a kill cut short | 79 ms | 192 ms |
 | Undo, until virtax reports the machine running, not counting the 6 killed | 128 ms | 132 ms |
+| Three copies of the running shop made at once, until all three run | 1.1 s, one run | |
 | Asking for an effect until it is safely held | 1.7 ms | 7.9 ms (99th percentile) |
 
-One run on a GitHub runner with 4 CPUs (AMD EPYC 7763), itself a virtual machine; another run measured 120, 98 and 1.4 ms.
-The agent is a script, not a model. Raw results: [docs/bench](docs/bench).
+Single runs on GitHub runners with 4 CPUs, themselves virtual machines; another run measured 120, 98 and 1.4 ms for the first, second and last.
+The agent and the fixes are scripts, not a model. Raw results: [docs/bench](docs/bench).
 
 ## Run it
 
@@ -60,9 +75,9 @@ and sudo without a password. This installs virtax on it.
 
 ```sh
 npm ci --ignore-scripts
-ROUTES='{ pay = { url = "http://127.0.0.1:9100/pay" } }' infra/up.sh
+infra/up.sh
 source .virtax/env
-killtests/03-outbox.sh
+killtests/04-three-copies.sh
 ```
 
 `undo` is `sudo -E node src/cli.ts`: it opens the gateway's socket, which only root and the gateway may.
@@ -110,3 +125,4 @@ library at run time.
 | 11 | [Project spec](docs/11-project-spec.md) | The selected product: architecture, demo script, honest-claims contract, scope boundaries |
 | 12 | [Kill-tests](docs/12-kill-tests.md) | The 48-hour battery to run before writing any code — with exact commands and decision rules |
 | 13 | [The idea under attack](docs/13-attack.md) | Six agents against the idea: what broke, what changed, prior art, what we cannot promise |
+| 14 | [Ordinary programs](docs/14-ordinary-programs.md) | Can programs that know nothing of us be held? An experiment on a real virtax |

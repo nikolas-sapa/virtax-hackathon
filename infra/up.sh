@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Everything on this one server: virtax, our gateway as its host service, and a registry for the gateway's image.
 #
-#   ROUTES='{ pay = { url = "http://127.0.0.1:9100/pay" } }' infra/up.sh
-#   source .virtax/env
+#   infra/up.sh && source .virtax/env
+#
+# ROUTES says what an agent may ask for. Left out, it is what the demo and the kill-tests ask for.
+#   ROUTES='{ NAME = { url = "https://…", idempotent = true } }'
 #
 # A route that needs a credential names a variable, and VARIABLES says which secret of the cluster it is:
 #   ROUTES='{ pay = { url = "https://…", token = "PAY_TOKEN" } }'
@@ -11,7 +13,7 @@
 # Needs what infra/virtax-up.sh needs, and docker.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ -n "${ROUTES:-}" ] || { echo 'up: set ROUTES to a TOML table of what an agent may ask for: { NAME = { url = "…", idempotent = true } }' >&2; exit 2; }
+[ -n "${ROUTES:-}" ] || ROUTES='{ pay = { url = "http://127.0.0.1:9100/pay" }, charge = { url = "http://127.0.0.1:9200/charge", idempotent = true } }'
 [ -n "${VARIABLES:-}" ] || VARIABLES="{}"
 GATEWAY=10.64.255.200
 # Docker's own bridge: a private address that exists on this server only, so nobody else can push an image here
