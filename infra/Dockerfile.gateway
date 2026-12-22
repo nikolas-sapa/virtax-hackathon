@@ -13,6 +13,7 @@ RUN gcc -std=gnu17 -Wall -Wextra -Werror -Os -s -static -o /cut /cut.c
 
 FROM scratch
 COPY --from=guest /cut /cut
+COPY guest/relay.py /relay.py
 COPY --from=build /usr/local/bin/node /bin/node
 COPY --from=build /app/node_modules /node_modules
 COPY package.json /package.json

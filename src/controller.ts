@@ -12,9 +12,10 @@ const LABEL = "undo-for-agents";
 const FROM = "undo-from";
 const INSTEAD_OF = "undo-instead-of";
 
-/** Inside a machine: our authority's certificate, and guest/cut.c. */
+/** Inside a machine: our authority's certificate, guest/cut.c, and, when a route names a guess, the relay. */
 const CA = "/etc/undo/ca.pem";
 const CUT = "/etc/undo/cut";
+const RELAY = "/etc/undo/relay.py";
 /** Where images keep the authorities that programs trust. */
 const BUNDLES = ["/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem", "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/ca-bundle.pem"];
 /** For programs that bring a list of their own. Each of these is the program's own, documented setting. */
@@ -56,8 +57,9 @@ export class Controller {
   }
 
   /** Before the first checkpoint, so that every copy has it too. The websites' names lead to the gateway, and programs
-   *  trust it under those names. The machine's own command has started by now: it finds the names a moment later. */
-  async #prepare(id: Machine["id"], { address, sites, ca, cut }: Guest): Promise<void> {
+   *  trust it under those names. The machine's own command has started by now: it finds the names a moment later.
+   *  When a route names a guess, the names lead to the relay instead, which asks the gateway for the programs. */
+  async #prepare(id: Machine["id"], { address, sites, ca, cut, relay }: Guest): Promise<void> {
     const { fs } = this.#client.machine;
     const root = { user: "root" };
     await fs.mkdir(id, "/etc/undo", { mode: 0o755, ...root });
@@ -73,8 +75,23 @@ export class Controller {
       const had = file ? `${Buffer.from(await fs.read(id, path, { length: file.size, ...root })).toString().trimEnd()}\n` : "";
       await fs.write(id, path, had + more, { mode: 0o644, ...root });
     };
+    if (relay === undefined) {
+      for (const path of bundles) await add(path, ca);
+      await add("/etc/hosts", `${address} ${sites.join(" ")}\n`);
+      return;
+    }
+    // The websites' names stay in the machine, at the relay. It asks the gateway under their names, with the
+    // site's own certificate; a program with root could read that key and fool only its own machine's programs.
+    await fs.write(id, "/etc/undo/site.pem", relay.cert, { mode: 0o600, ...root });
+    await fs.write(id, "/etc/undo/site.key", relay.key, { mode: 0o600, ...root });
+    await fs.write(id, RELAY, relay.script, { mode: 0o755, ...root });
     for (const path of bundles) await add(path, ca);
-    await add("/etc/hosts", `${address} ${sites.join(" ")}\n`);
+    await add("/etc/hosts", `127.0.0.1 ${sites.join(" ")}\n`);
+    const started = await this.#client.machine.spawn(
+      id, ["sh", "-c", `nohup python3 ${RELAY} ${address} >>/tmp/undo-relay.log 2>&1 &`], { signal: AbortSignal.timeout(10_000), timeout: 5 },
+    );
+    await started.end();
+    await started.exit;
   }
 
   async checkpoint(machine: string, label?: string): Promise<{ checkpoint: string; ms: number }> {
