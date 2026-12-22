@@ -3,6 +3,16 @@
 > Everything we know, scored, and stress-tested before writing a single line of code.
 > Event: [virtax.dev/hackathon](https://virtax.dev/hackathon) — 21 Dec 2026 → 2 Jan 2027, $15k in prizes, teams of 1–4.
 
+## Start here (for the team)
+
+| File | What it is |
+|---|---|
+| [VISION.md](VISION.md) | What this is and the rules it will not break |
+| [GOAL.md](GOAL.md) | The objective, definition of done, constraints, hard rules |
+| [PLAN.md](PLAN.md) | Every task, owner, deadline, gate — mirrored as GitHub issues |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How we work: lanes, branches, reviews, the hard rules |
+| [AGENTS.md](AGENTS.md) | The rulebook for AI agents working in this repo |
+
 ## What we're building (winner of the head-to-head, pending final sign-off)
 
 **Undo for AI agents, on virtax.**
@@ -24,11 +34,11 @@ Plus the killer variant: risky commands run in a **0.09s fork** — a throwaway 
 | Phase | Status |
 |---|---|
 | Research (5 lanes, 4 parallel research agents) | ✅ Done — [`docs/`](docs/) |
-| Ideas generated & scored | ✅ Done — 3 candidates, winner 19/20 then revised |
-| Premortem (7 failure-mode agents) | ✅ Done — all RED on the original plan; plan re-sequenced |
-| Final concept decision | ⏸️ Paused — pending team sign-off |
-| Timed plan (`plan.py`) | ⏳ Not run — needs final go + confirmed availability |
-| Spike / build | ⬜ Not started |
+| Ideas generated & scored | ✅ Done — 3 candidates → head-to-head premortem (10 agents) → **Undo for agents** wins |
+| Premortems | ✅ Done — original plan re-sequenced; both finalists stress-tested (docs 07, 10) |
+| Vision / Goal / Plan / Contributing / Issues | ✅ Done — see "Start here" above |
+| Kill-tests (48h battery) | ⏳ **Next** — docs/12; gate before any product code |
+| Build / demo / submit | ⬜ Not started — Plan of Record governs |
 
 ## The docs, in reading order
 
@@ -44,6 +54,8 @@ Plus the killer variant: risky commands run in a **0.09s fork** — a throwaway 
 | 8 | [Proposed plan](docs/08-plan.md) | The spike-first schedule (draft, pending team confirmation) |
 | 9 | [Arcy deep-dive](docs/arcy-deep-dive/00-overview.md) | Learning-only analysis of the Arcy winner: architecture, frontend/UX craft, team tooling, product strategy — **concepts only, zero code copied** |
 | 10 | [Head-to-head](docs/10-head-to-head.md) | Premortem × 10 agents: "Undo for agents" vs "Sandbox platform" — verdict, fixes, prior-art map, kill-tests |
+| 11 | [Project spec](docs/11-project-spec.md) | The selected product: architecture, demo script, honest-claims contract, scope boundaries |
+| 12 | [Kill-tests](docs/12-kill-tests.md) | The 48-hour battery to run before writing any code — with exact commands and decision rules |
 
 ## TL;DR of the research
 
