@@ -1,5 +1,9 @@
 # 12 — The 48-Hour Kill-Test Battery
 
+> **Status, 22 December 2026.** Tests 1 and 2 pass, on a GitHub runner rather than GCP: [results](bench/). Test 3 passes, thinly:
+> [doc 13](13-attack.md). Test 4 is dropped with the lesson feature. A new test, `killtests/03-outbox.sh`, checks
+> the product's promise on a real virtax. Still open: test 1 on a server of our own.
+
 Run all four **before writing any product code**. Total cost: ≈$0–5 of GCP free-trial credit. Deadline: **end of Dec 24**. Every failure discovered here is cheap; the same failure on Jan 2 is fatal.
 
 ---

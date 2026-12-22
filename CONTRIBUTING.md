@@ -19,9 +19,9 @@ Cross-lane work: **ask first** in the issue or chat. One owner per file area; no
 1. **Every piece of work is a GitHub issue.** Pick one from [PLAN.md](PLAN.md)'s tables, assign yourself, move it to in-progress.
 2. **Branch per task**: `feature/<issue#>-short-name` off `main`. One branch = one issue.
 3. **Commit early, commit often.** Messages: one line, plain sentence, what and why. No "wip" on merged commits.
-4. **PR before merge** — even for your own lane. Any teammate (or our review agent) approves; **no self-merge on `main`**. CI-less by design: the review IS the check.
+4. **PR before merge** — even for your own lane. Any teammate (or our review agent) approves; **no self-merge on `main`**. CI runs the tests and the kill-tests on a real virtax for every PR; it does not replace the review.
 5. **Definition of done** for every PR:
-   - Works on the actual GCP VM (not just "should work")
+   - Works on a real virtax: the `virtax` workflow is green (it installs one from nothing on a GitHub runner)
    - If it touches timings/behavior: numbers re-measured and recorded in `docs/bench/`
    - If it touches the demo path: re-run the demo script once
    - Issue linked and closed

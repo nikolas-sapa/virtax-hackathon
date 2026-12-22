@@ -1,90 +1,66 @@
 # Plan of Record
 
-The single source of truth for who does what, when, and what "done" means.
-Background: [GOAL.md](GOAL.md) · [docs/11-project-spec.md](docs/11-project-spec.md) · [docs/12-kill-tests.md](docs/12-kill-tests.md)
-Every task below is also a GitHub issue — work happens against issues, not against this file.
+Who does what, by when, and what "done" means. Background: [GOAL](GOAL.md) · [spec](docs/11-project-spec.md) · [why it changed](docs/13-attack.md)
 
-## Calendar reality
+**Proposed on 22 December after the attack; the team confirms it at the next sync.** The numbers are the GitHub issues.
 
-```
-Dec 22 ──── Dec 23 ──── Dec 24 ═══ Dec 25 ═══ Dec 26 ──── Dec 27 ──── Dec 28 ──── Dec 29 ──── Dec 30 ──── Dec 31 ═══ Jan 1 ═══ Jan 2
-   └── Phase 0: kill-tests ──┘   DEAD    DEAD   └─ Phase 1: skeleton ─┤
-                                                          └──── Phase 2: core build ────┘─┤
-                                                                                            └─ Phase 3 ─┘  DEAD   └ buffer ┘→ SUBMIT by 23:59
-```
+Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 1st are free, and stay free.
 
-Effective working days: ~5–6. The deadlines below are hard internal gates, not suggestions.
+**Roles:** 🟦 Platform (virtax, server, bench) · 🟩 Agent layer (the scripted agent, the forks demo, tests) · 🟨 Surface (README, video, Discord)
 
-**Roles:** 🟦 Platform (virtax, VM image, reattach, bench) · 🟩 Agent layer (in-VM agent, checkpoints, lessons) · 🟨 Surface (CLI, dashboard, README, video, Discord)
+## Done
 
----
+| Issue | What | Evidence |
+|---|---|---|
+| #2 | Virtax installs and forks a running machine | `docs/bench/01-platform.json` |
+| #3 | A session held only in memory survives an undo | `docs/bench/02-session.json` |
+| #4 | What survives next to boxd's own product | [doc 13](docs/13-attack.md) |
+| #11, #12 | Checkpoints with labels, `undo` command with honest timings | `src/`, `npm test` |
+| new | Ledger, gateway, crash tests, the live test, CI | `test/`, `killtests/03-outbox.sh` |
 
-## Phase 0 — Kill-tests & setup (Dec 22–24) — *gate: GO/NO-GO on the whole idea*
+## 23 December
 
-| # | Task | Owner | Due | Done when | Issue |
-|---|---|---|---|---|---|
-| 0.1 | GCP project + N2 instance (Ubuntu 25.10, nested virt, kernel ≥6.17) | 🟦 | Dec 23 | `/dev/kvm` present, `uname -r` ≥ 6.17 | #1 |
-| 0.2 | virtax installed, first microVM boots and answers exec | 🟦 | Dec 23 | Kill-test 1 pass recorded | #2 |
-| 0.3 | **Tmux test**: Point capture mid-session → restore → does session survive? Timings recorded | 🟦+🟩 | Dec 24 | Kill-test 2 pass/fail + numbers in `docs/bench/` | #3 |
-| 0.4 | **Boxd test**: differentiation audit vs boxd's own docs | 🟨 | Dec 23 | ≥3 surviving claims written down | #4 |
-| 0.5 | **Lesson probe**: 20-run behavior test on a Mac | 🟩 | Dec 24 | Decision per matrix (≥90% / 70–90% / <70%) | #5 |
-| 0.6 | Admin: all 3 join #virtax-hackathon, star boxd-sh/virtax, register team | all | Dec 23 | Done + screenshot | #6 |
-| 0.7 | Post the 3 riskiest questions in #virtax-hackathon (restore semantics, Point frequency, GCP nested virt) | 🟦 | Dec 22 | Asked; timer started | #7 |
+| Issue | Task | Who | Done when |
+|---|---|---|---|
+| #6 | **All three join the Discord, star the repo, register the team** | all | Screenshot in the issue |
+| #1 | A server of our own: GCP, Intel N2, **Ubuntu 26.04**, nested virtualization | 🟦 | `infra/up.sh` and all kill-tests pass on it |
+| #7 | Ask in the Discord: does restoring reset the 64-layer limit? How often may one capture? | 🟨 | Answers in the issue |
+| – | Read the spec and the code; agree on the cuts below | all | Said in the issue |
 
-**GO gate (Dec 24 evening):** kill-tests 1+2 pass (or pivots decided per docs/12 §"After the battery"). No product code before this gate.
+## 27 to 28 December
 
----
+| Issue | Task | Who | Done when |
+|---|---|---|---|
+| #14 | The three-forks scenario: orders only in memory, three repairs, one is right, its payments alone leave | 🟩 | Runs on a runner, checked by the receiver's log |
+| #8 | The scripted agent and its order service, in an image | 🟩 | Used by the scenario above |
+| – | Checkpoint pruning, and a clear refusal near 64 layers | 🟦 | A test takes 100 checkpoints in a row |
+| – | A pass-through route for the agent's own model calls, logged | 🟦 | A test; the spec says what it leaks |
+| #19 | The demo script, from the spec | 🟨 | Five clean runs in a row |
 
-## Phase 1 — Walking skeleton (Dec 26–27) — *gate: the demo's skeleton exists*
+## 29 to 30 December
 
-| # | Task | Owner | Due | Done when | Issue |
-|---|---|---|---|---|---|
-| 1.1 | In-VM agent runtime image: agent harness + tmux + sshd in a virtax Machine; controller = dumb proxy | 🟩 | Dec 26 | Agent runs in-VM; no conversation state outside | #8 |
-| 1.2 | Capture/restore automation + **auto-reattach layer** (the honest reconnect, automated) | 🟦 | Dec 27 | One command: restore → session visibly back with scrollback | #9 |
-| 1.3 | **Walking-skeleton demo**: agent breaks thing → restore → session returns | all | Dec 27 | Works end-to-end, on camera, unrehearsed | #10 |
+| Issue | Task | Who | Done when |
+|---|---|---|---|
+| #18 | **Freeze, 29 December 18:00.** Fixes only after this | all | |
+| #16 | Every number in the README from one command, on two days, on our server | 🟦 | JSON in `docs/bench/` |
+| #21 | README final | 🟨 | A stranger runs it |
+| #20 | Video, three minutes or less | 🟨 | Uploaded |
+| #23 | Fresh clone, README only, on a clean server | 🟩 | Works |
+| #24 | **Submit on 30 December, in the evening** | all | Confirmation screenshot |
 
----
+On 2 January, #25: resubmit only if it is strictly better. The deadline is 23:59 CET, **00:59 on the 3rd in Athens**.
 
-## Phase 2 — Core build (Dec 27–30) — *gate: full product, measured*
+## Cut, unless the team disagrees
 
-| # | Task | Owner | Due | Done when | Issue |
-|---|---|---|---|---|---|
-| 2.1 | Checkpoint tagging: action, diff, timestamp per Point; timeline store | 🟩 | Dec 28 | Every checkpoint queryable | #11 |
-| 2.2 | `undo` CLI — modes 1–2, with honest stopwatch output (machine-restore vs time-to-terminal, separate) | 🟨+🟦 | Dec 28 | One command; timings printed, measured | #12 |
-| 2.3 | Blast-radius revoke: egress rules + secrets minted since checkpoint reverted atomically | 🟦 | Dec 29 | Demo: undo revokes the rule the agent added | #13 |
-| 2.4 | Branch mode: fork risky command at ~0.09s, keep/discard the branch | 🟦 | Dec 29 | Risky command never touches live machine | #14 |
-| 2.5 | Lesson table + `after-start-from-point` hook injection (**gated on 0.5**) | 🟩 | Dec 29 | Deterministic injection works; or formally descoped | #15 |
-| 2.6 | `bench.sh`: regenerates every README number; committed JSON artifacts; run on 2 different days | 🟦 | Dec 29 | Two clean runs; artifacts committed | #16 |
-| 2.7 | Minimal dashboard: checkpoint timeline, diff view, restore button | 🟨 | Dec 30 | The demo's visual backbone | #17 |
-| 2.8 | **Scope freeze** — no new features after this point, only fixes | all | Dec 29 | Agreed in Decisions log | #18 |
+| Issue | Why |
+|---|---|
+| #5, #15 lessons after an undo | A lookup table; nothing in it is hard or uses virtax |
+| #13 revoking the agent's network rules and secrets | An agent cannot make any; it would be staged |
+| #17 dashboard | Presentation is not judged |
+| #9 reattaching a terminal, #10 the old skeleton | The live test covers undo; tmux works by hand |
 
----
+## If we fall behind
 
-## Phase 3 — Demo & docs (Dec 30–31) — *gate: submission-ready*
+1. Drop the pass-through route. 2. Drop pruning, state the limit. 3. Drop the three forks; show undo, the kills and the repeat refusal.
 
-| # | Task | Owner | Due | Done when | Issue |
-|---|---|---|---|---|---|
-| 3.1 | Demo script written (90s core, per docs/11) + rehearsed ×10 | 🟨 | Dec 30 | 10/10 clean runs | #19 |
-| 3.2 | **Record the ≤3-min video** (demo in first 90s; honest stopwatch on screen) | 🟨 | Dec 30 | Final cut done — not left to Jan | #20 |
-| 3.3 | README final (Arcy anatomy: try-it ladder, numbers table w/ baselines + rerun commands, honest negatives, what-was-built-when) | 🟨+all | Dec 31 | A stranger can run it | #21 |
-| 3.4 | Live-run rehearsal + fallback ladder (full-auto / keypress / pre-baked) | all | Dec 31 | Rehearsed on the real machine; ladder decided | #22 |
-
----
-
-## Phase 4 — Submit (Jan 1–2) — *gate: submitted ≥24h early*
-
-| # | Task | Owner | Due | Done when | Issue |
-|---|---|---|---|---|---|
-| 4.1 | Verify everything cold: fresh clone → README → run → video link | 🟦 | Jan 1 | Clean-machine pass | #23 |
-| 4.2 | **Submit** via virtax.dev/hackathon/submit | Nikolas | **Jan 1 evening** | Confirmation screenshot | #24 |
-| 4.3 | Optional polish pass → resubmit (last hand-in counts) | all | Jan 2 | Only if it strictly improves | #25 |
-
----
-
-## The fallback ladder (decided NOW, not on Jan 1)
-
-1. Full demo (all beats) →
-2. Fewer features, honest table (drop branch mode or blast-radius) →
-3. Single-flow demo: break → undo → session back + honest numbers + documented negatives
-
-Cut features before cutting the demo. A smaller honest demo beats a bigger staged one.
+Never drop: the live test green, the README, the video, submitting on the 30th.
