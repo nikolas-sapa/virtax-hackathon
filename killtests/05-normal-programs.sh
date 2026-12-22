@@ -118,7 +118,7 @@ point=$(vx machine capture "$machine" --name waiting --json | id)
 vx point wait "$point" >/dev/null
 sudo pkill -CONT -u virtax-undo
 net=$(vx network create --name plain --json | id)
-plain=$(from_point "$point" plain "$net" --egress none)
+plain=$(from_point "$point" plain "$net" --egress eth0=none)
 sleep 5
 check "left alone, it still waits after 5 seconds" waiting "$(inside "$plain" 'cat /tmp/ended 2>/dev/null || echo waiting')"
 check "our helper closes that one connection" 1 "$(vx machine exec --no-terminal "$plain" -- /etc/undo/cut)"
