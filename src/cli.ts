@@ -22,11 +22,13 @@ const shown = (text: string): string =>
   text
     .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u00a0\u2000-\u200a\u3000]/gu, (character) => `\\u{${character.codePointAt(0)!.toString(16)}}`)
     .replace(/ {4,}/g, (spaces) => `<${spaces.length} spaces>`);
+/** Rows that no terminal of 80 columns wraps: a row it wrapped would go on without its mark. */
+const rows = (text: string): string[] => text.match(/[\u1100-\u{10ffff}]/u.test(text) ? /.{1,35}/gu : /.{1,70}/gu) ?? [];
 const line = (effect: Effect): string =>
   [
     `  ${effect.id}  ${effect.state}${effect.passed ? ", passed over" : ""}  ${effect.route}`,
     ...(effect.repeats ? [`    REPEATS ${effect.repeats}, which already left`] : []),
-    ...(shown(effect.body).match(/.{1,70}/gu) ?? []).map((row) => `    | ${row}`),
+    ...rows(shown(effect.body)).map((row) => `    | ${row}`),
   ].join("\n");
 
 const [verb, ...rest] = process.argv.slice(2);

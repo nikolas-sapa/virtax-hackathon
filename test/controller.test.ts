@@ -72,6 +72,16 @@ test("forks are on networks of their own, and the losers go when one is committe
   assert.deepEqual((await client.machine.list()).map((each) => each.id), [two.id]);
 });
 
+test("a fork that the ledger refuses leaves no machine behind", async (t) => {
+  const { client, controller, store, agent } = await setUp(t);
+  const { checkpoint: first } = await controller.checkpoint(agent.id);
+  const { checkpoint: second } = await controller.checkpoint(agent.id);
+  store.run({ do: "commit", checkpoint: second, manifest: "nothing" });
+  await assert.rejects(controller.fork(first), /was committed/);
+  assert.deepEqual((await client.machine.list()).map((each) => each.id), [agent.id]);
+  assert.equal((await client.network.list()).length, 1);
+});
+
 test("a capture that fails opens the gate again", async (t) => {
   const { client, controller, store, agent } = await setUp(t);
   await client.machine.stop(agent, { force: true, wait: true });

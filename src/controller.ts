@@ -125,7 +125,17 @@ export class Controller {
     }
     crashPoint("undo-created");
     const { segments } = await this.#gateway.ledger();
-    if (!segments.some((segment) => segment.machine === made.id)) await this.#gateway.run({ do: "bind", checkpoint: checkpoint.id, machine: made.id });
+    if (!segments.some((segment) => segment.machine === made.id)) {
+      try {
+        await this.#gateway.run({ do: "bind", checkpoint: checkpoint.id, machine: made.id });
+      } catch (error) {
+        // Refused, as after a commit: it must not stay. Unless it was bound and only the answer was lost.
+        if (!(await this.#gateway.ledger()).segments.some((segment) => segment.machine === made.id)) {
+          await this.#discard(made.id);
+          throw error;
+        }
+      }
+    }
     return machine.until(made, "running");
   }
 

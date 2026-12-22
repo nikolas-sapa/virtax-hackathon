@@ -108,11 +108,17 @@ export function operatorsDoor(store: Store, sender: Sender): RequestListener {
   };
 }
 
-/** The machines' door takes few connections and none for long: a guest that floods it must not stop the operator. */
-export function guarded(server: Server): Server {
-  server.maxConnections = 256;
-  server.headersTimeout = 5_000;
-  server.requestTimeout = 10_000;
+/** The machines' door takes few connections of each address and none for long, so that no guest can shut out another. */
+export function guarded(door: RequestListener): Server {
+  const server = createServer({ headersTimeout: 5_000, requestTimeout: 10_000, connectionsCheckingInterval: 1_000 }, door);
+  const open = new Map<string, number>();
+  server.on("connection", (socket) => {
+    const from = socket.remoteAddress ?? "";
+    const count = (open.get(from) ?? 0) + 1;
+    open.set(from, count);
+    socket.once("close", () => (open.get(from) === 1 ? open.delete(from) : open.set(from, open.get(from)! - 1)));
+    if (count > 32) socket.destroy();
+  });
   return server;
 }
 
@@ -133,7 +139,7 @@ if (import.meta.main) {
   rmSync(socket, { force: true });
   await listening(createServer(operatorsDoor(store, sender)), { path: socket });
   chmodSync(socket, 0o600);
-  await listening(guarded(createServer(machinesDoor(store, routes, async (address) => (await runtime.whoIs(address))?.id))), { host: runtime.listen, port: 80 });
+  await listening(guarded(machinesDoor(store, routes, async (address) => (await runtime.whoIs(address))?.id)), { host: runtime.listen, port: 80 });
   console.log(`the gateway listens on ${runtime.listen}, ${store.ledger.count} events kept`);
   await sender.drain();
 }
