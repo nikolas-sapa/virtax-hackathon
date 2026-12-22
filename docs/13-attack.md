@@ -80,5 +80,6 @@ handle external effects. We compete on a hard promise that is precisely stated a
 - A commit is ordered, not atomic: if the third effect fails, two have left. The rest wait.
 - Recognising a repeat is by exact match. The same payment in other words is not caught.
 - An agent that needs the real answer to a held request has to wait for the commit. It gets a receipt, never a fake success.
+  [Doc 15](15-guess-and-rewind.md) plans to change this: a guess that the reviewer sees, and a rewind when it was wrong.
 - One worker only. Nothing here protects against root on the server, or a person who commits something harmful.
 - A database outside the machine is not undone. Only what goes through the gateway is held.

@@ -1,7 +1,7 @@
 # Undo for AI agents
 
-**Let an agent try risky fixes on copies of a live machine. Keep the one that worked. The others never happened, inside
-the machine or outside it.** Built on [virtax](https://virtax.dev) for its holiday hackathon, December 2026.
+**Let an AI act on the real world. Nothing happens until you say so.** It tries risky fixes on copies of a live machine. You keep
+the one that worked, and the others never happened, inside the machine or outside it. Built on [virtax](https://virtax.dev) for its holiday hackathon, December 2026.
 
 A shop is jammed. 37 orders exist only in its memory, so a restart would lose them. We copy the running machine three times
 and try another fix in each. This is a real run, on a real virtax:
@@ -42,6 +42,12 @@ $ undo review cp_4                  # what this copy would send, in full
 $ undo commit cp_4 eff_1,eff_2,…    # exactly that is sent, in order; every other copy is given up
 $ undo back $MACHINE cp_1           # or: put a machine back, and discard what it asked for since
 ```
+
+## What comes next: guess and rewind
+
+*Planned, not built.* A held request has no real answer yet, so a program that needs one is stuck. We want to give it a believable
+answer at once and let it go on. If the true answer turns out different after the commit, the machine goes back to the moment it asked, memory
+included, and gets the true one. A processor does this when it runs ahead on a guess. [The plan, and the experiment that decides](docs/15-guess-and-rewind.md).
 
 ## What it promises
 
@@ -142,3 +148,4 @@ library at run time.
 | 12 | [Kill-tests](docs/12-kill-tests.md) | The 48-hour battery to run before writing any code — with exact commands and decision rules |
 | 13 | [The idea under attack](docs/13-attack.md) | Six agents against the idea: what broke, what changed, prior art, what we cannot promise |
 | 14 | [Ordinary programs](docs/14-ordinary-programs.md) | How programs that know nothing of us are held, and what does not work |
+| 15 | [Guess and rewind](docs/15-guess-and-rewind.md) | The next step, not built: believable answers at once, and a rewind when one was wrong |
