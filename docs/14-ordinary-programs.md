@@ -24,7 +24,7 @@ GitHub run 51122080249, each sending a POST over HTTPS to a made-up payment webs
 | Python 3.13, its own library | Yes, unchanged |
 | curl in a copy of the machine | Yes, and it is known as the copy |
 | Node 24 | Only with the setting `NODE_USE_SYSTEM_CA=1`: it brings its own list of authorities |
-| Any program, to a website we did not name | No: it stays closed |
+| curl, to a website we did not name | No: it stays closed |
 
 ## The two hard questions
 
@@ -32,12 +32,17 @@ GitHub run 51122080249, each sending a POST over HTTPS to a made-up payment webs
 A copy would then find its request unanswered, ask again, and be held twice. So a checkpoint must not cut a request in two:
 
 1. Closing the gate stops new requests from being recorded. They wait, and are not refused.
-2. The gate counts as closed only when each recorded request's connection has been closed by the machine. A machine closes
-   after it has the whole answer, so the answer is in the memory that is about to be captured.
+2. The gate counts as closed only when each recorded request's connection has been closed by the machine. A program that
+   waits for its answer closes after it has read it, so the answer is in the memory that is about to be captured.
 3. If a machine does not close in time, the checkpoint fails and says so. Nothing is captured.
 
 In the copy, a request that was waiting finds its connection dead, and was never recorded. The program sees an ordinary
-network error, and a retry is held once. This is reasoned and not yet tested; `test/histories.test.ts` and kill-test 3 must
+network error, and a retry is held once.
+
+**Not solved:** a program that gives up waiting closes too, without its answer. If it asks again, without a key, it is held
+twice. That is so with any website and without us, but we would have to show such pairs to the reviewer.
+
+ All of this is reasoned and not yet tested; `test/histories.test.ts` and kill-test 3 must
 show it before we claim it.
 
 **Programs want an answer.** The true answer exists only after a commit. We can say `202` and "held", never invent a payment's

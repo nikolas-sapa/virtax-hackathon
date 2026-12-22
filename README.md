@@ -12,7 +12,7 @@ charge-again  it holds 37 orders and would charge 56 times: 19 charged more than
 read-comma    it holds 37 orders and would charge 37 times: right
 ```
 
-All three copies believe they have charged the customers. **The payment company has heard nothing.** We keep the third, and
+All three copies have charges waiting to go out. **The payment company has heard nothing.** We keep the third, and
 kill our own gateway while its payments go out. The payment company's log ends at exactly 37: nobody missed, nobody
 charged twice. The other two copies left no trace. [The script](killtests/04-three-copies.sh) also checks that the winner is
 still the same process, with all its orders.
@@ -24,6 +24,7 @@ depends on. The hard part is keeping the two in agreement through copies, undos 
 ```
 $ undo checkpoint $SHOP jammed      # memory, processes and disks
 $ undo fork cp_1                    # a copy that goes on from there; as many as you like
+$ undo checkpoint $COPY repaired     # cp_4: the copy, once a fix has been tried in it
 $ undo review cp_4                  # what this copy would send, in full
 $ undo commit cp_4 eff_1,eff_2,…    # exactly that is sent, in order; every other copy is given up
 $ undo back $MACHINE cp_1           # or: put a machine back, and discard what it asked for since
