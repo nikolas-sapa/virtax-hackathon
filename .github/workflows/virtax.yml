@@ -35,7 +35,7 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts --omit=dev
       - name: Install virtax and the gateway
-        run: infra/up.sh
+        run: df -h / && infra/up.sh
       - name: ${{ matrix.test }}
         timeout-minutes: 5
         run: |

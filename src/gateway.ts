@@ -8,6 +8,7 @@ import { isUtf8 } from "node:buffer";
 import { chmodSync, readFileSync, rmSync } from "node:fs";
 import { type IncomingMessage, type RequestListener, type Server, type ServerResponse, createServer } from "node:http";
 import { createServer as createTlsServer } from "node:https";
+import type { Socket } from "node:net";
 import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
 import { type Code, type Command, type Effect, Refused, type Web, effectsOn, leftBehind, manifestOf, path, toRelease } from "./ledger.ts";
@@ -65,7 +66,7 @@ const jsonOf = (body: Buffer): string => {
 /** Of one connection only, or made anew when it is sent. */
 const NOT_KEPT = new Set(["host", "content-length", "idempotency-key", "accept-encoding", "expect", "connection", "keep-alive", "te", "trailer", "transfer-encoding", "upgrade", "proxy-connection"]);
 /** The gateway has the credentials. What a program brings of its own goes no further, and into no file of ours. */
-const CREDENTIAL = /^((proxy-)?authorization|cookie|(.*[-_])?(api-?key|key|token|secret))$/;
+const CREDENTIAL = /(^|[-_])(authorization|auth|cookie|api-?key|key|token|secret|password)$/;
 
 /** A program's request to a website, as it will be sent. */
 export function webOf(request: IncomingMessage, binary: boolean): Web {
@@ -190,10 +191,17 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
   };
 }
 
-/** The machines' door takes few connections of each address and none for long, so that no guest can shut out another. */
+/** The machines' door takes few connections of each address, one request on each and none for long, so that no guest can
+ *  shut out another. A second request on a connection would never be answered: we have said that we close it. */
 export function guarded(door: RequestListener, tls?: { cert: string; key: string }): Server {
   const limits = { headersTimeout: 5_000, requestTimeout: 10_000, connectionsCheckingInterval: 1_000 };
-  const server = tls ? createTlsServer({ ...limits, handshakeTimeout: 5_000, ...tls }, door) : createServer(limits, door);
+  const asked = new WeakSet<Socket>();
+  const once: RequestListener = (request, response) => {
+    if (asked.has(request.socket)) return void request.socket.destroy();
+    asked.add(request.socket);
+    door(request, response);
+  };
+  const server = tls ? createTlsServer({ ...limits, handshakeTimeout: 5_000, ...tls }, once) : createServer(limits, once);
   const open = new Map<string, number>();
   server.on("connection", (socket) => {
     const from = socket.remoteAddress ?? "";

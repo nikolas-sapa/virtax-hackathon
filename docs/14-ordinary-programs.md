@@ -14,8 +14,9 @@ The machine stays as closed as before. `undo start` puts three things in it, bef
 - a small program that is used after an undo, see below.
 
 The gateway answers under the website's name, and virtax's `WhoIs` still says which machine is asking. It keeps the method, path,
-headers and body, whatever the body is, and the reviewer sees all of it. A program's own credentials (`authorization`,
-cookies, API keys) are neither kept nor sent: the gateway adds the real ones, which the machine never has.
+headers and body, whatever the body is, and the reviewer sees all of it. Headers that hold a program's own credentials, by their
+names (`authorization`, `cookie`, and any that ends in `key`, `token`, `secret`, `auth` or `password`), are neither kept nor sent, and the
+reviewer is told: the gateway adds the real ones, which the machine never has. A credential under another name is kept and shown.
 
 ```sh
 ROUTES='{ "api.example.com" = { url = "https://api.example.com" } }' SITES="api.example.com" infra/up.sh
@@ -56,4 +57,5 @@ sees when any server breaks off, and if it tries again, that is held once.
 - **A call that was waiting at a checkpoint breaks in the copy**, though not in the original. A program that never tries again fails there.
 - **It does not reach everything:** programs that pin a certificate or have a fixed list; anything but HTTP/1.1; websites whose names we were
   not given, which stay closed; the old connections of containers inside the machine.
-- The machine's own first command starts a moment before the names are there.
+- **The machine's own first command starts before the names and the certificate are there.** Programs that call websites are to be started
+  once `undo start` has returned.

@@ -74,7 +74,7 @@ test("a request is held whole, shown whole, and sent as it was", async (t) => {
   const { call, operate, seal, arrived } = await setUp(t);
   await operate.run({ do: "begin", machine: "a" });
   const body = Buffer.from([0, 255, 128, 10]);
-  const first = await call("a", { method: "PUT", path: "/v1/x/../files?name=%20a", headers: { "content-type": "image/png", "x-api-version": "7", authorization: "Bearer its own", "x-api-key": "its own", cookie: "its own" }, body });
+  const first = await call("a", { method: "PUT", path: "/v1/x/../files?name=%20a", headers: { "content-type": "image/png", "x-api-version": "7", authorization: "Bearer its own", "x-auth": "its own", "x-api-key": "its own", cookie: "its own" }, body });
   assert.equal(first.status, 202);
   assert.equal(first.body["status"], "held");
   assert.equal((await call("a", { method: "DELETE", path: "/v1/files/3" })).status, 202);
@@ -82,7 +82,7 @@ test("a request is held whole, shown whole, and sent as it was", async (t) => {
 
   const checkpoint = await seal("a");
   const { releases, manifest } = await operate.checkpoint(checkpoint);
-  assert.deepEqual(releases[0]!.web, { method: "PUT", path: "/v1/files?name=%20a", headers: { "content-type": "image/png", "x-api-version": "7" }, without: ["authorization", "x-api-key", "cookie"], binary: true });
+  assert.deepEqual(releases[0]!.web, { method: "PUT", path: "/v1/files?name=%20a", headers: { "content-type": "image/png", "x-api-version": "7" }, without: ["authorization", "x-auth", "x-api-key", "cookie"], binary: true });
   assert.ok(!JSON.stringify(releases).includes("its own"), "a program's own credentials are written down nowhere");
   assert.equal(arrived.length, 0, "nothing has left");
 
@@ -91,7 +91,7 @@ test("a request is held whole, shown whole, and sent as it was", async (t) => {
   assert.deepEqual(arrived[0]!.body, body);
   assert.equal(arrived[2]!.body.toString(), "\ufeffeuros=5&to=Ζωή");
   assert.equal(arrived[0]!.headers["content-type"], "image/png");
-  assert.equal(arrived[2]!.headers["content-type"], undefined, "we make nothing up");
+  assert.deepEqual(Object.keys(arrived[2]!.headers).sort(), ["authorization", "connection", "content-length", "host", "idempotency-key"], "we make nothing up");
   assert.equal(arrived[0]!.headers.authorization, "Bearer ours");
   assert.equal(arrived[0]!.headers["idempotency-key"], releases[0]!.id);
 });
@@ -117,6 +117,19 @@ test("a request during a checkpoint waits, and is after it", async (t) => {
   assert.equal((await waiting).status, 202);
   const { segments, effects } = await operate.ledger();
   assert.deepEqual(effects.map(({ body, segment }) => [body, segment]), [["one", segments[1]!.id]], "and the one that gave up waiting was never written down");
+});
+
+test("a connection carries one request, so nothing piles up and nothing is held unanswered", async (t) => {
+  const { open, operate, closeGate } = await setUp(t);
+  await operate.run({ do: "begin", machine: "a" });
+  await closeGate("a");
+  const socket = await open("a", "one");
+  const closed = new Promise((done) => socket.once("close", done));
+  socket.on("error", () => {}).resume().write(`POST / HTTP/1.1\r\nhost: ${SITE}\r\nx-test-machine: a\r\ncontent-length: 3\r\n\r\ntwo`);
+  await closed;
+  await operate.run({ do: "open-gate", machine: "a", ticket: (await closeGate("a")) });
+  await soon();
+  assert.equal((await operate.ledger()).effects.length, 0);
 });
 
 test("a checkpoint waits until the answer is read, and fails if it is not", async (t) => {

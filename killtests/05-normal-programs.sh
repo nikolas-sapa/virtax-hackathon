@@ -76,7 +76,7 @@ for round in $(seq "$ROUNDS"); do
     machine=$(undo back "$machine" "$checkpoint" 2>"$RESULTS/said")
     [ -n "$crash" ] || backs+=("$(sed -n 's/running again after \(.*\) ms/\1/p' "$RESULTS/said")")
     echo "round $round: saved in ${saves[-1]} ms, $(tail -1 "$RESULTS/said")"
-    if grep "still open" "$RESULTS/said"; then check "round $round: old connections were closed" yes no; fi
+    if grep "may still be open" "$RESULTS/said"; then check "round $round: old connections were closed" yes no; fi
 done
 finished loop
 steps=$(jq -r .steps "$RESULTS/loop.last") broke=$(jq '.broke | length' "$RESULTS/loop.last")

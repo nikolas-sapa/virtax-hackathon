@@ -1,4 +1,6 @@
 // Sends approved effects to the outside, one at a time and in order.
+import http from "node:http";
+import https from "node:https";
 import type { Effect } from "./ledger.ts";
 import { nextToSend } from "./ledger.ts";
 import type { Store } from "./store.ts";
@@ -19,22 +21,36 @@ export function crashPoint(name: string): void {
   if (process.env["UNDO_CRASH_AT"] === name) process.kill(process.pid, "SIGKILL");
 }
 
-export async function deliver(route: Route, effect: Effect, timeout = 10_000): Promise<Outcome> {
-  const token = route.token ? process.env[route.token] : undefined;
-  const { web, body } = effect;
-  try {
-    const response = await fetch(web ? new URL(route.url).origin + web.path : route.url, {
-      method: web?.method ?? "POST",
-      headers: { ...(web?.headers ?? { "content-type": "application/json" }), "idempotency-key": effect.id, ...(token ? { authorization: `Bearer ${token}` } : {}) },
-      // Bytes, for text too: from text, fetch would make up a content type that the program did not give.
-      body: web && body === "" ? null : Buffer.from(body, web?.binary ? "base64" : "utf8"),
-      redirect: "manual",
-      signal: AbortSignal.timeout(timeout),
+/** Sends exactly this, with nothing added but what HTTP itself needs, and gives the status and the start of the answer. */
+function post(url: URL, method: string, headers: Record<string, string>, body: Buffer, timeout: number): Promise<{ status: number; text: string }> {
+  return new Promise((done, failed) => {
+    const sent = (url.protocol === "https:" ? https : http).request(url, { method, headers: { ...headers, "content-length": body.length }, agent: false, signal: AbortSignal.timeout(timeout) }, async (response) => {
+      try {
+        let text = "";
+        for await (const chunk of response.setEncoding("utf8")) if (text.length < 2000) text += String(chunk);
+        done({ status: response.statusCode!, text: text.slice(0, 2000) });
+      } catch (error) {
+        failed(error);
+      }
     });
-    const answer = `${response.status} ${(await response.text()).slice(0, 2000)}`;
-    if (response.ok) return { as: "sent", answer };
+    sent.once("error", failed).end(body);
+  });
+}
+
+export async function deliver(route: Route, { id, web, body }: Effect, timeout = 10_000): Promise<Outcome> {
+  const token = route.token ? process.env[route.token] : undefined;
+  try {
+    const { status, text } = await post(
+      web ? new URL(new URL(route.url).origin + web.path) : new URL(route.url),
+      web?.method ?? "POST",
+      { ...(web?.headers ?? { "content-type": "application/json" }), "idempotency-key": id, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      Buffer.from(body, web?.binary ? "base64" : "utf8"),
+      timeout,
+    );
+    const answer = `${status} ${text}`;
+    if (status >= 200 && status < 300) return { as: "sent", answer };
     // The receiver understood and said no. Anything else, a timeout or a 5xx, may have happened: we cannot tell.
-    const refused = response.status >= 400 && response.status < 500 && ![408, 409, 425, 429].includes(response.status);
+    const refused = status >= 400 && status < 500 && ![408, 409, 425, 429].includes(status);
     return { as: refused ? "rejected" : "unknown", answer };
   } catch (error) {
     return { as: "unknown", answer: error instanceof Error ? `${error.name}: ${error.message}` : String(error) };

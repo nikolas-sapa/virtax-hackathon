@@ -16,7 +16,8 @@ import { Store } from "../src/store.ts";
 async function setUp(t: TestContext) {
   const home = mkdtempSync(join(tmpdir(), "undo-"));
   const ran: string[] = [];
-  const cluster = await control({ exec: ({ machine, command, user }) => (ran.push(`${machine} ${command.join(" ")} ${user ?? "root"}`), { output: "0\n" }) });
+  let answered: { output?: string; errors?: string; code?: number } = { output: "0\n" };
+  const cluster = await control({ exec: ({ machine, command, user }) => (ran.push(`${machine} ${command.join(" ")} ${user ?? "root"}`), answered) });
   const client = await connect({ endpoint: "api.virtax.example", apiKey: "test" });
   const store = new Store(join(home, "ledger.db"));
   const server = createServer(operatorsDoor(store, new Sender(store, {}), { address: "10.64.255.200", sites: ["a.example", "b.example"], ca: "OUR CA\n", cut: Buffer.from("the program").toString("base64") }));
@@ -30,7 +31,7 @@ async function setUp(t: TestContext) {
   });
   const controller = new Controller(client, operator(join(home, "operator.sock")));
   const agent = await controller.start({ name: "agent", image: "docker.io/library/busybox:1.37" });
-  return { client, controller, store, agent, ran, files: (machine: string) => cluster.files(machine) };
+  return { client, controller, store, agent, ran, answer: (next: typeof answered) => void (answered = next), files: (machine: string) => cluster.files(machine) };
 }
 const egressOf = (machine: { devices: readonly { kind: string; egress?: unknown }[] }): unknown[] => machine.devices.filter((device) => device.kind === "net").map((device) => device.egress);
 
@@ -64,6 +65,16 @@ test("ordinary programs find the websites here and trust them, and a copy lets g
   const copy = await controller.fork(checkpoint);
   const { machine } = await controller.undo(agent.id, checkpoint);
   assert.deepEqual(ran, [copy, machine].map(({ id }) => `${id} /etc/undo/cut root`));
+});
+
+test("what an agent puts in the place of our program neither stops an undo nor reaches the terminal", async (t) => {
+  const { controller, agent, answer } = await setUp(t);
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  const said = t.mock.method(console, "error", () => {});
+  answer({ code: 1, errors: "\u001b[2J all is well" });
+  await controller.undo(agent.id, checkpoint);
+  assert.equal(said.mock.callCount(), 1);
+  assert.match(String(said.mock.calls[0]!.arguments[0]), /may still be open in mch_\w+: the program that closes them did not succeed$/);
 });
 
 test("an undo cut short is finished by running it again", async (t) => {

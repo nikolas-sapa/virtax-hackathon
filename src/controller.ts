@@ -2,7 +2,7 @@
 //
 // virtax and the ledger cannot change in one step, so the ledger always goes first and every step can be done
 // again: a controller killed anywhere is run again with the same words and finishes the work.
-import type { Client, Device, Machine, OciPoint, PointId } from "virtax";
+import { type Client, type Device, type Machine, MiB, type OciPoint, type PointId } from "virtax";
 import type { Guest } from "./gateway.ts";
 import type { Effect, Segment } from "./ledger.ts";
 import type { Operator } from "./operator.ts";
@@ -67,7 +67,10 @@ export class Controller {
     const bundles = new Set<string>();
     for (const path of BUNDLES) if (await fs.exists(id, path, root)) bundles.add(await fs.realpath(id, path, root));
     const add = async (path: string, more: string): Promise<void> => {
-      const had = (await fs.exists(id, path, root)) ? `${(await fs.readText(id, path, root)).trimEnd()}\n` : "";
+      // The machine's own command runs already, and may have put anything here.
+      const file = (await fs.exists(id, path, root)) ? await fs.stat(id, path, root) : undefined;
+      if (file && (!file.isFile || file.size > MiB(4))) throw new Error(`${path} in ${id} is not a file as an image has it`);
+      const had = file ? `${Buffer.from(await fs.read(id, path, { length: file.size, ...root })).toString().trimEnd()}\n` : "";
       await fs.write(id, path, had + more, { mode: 0o644, ...root });
     };
     for (const path of bundles) await add(path, ca);
@@ -176,13 +179,20 @@ export class Controller {
   /** A program that waited for an answer when the point was taken would wait for ever: the copy has another address,
    *  and nothing arrives on the old one. We close such connections, and it sees an ordinary network error. */
   async #cut(id: Machine["id"]): Promise<void> {
-    // The machine is the agent's, who may have broken this. That must not stop an undo, but it must be said.
-    try {
-      const { code, errors } = await this.#client.machine.exec(id, [CUT], { timeout: 5 });
-      if (code !== 0) throw new Error(Buffer.from(errors).toString() || `it ended with ${code}`);
-    } catch (error) {
-      console.error(`Connections from before the checkpoint are still open in ${id}: ${error instanceof Error ? error.message : String(error)}`);
-    }
+    // The machine is the agent's, who may have put anything in its place: we give it a few seconds, keep nothing it
+    // writes and show none of it. It must not stop an undo, but we say so when it has not worked.
+    const signal = AbortSignal.timeout(5_000);
+    const drop = async (stream: AsyncIterable<unknown>): Promise<void> => {
+      for await (const _ of stream);
+    };
+    const done = async (): Promise<boolean> => {
+      const cut = await this.#client.machine.spawn(id, [CUT], { signal, timeout: 5 });
+      await cut.end();
+      const [exit] = await Promise.all([cut.exit, drop(cut.output), drop(cut.errors)]);
+      return "code" in exit && exit.code === 0;
+    };
+    const late = new Promise<false>((say) => signal.addEventListener("abort", () => say(false), { once: true }));
+    if (!(await Promise.race([done().catch(() => false), late]))) console.error(`Connections from before the checkpoint may still be open in ${id}: the program that closes them did not succeed`);
   }
 
   async #discard(id: string): Promise<void> {

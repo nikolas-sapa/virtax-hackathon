@@ -21,6 +21,19 @@ virtax copies and rewinds a machine. It cannot rewind what the machine told the 
 So an agent's machine here can reach nothing but a gateway, which holds each request and ties it to the checkpoint it
 depends on. The hard part is keeping the two in agreement through copies, undos and crashes.
 
+**The programs in the machine need no change.** `curl`, `wget`, Python and Node call `https://api.example.com` as they always do.
+The gateway answers in the website's place, and the request is held whole for a person to review:
+
+```
+eff_7  held  api.payments.example
+  > POST /v1/charges
+  > content-type: application/x-www-form-urlencoded
+  | euros=5
+```
+
+They send no key, so a checkpoint must never fall between a request and its answer, and a copy must not wait on a connection
+that died with its old address. [How we solved both](docs/14-ordinary-programs.md), and what still does not work.
+
 ```
 $ undo checkpoint $SHOP jammed      # memory, processes and disks
 $ undo fork cp_1                    # a copy that goes on from there; as many as you like
@@ -45,8 +58,8 @@ gateway is held. The full list is in [doc 13](docs/13-attack.md#what-we-still-ca
 
 | Check | Result | Run it |
 |---|---|---|
-| Random histories of asking, checkpoint, undo, fork, commit and crash, checked after every step against separate books | 0 broken promises in 100,000 histories with 719,298 crashes | `HISTORIES=25000 SEED=1000000 npm test` (also seeds 2, 3 and 4 million) |
-| Five faults put into the ledger on purpose | Each one noticed | `npm test` |
+| Random histories of asking, checkpoint, undo, fork, commit and crash, checked after every step against separate books | 0 broken promises in 100,000 histories with 570,458 crashes | `HISTORIES=25000 SEED=1000000 npm test` (also seeds 2, 3 and 4 million) |
+| Six faults put in on purpose, five in the ledger and one in the checkpoint rule for ordinary programs | Each one noticed | `npm test` |
 | The gateway killed with SIGKILL at each step that matters | Nothing sent twice under two keys, nothing lost silently | `npm test` |
 | **On a real virtax:** the jammed shop above, with the gateway killed after 10 of 37 payments and one of them in doubt | 37 payments, one for each customer, and nothing from the other copies | `killtests/04-three-copies.sh` |
 | **On a real virtax:** an agent that never stops asking, through 12 undos, with the gateway killed 3 times and the undo command 6 times | The receiver got steps 1 to 2,192, once each and in order; 1,560 undone ones never left | `killtests/03-outbox.sh` |
@@ -88,6 +101,8 @@ No server? The [`virtax` workflow](.github/workflows/virtax.yml) does the same o
 
 - **Points** are the checkpoints: memory, processes and disks at one instant. Undo and forks are machines started from them.
 - **A host service** is the gateway. Machines reach it with egress shut, and `WhoIs` tells it which machine is asking.
+- **Exec and files in the machine** give ordinary programs the websites' names and our certificate, and after an undo close
+  the connections that virtax's new address leaves dead.
 - **Egress and networks** make it the only way out: egress lets nothing out, and each machine has a network of its own.
 - **Copy-on-write disks** make each branch's disk a copy that costs nothing until it is written.
 
@@ -125,4 +140,4 @@ library at run time.
 | 11 | [Project spec](docs/11-project-spec.md) | The selected product: architecture, demo script, honest-claims contract, scope boundaries |
 | 12 | [Kill-tests](docs/12-kill-tests.md) | The 48-hour battery to run before writing any code — with exact commands and decision rules |
 | 13 | [The idea under attack](docs/13-attack.md) | Six agents against the idea: what broke, what changed, prior art, what we cannot promise |
-| 14 | [Ordinary programs](docs/14-ordinary-programs.md) | Can programs that know nothing of us be held? An experiment on a real virtax |
+| 14 | [Ordinary programs](docs/14-ordinary-programs.md) | How programs that know nothing of us are held, and what does not work |

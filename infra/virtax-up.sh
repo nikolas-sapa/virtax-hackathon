@@ -10,7 +10,8 @@
 set -euo pipefail
 
 VERSION=${VIRTAX_VERSION:-0.1.18}
-POOL_SIZE=${POOL_SIZE:-8GiB}
+# Every checkpoint stays in the pool. When it is full, machines and captures wait and say nothing.
+POOL_SIZE=${POOL_SIZE:-20GiB}
 DIR=${VIRTAX_DIR:-$PWD/.virtax}
 # Extra cluster.toml text, such as our [[cluster.host_services]] table.
 EXTRA=${VIRTAX_EXTRA_TOML:-}
