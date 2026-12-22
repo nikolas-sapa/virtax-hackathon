@@ -5,7 +5,7 @@ on:
   pull_request:
   push:
     branches: ["feature/**"]
-    paths: ["src/**", "test/**", "demo/**", "infra/**", "killtests/**", "package*.json", ".github/workflows/virtax.yml"]
+    paths: ["src/**", "guest/**", "test/**", "demo/**", "infra/**", "killtests/**", "package*.json", ".github/workflows/virtax.yml"]
 permissions:
   contents: read
 concurrency:
@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [01-platform, 02-session, 03-outbox, 04-three-copies]
+        test: [01-platform, 02-session, 03-outbox, 04-three-copies, 05-normal-programs]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
