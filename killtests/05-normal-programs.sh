@@ -94,11 +94,15 @@ holds "the undos discarded something" test "$discarded" -gt 0
 say "the same loop, while the gateway is killed: what is asked for twice must be marked"
 : >"$world"
 begin "$SITE/v2/charges"
-for _ in $(seq 6); do
+for kill in 1 2 3; do
     sleep 1
     sudo pkill -KILL -u virtax-undo || check "there was a gateway to kill" yes no
-    for _ in $(seq 100); do undo ls >/dev/null 2>&1 && break; sleep 0.1; done
+    # virtax starts it again after a second, and after longer when that happens often.
+    back=no
+    for _ in $(seq 80); do undo ls >/dev/null 2>&1 && { back=yes; break; }; sleep 0.5; done
+    check "kill $kill: another gateway runs" yes "$back"
 done
+sleep 1
 finished killed
 steps_killed=$(jq -r .steps "$RESULTS/killed.last")
 commit "$machine" killed
@@ -124,4 +128,4 @@ holds "and the program goes on, with an error" test "$(inside "$plain" 'cat /tmp
 ms() { printf '%s\n' "$@" | jq -s 'sort | {median: .[length/2|floor], slowest: .[-1], runs: length}'; }
 finish "$(jq -n --argjson r "$ROUNDS" --argjson l "$steps" --argjson d "$discarded" --argjson b "$broke" --argjson s "$(ms "${saves[@]}")" --argjson u "$(ms "${backs[@]}")" \
     --argjson m "$(jq .median_ms "$RESULTS/loop.last")" --argjson k "$steps_killed" --argjson t "$twice" \
-    '{rounds:$r,steps_committed:$l,effects_discarded:$d,calls_broken_by_undos:$b,checkpoint_ms:$s,undo_to_running_ms:$u,call_ms_median:$m,gateway_kills:6,steps_with_gateway_kills:$k,asked_twice_and_marked:$t}')"
+    '{rounds:$r,steps_committed:$l,effects_discarded:$d,calls_broken_by_undos:$b,checkpoint_ms:$s,undo_to_running_ms:$u,call_ms_median:$m,gateway_kills:3,steps_with_gateway_kills:$k,asked_twice_and_marked:$t}')"
