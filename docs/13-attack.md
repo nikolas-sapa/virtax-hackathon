@@ -31,6 +31,20 @@ checkpoint it depends on. Undo rewinds the machine and discards what was held si
 | Undo, then the agent pays again | It has forgotten that it paid | The gateway remembers, and refuses the same request unless the agent insists and a person commits it |
 | Unlimited checkpoints | A machine's memory can have 64 layers; past that a capture fails | Checkpoint before risky steps, not at every step. **Pruning is still to do** |
 
+### And the code, attacked in turn
+
+A review of the first version found faults that its own tests had missed. Each now has a test that failed before the fix.
+
+| Fault | Fix |
+|---|---|
+| Commit, then fork an earlier checkpoint and commit that too: two histories, one payment twice. The test left undone branches out of its count and so hid it | No branch from before a commit; the test counts everything that arrived |
+| An undo killed half-way forgot, when run again, to say what had left | The answer is read from the ledger, each time |
+| `JSON.parse` turned account 9007199254740993 into …992 on its way out | The text is checked and never rewritten |
+| A refused retry turned "in doubt" into "rejected" | It stays `unknown` |
+| Two checkpoints of one machine at once could seal a point that was too old | Each closing of the gate has a ticket |
+| One agent could fill the server's disk | A limit for each agent's whole history |
+| The live test did not check that its kills had killed anything | It compares process ids and exit codes |
+
 ## Prior art, honestly
 
 The parts are not new, and the README must say so.

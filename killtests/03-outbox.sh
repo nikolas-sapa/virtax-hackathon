@@ -13,6 +13,7 @@ node killtests/world.ts 9100 "$world" &
 trap 'kill %1' EXIT
 
 undo() { sudo env "VIRTAX_API=$VIRTAX_API" "VIRTAX_API_KEY=$VIRTAX_API_KEY" "UNDO_CRASH_AT=${CRASH:-}" "$(command -v node)" src/cli.ts "$@"; }
+gateway_pid() { pgrep -u virtax-undo | sort | tr '\n' ' '; }
 kill_gateway() { sudo pkill -KILL -u virtax-undo; }
 egress() { vx machine get "$1" | sed -n 's/.* out: //p'; }
 
@@ -42,24 +43,32 @@ AGENT
 inside "$machine" 'nohup sh /tmp/agent.sh >/dev/null 2>&1 &'
 
 say "$ROUNDS rounds of checkpoint, damage and undo, killing something in most of them"
-saves=() backs=()
+saves=() backs=() gateway_kills=0 undo_kills=0
 for round in $(seq "$ROUNDS"); do
     sleep 0.3
-    case $((round % 4)) in 1) (sleep 0.05; kill_gateway) & killer=$! ;; *) killer= ;; esac
+    case $((round % 4)) in 1) pid=$(gateway_pid); (sleep 0.05; kill_gateway) & killer=$! ;; *) killer= ;; esac
     until checkpoint=$(undo checkpoint "$machine" "round $round" 2>"$RESULTS/said"); do sleep 0.5; done
-    [ -z "$killer" ] || wait "$killer" || true
+    if [ -n "$killer" ]; then
+        wait "$killer" || check "round $round: there was a gateway to kill" yes no
+        for _ in $(seq 100); do undo ls >/dev/null 2>&1 && break; sleep 0.1; done
+        [ -n "$pid" ] && [ -n "$(gateway_pid)" ] && [ "$(gateway_pid)" != "$pid" ] || check "round $round: another gateway runs now" yes no
+        gateway_kills=$((gateway_kills + 1))
+    fi
     saves+=("$(sed -n 's/saved in \(.*\) ms/\1/p' "$RESULTS/said")")
     sleep 0.3
-    crash=
-    case $((round % 4)) in
-    2) CRASH=undo-created undo back "$machine" "$checkpoint" >/dev/null 2>&1 || crash=1 ;;
-    3) CRASH=undo-fenced undo back "$machine" "$checkpoint" >/dev/null 2>&1 || crash=1 ;;
-    esac
+    case $((round % 4)) in 2) crash=undo-created ;; 3) crash=undo-fenced ;; *) crash= ;; esac
+    if [ -n "$crash" ]; then
+        status=0
+        CRASH=$crash undo back "$machine" "$checkpoint" >/dev/null 2>&1 || status=$?
+        [ "$status" = 137 ] || check "round $round: the undo was killed at $crash" 137 "$status"
+        undo_kills=$((undo_kills + 1))
+    fi
     before=$machine
     machine=$(undo back "$before" "$checkpoint" 2>"$RESULTS/said")
     [ -n "$crash" ] || backs+=("$(sed -n 's/running again after \(.*\) ms/\1/p' "$RESULTS/said")")
     [ "$machine" != "$before" ] || check "round $round made another machine" yes no
 done
+holds "the gateway was killed $gateway_kills times and the undo command $undo_kills times" test "$gateway_kills" -gt 0 -a "$undo_kills" -gt 0
 check "nothing has left yet" 0 "$(wc -l <"$world")"
 check "the machine after $ROUNDS undos is as closed as the first" nothing "$(egress "$machine")"
 check "and cannot reach outside" no "$(outside "$machine" https://1.1.1.1)"
@@ -82,5 +91,5 @@ check "says nothing of egress, so the restored machine is open" everything "$(eg
 
 ms() { printf '%s\n' "$@" | jq -s 'sort | {median: .[length/2|floor], slowest: .[-1], runs: length}'; }
 asks=$(inside "$machine" 'cat /tmp/steps' | awk '{print $2*1000}' | jq -s 'sort | {median: .[length/2|floor], p99: .[(length*0.99)|floor], runs: length}')
-finish "$(jq -n --argjson s "$(ms "${saves[@]}")" --argjson b "$(ms "${backs[@]}")" --argjson a "$asks" --argjson l "$last" --argjson d "$discarded" --argjson r "$ROUNDS" \
-    '{rounds:$r,steps_committed:$l,effects_discarded:$d,checkpoint_ms:$s,undo_to_running_ms:$b,held_answer_ms:$a}')"
+finish "$(jq -n --argjson s "$(ms "${saves[@]}")" --argjson b "$(ms "${backs[@]}")" --argjson a "$asks" --argjson l "$last" --argjson d "$discarded" --argjson r "$ROUNDS" --argjson gk "$gateway_kills" --argjson uk "$undo_kills" \
+    '{rounds:$r,gateway_kills:$gk,undo_kills:$uk,steps_committed:$l,effects_discarded:$d,checkpoint_ms:$s,undo_to_running_ms:$b,held_answer_ms:$a}')"

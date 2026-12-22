@@ -50,7 +50,9 @@ the same effect.
 **An undo:** one ledger event fences the old machine and discards what it held → start a new machine from the point, with
 egress closed, on a new network → bind it to the checkpoint → remove the old one. Killed anywhere, run again.
 
-**A commit** releases one checkpoint's effects in order and gives up every branch that parted before it.
+**A commit** releases one checkpoint's effects in order and gives up every branch that parted before it. After it, no
+branch can start from an earlier checkpoint; only an undo, which says what has left, goes back past a commit. A refused
+effect stops the ones after it until a person lets them pass.
 
 ## What an agent sees
 
@@ -61,6 +63,7 @@ Plain HTTP at `10.64.255.200`, and nothing else:
 | `POST /effects/NAME`, JSON, with an `Idempotency-Key` | `202 {"status":"held","effect_id":"eff_7"}` |
 | `GET /effects` | its own effects and their states |
 | anything while a checkpoint is taken | `503`, ask again |
+| too much: 10,000 effects or 16 Mi characters over the agent's whole history | `429 too-much` |
 | the same request as one that left before an undo | `409 already-left`; with `Undo-Repeat: yes` it is held and marked for the reviewer |
 
 Credentials for receivers live in the gateway. The agent never has them.
