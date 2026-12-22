@@ -41,9 +41,13 @@ const refuse = (response: ServerResponse, error: unknown): void => {
 };
 async function read(request: IncomingMessage): Promise<Buffer> {
   const chunks: Buffer[] = [];
+  const within = (size: number): void => {
+    if (size > LARGEST) throw new Refused("too-large", `a request may have ${LARGEST} bytes`);
+  };
+  within(Number(request.headers["content-length"] ?? 0));
   let size = 0;
   for await (const chunk of request as AsyncIterable<Buffer>) {
-    if ((size += chunk.length) > LARGEST) throw new Refused("too-large", `a request may have ${LARGEST} bytes`);
+    within((size += chunk.length));
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);

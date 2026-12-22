@@ -66,7 +66,10 @@ export class Controller {
     await fs.write(id, CA, ca, { mode: 0o644, ...root });
     const bundles = new Set<string>();
     for (const path of BUNDLES) if (await fs.exists(id, path, root)) bundles.add(await fs.realpath(id, path, root));
-    const add = async (path: string, more: string): Promise<void> => void (await fs.write(id, path, `${(await fs.readText(id, path, root)).trimEnd()}\n${more}`, { mode: 0o644, ...root }));
+    const add = async (path: string, more: string): Promise<void> => {
+      const had = (await fs.exists(id, path, root)) ? `${(await fs.readText(id, path, root)).trimEnd()}\n` : "";
+      await fs.write(id, path, had + more, { mode: 0o644, ...root });
+    };
     for (const path of bundles) await add(path, ca);
     await add("/etc/hosts", `${address} ${sites.join(" ")}\n`);
   }

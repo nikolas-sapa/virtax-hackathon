@@ -15,10 +15,11 @@ import { Store } from "../src/store.ts";
 
 async function setUp(t: TestContext) {
   const home = mkdtempSync(join(tmpdir(), "undo-"));
-  const cluster = await control();
+  const ran: string[] = [];
+  const cluster = await control({ exec: ({ machine, command, user }) => (ran.push(`${machine} ${command.join(" ")} ${user ?? "root"}`), { output: "0\n" }) });
   const client = await connect({ endpoint: "api.virtax.example", apiKey: "test" });
   const store = new Store(join(home, "ledger.db"));
-  const server = createServer(operatorsDoor(store, new Sender(store, {})));
+  const server = createServer(operatorsDoor(store, new Sender(store, {}), { address: "10.64.255.200", sites: ["a.example", "b.example"], ca: "OUR CA\n", cut: Buffer.from("the program").toString("base64") }));
   await new Promise<void>((done) => server.listen(join(home, "operator.sock"), done));
   t.after(async () => {
     server.close();
@@ -29,7 +30,7 @@ async function setUp(t: TestContext) {
   });
   const controller = new Controller(client, operator(join(home, "operator.sock")));
   const agent = await controller.start({ name: "agent", image: "docker.io/library/busybox:1.37" });
-  return { client, controller, store, agent };
+  return { client, controller, store, agent, ran, files: (machine: string) => cluster.files(machine) };
 }
 const egressOf = (machine: { devices: readonly { kind: string; egress?: unknown }[] }): unknown[] => machine.devices.filter((device) => device.kind === "net").map((device) => device.egress);
 
@@ -46,6 +47,23 @@ test("an undone machine is replaced by one that is just as closed", async (t) =>
   assert.equal([...store.ledger.effects.values()][0]!.state, "discarded");
   assert.deepEqual((await client.machine.list()).map((each) => each.id), [machine.id], "the old machine is gone");
   assert.equal((await client.network.list()).length, 1, "and so is its network");
+});
+
+test("ordinary programs find the websites here and trust them, and a copy lets go of old connections", async (t) => {
+  const { client, controller, agent, ran, files } = await setUp(t);
+  const text = (path: string): string => Buffer.from(files(agent.id).get(path)!.bytes!).toString();
+  assert.match(text("/etc/hosts"), /^10\.64\.255\.200 a\.example b\.example$/m);
+  assert.equal(text("/etc/undo/ca.pem"), "OUR CA\n");
+  assert.equal(text("/etc/undo/cut"), "the program");
+  assert.equal(files(agent.id).get("/etc/undo/cut")!.mode! & 0o111, 0o111);
+  const made = await client.machine.get(agent.id);
+  assert.equal(made.kind === "oci" && made.env["NODE_EXTRA_CA_CERTS"], "/etc/undo/ca.pem");
+
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  assert.deepEqual(ran, [], "the machine that runs on keeps its connections");
+  const copy = await controller.fork(checkpoint);
+  const { machine } = await controller.undo(agent.id, checkpoint);
+  assert.deepEqual(ran, [copy, machine].map(({ id }) => `${id} /etc/undo/cut root`));
 });
 
 test("an undo cut short is finished by running it again", async (t) => {
