@@ -2,6 +2,7 @@
 
 `Undo for AI agents` exists so that people can let AI agents act boldly without fearing what they break — nothing an agent asks of the outside world leaves until it is committed, and one command restores its machine, down to the running session in memory.
 It serves developers and teams who run AI agents on real machines and currently have no real undo: existing checkpoint tools explicitly cannot undo shell commands, installed packages, or anything outside a tracked file tree.
+The next step, not built yet, is that an agent need not wait for the world either: it gets a believable answer at once, and if the true one differs, its machine goes back to the moment it asked ([doc 15](docs/15-guess-and-rewind.md)). Undo is then not only a button but how the system recovers.
 It owns exactly one thing: keeping a machine's checkpoints and what that machine told the world in agreement, built on virtax Points.
 
 ## Honest restore, choreographed not hidden
@@ -20,6 +21,7 @@ One thing must live outside, because it has to survive an undo: the ledger of wh
 ## The undo path carries no intelligence
 
 Undo is deterministic and fast: fence, discard, restore — no model call on the critical path.
+The same holds for guesses, once we have them: a guess comes from a rule that a person wrote, never from a model, and the reviewer sees it as a guess.
 
 ## Undo what was not released, and say what was
 

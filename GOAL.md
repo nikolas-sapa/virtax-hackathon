@@ -8,6 +8,7 @@ Win (or place) in the virtax holiday hackathon with **Undo for AI agents** — a
 
 - [ ] A public repo with a README that a stranger can follow: what it does, how to run it, what was built during the hackathon
 - [ ] A working system on virtax: agent in a VM → effects held → checkpoint → undo → fork → commit of one branch ([spec](docs/11-project-spec.md))
+- [ ] If the experiment works by noon on 27 December: guess and rewind ([doc 15](docs/15-guess-and-rewind.md)). If not, the three-copies demo is the entry
 - [ ] `bench.sh`: one command regenerates every number in the README, with committed result artifacts
 - [ ] A ≤3-minute video showing the real system, honest timings, working demo in the first 90 seconds
 - [ ] Submitted via virtax.dev/hackathon/submit **at least 24h before** the deadline (2 Jan, 23:59 CET)
