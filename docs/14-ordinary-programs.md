@@ -15,7 +15,7 @@ The machine stays as closed as before. `undo start` puts three things in it, bef
 
 The gateway answers under the website's name, and virtax's `WhoIs` still says which machine is asking. It keeps the method, path,
 headers and body, whatever the body is, and the reviewer sees all of it. Headers that hold a program's own credentials, by their
-names (`authorization`, `cookie`, and any that ends in `key`, `token`, `secret`, `auth` or `password`), are neither kept nor sent, and the
+names (any that ends in `authorization`, `auth`, `cookie`, `key`, `token`, `secret` or `password`), are neither kept nor sent, and the
 reviewer is told: the gateway adds the real ones, which the machine never has. A credential under another name is kept and shown.
 
 ```sh

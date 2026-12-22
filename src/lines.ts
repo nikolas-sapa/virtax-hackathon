@@ -35,6 +35,8 @@ export class Lines {
   /** Our side ends after the answer, and then listens for the program to close its own, `ms` at most. Node would
    *  otherwise drop the connection at once, and we would never know. */
   follow(socket: Socket, ms: number): void {
+    // Whoever waits for this program must know at once that it is gone, and let go of what it sent.
+    socket.once("close", () => this.changed());
     socket.destroySoon = () => {
       socket.end();
       const enough = setTimeout(() => socket.destroy(), ms).unref();

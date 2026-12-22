@@ -24,7 +24,9 @@ export function crashPoint(name: string): void {
 /** Sends exactly this, with nothing added but what HTTP itself needs, and gives the status and the start of the answer. */
 function post(url: URL, method: string, headers: Record<string, string>, body: Buffer, timeout: number): Promise<{ status: number; text: string }> {
   return new Promise((done, failed) => {
+    let answered = false;
     const sent = (url.protocol === "https:" ? https : http).request(url, { method, headers: { ...headers, "content-length": body.length }, agent: false, signal: AbortSignal.timeout(timeout) }, async (response) => {
+      answered = true;
       try {
         let text = "";
         for await (const chunk of response.setEncoding("utf8")) if (text.length < 2000) text += String(chunk);
@@ -33,6 +35,8 @@ function post(url: URL, method: string, headers: Record<string, string>, body: B
         failed(error);
       }
     });
+    // Node says nothing but "close" when the answer is one it does not take, such as 101.
+    sent.once("close", () => answered || failed(new Error("closed without an answer")));
     sent.once("error", failed).end(body);
   });
 }

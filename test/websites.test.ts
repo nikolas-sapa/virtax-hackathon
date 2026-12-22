@@ -74,7 +74,7 @@ test("a request is held whole, shown whole, and sent as it was", async (t) => {
   const { call, operate, seal, arrived } = await setUp(t);
   await operate.run({ do: "begin", machine: "a" });
   const body = Buffer.from([0, 255, 128, 10]);
-  const first = await call("a", { method: "PUT", path: "/v1/x/../files?name=%20a", headers: { "content-type": "image/png", "x-api-version": "7", authorization: "Bearer its own", "x-auth": "its own", "x-api-key": "its own", cookie: "its own" }, body });
+  const first = await call("a", { method: "PUT", path: "/v1/x/../files?name=%20a", headers: { "content-type": "image/png", "x-api-version": "7", authorization: "Bearer its own", "x-auth": "its own", accesstoken: "its own", "x-api-key": "its own", cookie: "its own" }, body });
   assert.equal(first.status, 202);
   assert.equal(first.body["status"], "held");
   assert.equal((await call("a", { method: "DELETE", path: "/v1/files/3" })).status, 202);
@@ -82,7 +82,7 @@ test("a request is held whole, shown whole, and sent as it was", async (t) => {
 
   const checkpoint = await seal("a");
   const { releases, manifest } = await operate.checkpoint(checkpoint);
-  assert.deepEqual(releases[0]!.web, { method: "PUT", path: "/v1/files?name=%20a", headers: { "content-type": "image/png", "x-api-version": "7" }, without: ["authorization", "x-auth", "x-api-key", "cookie"], binary: true });
+  assert.deepEqual(releases[0]!.web, { method: "PUT", path: "/v1/files?name=%20a", headers: { "content-type": "image/png", "x-api-version": "7" }, without: ["authorization", "x-auth", "accesstoken", "x-api-key", "cookie"], binary: true });
   assert.ok(!JSON.stringify(releases).includes("its own"), "a program's own credentials are written down nowhere");
   assert.equal(arrived.length, 0, "nothing has left");
 
