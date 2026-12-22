@@ -7,7 +7,7 @@
 # its "paid". The gateway runs with a route that names a guess: the workflow installs it before this test.
 TEST=06-guess
 source "$(dirname "$0")/lib.sh"
-SITE=api.payments.example
+SITE=https://api.payments.example
 GOOD=4242424242424242
 BAD=4000000000000002
 world=$RESULTS/receiver.jsonl
