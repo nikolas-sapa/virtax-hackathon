@@ -50,6 +50,13 @@ jobs:
         run: |
           sudo cat /var/lib/virtax/services/host/undo/log || true
           sudo journalctl -u 'virtax-*' -n 200 --no-pager
+      - name: The server's network
+        if: failure()
+        run: |
+          uname -r; ip -br address; ip route; sudo ss -ltnp
+          sysctl -a 2>/dev/null | grep -E '\.rp_filter|ip_forward '
+          nstat -az 'IpReversePathFilter' 'IpExtInNoRoutes' TcpExtListenDrops TcpExtListenOverflows TcpExtIPReversePathFilter
+          sudo iptables-save -c; sudo nft list ruleset
       - uses: actions/upload-artifact@v4
         if: always()
         with:

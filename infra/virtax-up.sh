@@ -52,7 +52,10 @@ if [ ! -x virtax-install ] || [ "$(cat version 2>/dev/null)" != "$VERSION" ]; th
 fi
 
 # Docker sets the FORWARD policy to DROP, which would cut machines off from everything outside.
-sudo sysctl -qw net.ipv4.conf.all.rp_filter=2
+# With rp_filter at 1, machines reach no host service, and nothing says so. In a file, for packages that are installed
+# later, and a restart, read the settings again.
+echo "net.ipv4.conf.all.rp_filter = 2" | sudo tee /etc/sysctl.d/99-undo.conf >/dev/null
+sudo sysctl -qp /etc/sysctl.d/99-undo.conf
 for rule in "-s 10.64.0.0/10" "-d 10.64.0.0/10 -m conntrack --ctstate RELATED,ESTABLISHED"; do
     # shellcheck disable=SC2086
     sudo iptables -C FORWARD $rule -j ACCEPT 2>/dev/null || sudo iptables -I FORWARD $rule -j ACCEPT
@@ -100,6 +103,7 @@ addresses = ["$address"]
 TOML
 
 ./virtax-install up cluster.toml
+[ "$(sysctl -n net.ipv4.conf.all.rp_filter)" = 2 ] || fail "something set net.ipv4.conf.all.rp_filter back to $(sysctl -n net.ipv4.conf.all.rp_filter)"
 
 cat >env <<ENV
 export VIRTAX_API=$address
