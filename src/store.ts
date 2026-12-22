@@ -1,0 +1,32 @@
+// Keeps the ledger: one row per event, on disk before anyone is told of it.
+import { DatabaseSync } from "node:sqlite";
+import { type Command, type Event, type Ledger, decide, empty, evolve } from "./ledger.ts";
+
+export class Store {
+  readonly ledger: Ledger = empty();
+  readonly #db: DatabaseSync;
+  readonly #append;
+
+  constructor(file: string) {
+    this.#db = new DatabaseSync(file);
+    // FULL: a commit returns once the disk has it. EXCLUSIVE: a second gateway on this file fails at once.
+    this.#db.exec("PRAGMA locking_mode = EXCLUSIVE; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL");
+    this.#db.exec("CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, event TEXT NOT NULL) STRICT");
+    for (const row of this.#db.prepare("SELECT event FROM events ORDER BY seq").iterate()) evolve(this.ledger, JSON.parse(String(row["event"])) as Event);
+    this.#append = this.#db.prepare("INSERT INTO events (seq, event) VALUES (?, ?)");
+  }
+
+  /** Decides, writes, then applies. Synchronous, so no two commands ever interleave. */
+  run(command: Command): Event | undefined {
+    const event = decide(this.ledger, command);
+    if (event) {
+      this.#append.run(this.ledger.count + 1, JSON.stringify(event));
+      evolve(this.ledger, event);
+    }
+    return event;
+  }
+
+  close(): void {
+    this.#db.close();
+  }
+}
