@@ -5,8 +5,11 @@ Status: core built and tested; see [PLAN.md](../PLAN.md) for what is left. This 
 
 ## In one sentence
 
-> An agent works in a virtax machine and nothing it asks of the outside world leaves until a person commits it; undo puts
-> the machine back, memory included, and discards everything it asked for since.
+> An agent tries risky fixes on copies of a live virtax machine; we keep the one that worked, and the others never happened,
+> inside the machine or outside it.
+
+How: nothing a machine asks of the outside world leaves until a person commits it. Undo puts a machine back, memory
+included, and discards everything it asked for since.
 
 For the judges: *virtax can rewind a machine, but not what it told the world. We make a point and the outside world agree,
 and we kill it at every step to try to prove otherwise.*
@@ -73,11 +76,15 @@ Credentials for receivers live in the gateway. The agent never has them.
 Holding HTTPS from unmodified tools, SQL or SMTP; several workers; a dashboard; lessons after an undo; a live model in the demo.
 An agent that calls a model needs a route that passes through at once: open, see the plan.
 
-## The demo (three minutes, all scripted)
+## The demo (three minutes)
 
-1. **0:00** An agent's order service has orders that exist only in memory. The agent asks for three payments, then wrecks the machine. `undo back`: the orders are there again, and the payment server's own log is still empty.
-2. **0:35** `undo ls`: held, discarded. A direct connection out of the machine fails.
-3. **1:00** Kill the gateway and the undo command half-way. Run it again. Nothing is lost or doubled.
-4. **1:40** Three forks try three repairs. One is right. Commit it: only its payments reach the server.
-5. **2:20** Undo past a payment that has left: undo says so, and when the rewound agent pays again it is refused.
-6. **2:40** The test run on a fresh machine, and what we do not promise.
+`killtests/04-three-copies.sh`, run live, with the payment company's log on screen all the time.
+
+1. **0:00** A shop is jammed by one order. 37 orders are in its memory and in no file. A restart would lose them.
+2. **0:25** Three copies of the running machine, at once: the same process, the same orders.
+3. **0:45** Another fix in each. One forgets everyone, one would charge people twice, one is right. The log is still empty.
+4. **1:20** Keep the right one. While its payments go out, kill the gateway. The log goes from 0 to exactly 37.
+5. **2:00** An agent that never stops asking, undone 12 times and killed 9 times: every step once, in order.
+6. **2:30** What it does not promise, and how to run it.
+
+The fixes are scripted for now, and we say so. A small read-only screen may replace the terminal; it adds nothing else.

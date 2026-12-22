@@ -1,0 +1,110 @@
+{
+  "test": "04-three-copies",
+  "at": "2026-12-22T17:16:47Z",
+  "run": "51120099294",
+  "host": {
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+  },
+  "virtax": "0.1.18",
+  "pass": true,
+  "checks": [
+    {
+      "name": "the shop has every order",
+      "wanted": "37",
+      "got": "37",
+      "pass": true
+    },
+    {
+      "name": "it is jammed, and customers wait",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "no order is in any file of the machine",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "the copy for restart is the same process with the same orders",
+      "wanted": "5 37 18",
+      "got": "5 37 18",
+      "pass": true
+    },
+    {
+      "name": "the copy for charge-again is the same process with the same orders",
+      "wanted": "5 37 18",
+      "got": "5 37 18",
+      "pass": true
+    },
+    {
+      "name": "the copy for read-comma is the same process with the same orders",
+      "wanted": "5 37 18",
+      "got": "5 37 18",
+      "pass": true
+    },
+    {
+      "name": "one copy is right, by the customers' own orders",
+      "wanted": "read-comma",
+      "got": "read-comma",
+      "pass": true
+    },
+    {
+      "name": "the payment company has heard nothing at all",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "it was killed half-way, after 10 payments",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "and the commit command noticed",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "another gateway finished the work",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the payment company was asked for 37 payments",
+      "wanted": "37",
+      "got": "37",
+      "pass": true
+    },
+    {
+      "name": "each customer paid once, and the right amount",
+      "wanted": "right",
+      "got": "right",
+      "pass": true
+    },
+    {
+      "name": "one machine is left",
+      "wanted": "mch_7ea9dc0cc723f88b4613",
+      "got": "mch_7ea9dc0cc723f88b4613",
+      "pass": true
+    },
+    {
+      "name": "the shop still runs, the same process with every order",
+      "wanted": "5 37 0",
+      "got": "5 37 0",
+      "pass": true
+    }
+  ],
+  "numbers": {
+    "three_copies_running_ms": 1236,
+    "payments_before_the_kill": 10,
+    "payments": 37
+  }
+}
