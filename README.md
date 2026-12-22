@@ -54,7 +54,7 @@ $ undo back $MACHINE cp_1           # or: put a machine back, and discard what i
 | Ordinary programs' connections | `curl`, `wget`, Python and Node send no key, so a checkpoint must never fall between a request and its answer. | [`src/lines.ts`](src/lines.ts) | While a machine's gate is closed, new requests wait; the gate counts as closed only once every request taken has its answer read. |
 | The sender | Releases committed effects to the outside, one at a time, in order. | [`src/sender.ts`](src/sender.ts) | An effect is on disk as `sending` before the first byte leaves. |
 | The dead-connection closer | After an undo or a fork, closes the connections a copy brought along, whose address it no longer has. | [`guest/cut.c`](guest/cut.c) | Takes each stale socket from the process that holds it (`pidfd_getfd`) and shuts it down; the program sees what it sees when any server breaks off. |
-| The command line | The operator's commands: `start`, `checkpoint`, `fork`, `review`, `commit`, `back`, `pass`. | [`src/cli.ts`](src/cli.ts) | `undo` is `sudo -E node src/cli.ts`: only root may open the gateway's socket. |
+| The command line | The operator's commands: `start`, `checkpoint`, `ls`, `fork`, `review`, `commit`, `back`, `settle`, `pass`, `clean`. | [`src/cli.ts`](src/cli.ts) | `undo` is `sudo -E node src/cli.ts`: only root may open the gateway's socket. |
 | The tests | Random histories, kills at every step that matters, faults planted on purpose. | [`test/`](test) | The world below keeps its own books and never reads the ledger's opinion. |
 | The kill-tests | The same promises on a real virtax, with the gateway and the undo killed at every step, and the numbers recorded. | [`killtests/`](killtests) | Each run writes its raw numbers to `.results/`; the committed copies live in [`docs/bench`](docs/bench). |
 
@@ -78,7 +78,7 @@ Each step stands on the ones before it.
 npm ci --ignore-scripts && npm run check && npm test
 
 # 2. The smallest unit — how an ordinary program's connection survives a gate.
-#    Well under a second, no virtax needed:
+#    No virtax needed:
 node --test test/lines.test.ts
 
 # 3. One end-to-end action, on a real virtax, on a Linux server you can spare:
