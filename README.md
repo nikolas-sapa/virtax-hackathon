@@ -47,7 +47,7 @@ gateway is held. The full list is in [doc 13](docs/13-attack.md#what-we-still-ca
 | Random histories of asking, checkpoint, undo, fork, commit and crash, checked after every step against separate books | 0 broken promises in 100,000 histories with 719,298 crashes | `HISTORIES=25000 SEED=1000000 npm test` (also seeds 2, 3 and 4 million) |
 | Five faults put into the ledger on purpose | Each one noticed | `npm test` |
 | The gateway killed with SIGKILL at each step that matters | Nothing sent twice under two keys, nothing lost silently | `npm test` |
-| **On a real virtax:** the jammed shop above, with the gateway killed after 10 of 37 payments | 37 payments, one for each customer, and nothing from the other copies | `killtests/04-three-copies.sh` |
+| **On a real virtax:** the jammed shop above, with the gateway killed after 10 of 37 payments and one of them in doubt | 37 payments, one for each customer, and nothing from the other copies | `killtests/04-three-copies.sh` |
 | **On a real virtax:** an agent that never stops asking, through 12 undos, with the gateway killed 3 times and the undo command 6 times | The receiver got steps 1 to 2,192, once each and in order; 1,560 undone ones never left | `killtests/03-outbox.sh` |
 | **On a real virtax:** an agent's session that exists only in memory, damaged and undone | The same process goes on from the same thought | `killtests/02-session.sh` |
 

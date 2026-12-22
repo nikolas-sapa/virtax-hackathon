@@ -7,8 +7,12 @@ source "$(dirname "$0")/lib.sh"
 GATEWAY=10.64.255.200
 paid=$RESULTS/paid.jsonl orders=$RESULTS/orders.json
 : >"$paid"
-node demo/payments.ts 9200 "$paid" 100 &
-trap 'kill %1' EXIT
+: >"$paid.again"
+# It answers 200 ms after it was paid, so that a kill right after a payment finds that payment in doubt.
+node demo/payments.ts 9200 "$paid" 200 &
+company=$!
+trap 'kill $company 2>/dev/null || true' EXIT
+stop() { echo "$*" >&2; exit 1; }
 
 undo() { sudo env "VIRTAX_API=$VIRTAX_API" "VIRTAX_API_KEY=$VIRTAX_API_KEY" "$(command -v node)" src/cli.ts "$@"; }
 gateway_pid() { pgrep -u virtax-undo | sort | tr '\n' ' '; }
@@ -42,7 +46,12 @@ echo "$before"
 pid=$(jq .pid <<<"$before")
 check "the shop has every order" 37 "$(jq .orders <<<"$before")"
 holds "it is jammed, and customers wait" test "$(jq .waiting <<<"$before")" -gt 0
-check "no order is in any file of the machine" 0 "$(inside "$machine" "grep -rl $(jq -r '.[0].customer' "$orders") /shop /root /tmp /var /etc /home 2>/dev/null | wc -l" | tr -d ' ')"
+customer=$(jq -r '.[0].customer' "$orders")
+search() { inside "$machine" "grep -rl $customer /shop /root /tmp /var /etc /home 2>/dev/null | tr '\\n' ' '"; }
+inside "$machine" "echo $customer >/tmp/planted"
+check "a search for a customer finds a file planted for it" "/tmp/planted " "$(search)"
+inside "$machine" 'rm /tmp/planted'
+check "and without that, no file of the machine has the customer" "" "$(search)"
 
 say "three copies of the running machine, all at once"
 checkpoint=$(undo checkpoint "$machine" jammed 2>/dev/null)
@@ -75,25 +84,37 @@ check "one copy is right, by the customers' own orders" read-comma "$right"
 check "the payment company has heard nothing at all" 0 "$(payments)"
 
 say "keep that one, and kill the gateway while its payments go out"
-manifest=$(undo review "${sealed[$right]}" --json | jq -r .manifest)
+[ "$right" = read-comma ] || stop "without a right copy there is nothing to keep"
+undo review "${sealed[$right]}" --json >"$RESULTS/release.json"
+manifest=$(jq -r .manifest "$RESULTS/release.json")
 gateway=$(gateway_pid)
-undo commit "${sealed[$right]}" "$manifest" >/dev/null 2>&1 &
+undo commit "${sealed[$right]}" "$manifest" >"$RESULTS/commit.said" 2>&1 &
 commit=$!
-until [ "$(payments)" -ge 10 ]; do sleep 0.02; done
+until [ "$(payments)" -ge 10 ]; do
+    kill -0 "$company" 2>/dev/null || stop "the payment company is not running: is port 9200 taken?"
+    kill -0 "$commit" 2>/dev/null || stop "the commit ended early: $(cat "$RESULTS/commit.said")"
+    sleep 0.02
+done
 sudo pkill -KILL -u virtax-undo
 at_kill=$(payments)
 holds "it was killed half-way, after $at_kill payments" test "$at_kill" -lt 37
 status=0; wait "$commit" || status=$?
 holds "and the commit command noticed" test "$status" != 0
-for _ in $(seq 300); do [ "$(undo ls 2>/dev/null | grep -c '  sent  ' || true)" = 37 ] && break; sleep 0.1; done
+# Of this run's own effects: the ledger keeps those of every run.
+all_sent() { undo ls 2>/dev/null | awk '$2 == "sent" {print $1}' | grep -cxFf <(tr ',' '\n' <<<"$manifest") || true; }
+for _ in $(seq 60); do sent=$(all_sent); [ "$sent" = 37 ] && break; sleep 0.5; done
+check "every effect of the copy we kept is sent" 37 "$sent"
 holds "another gateway finished the work" test -n "$(gateway_pid)" -a "$(gateway_pid)" != "$gateway"
 sleep 1
-check "the payment company was asked for 37 payments" 37 "$(payments)"
+check "the payment company made 37 payments" 37 "$(payments)"
+again=$(wc -l <"$paid.again" | tr -d ' ')
+check "one was in doubt at the kill, and was asked for again with its own key" 1 "$again"
 check "each customer paid once, and the right amount" right "$(node demo/verdict.ts "$orders" "$paid")"
 
 say "the others are gone"
 undo clean >/dev/null
-check "one machine is left" "${copy[$right]}" "$(vx machine list --json | jq -r '.machines[].id' | tr '\n' ' ' | sed 's/ $//')"
+ours=$(jq -nc '$ARGS.positional' --args "$machine" "${copy[@]}")
+check "of the shop and its three copies, one is left" "${copy[$right]}" "$(vx machine list --json | jq -r --argjson ours "$ours" '.machines[].id | select(IN($ours[]))')"
 check "the shop still runs, the same process with every order" "$pid 37 0" "$(shop "${copy[$right]}" | jq -r '"\(.pid) \(.orders) \(.waiting)"')"
 
-finish "$(jq -n --argjson c "$copies_ms" --argjson k "$at_kill" '{three_copies_running_ms:$c,payments_before_the_kill:$k,payments:37}')"
+finish "$(jq -n --argjson c "$copies_ms" --argjson k "$at_kill" --argjson a "$again" '{three_copies_running_ms:$c,payments_before_the_kill:$k,asked_again_after_it:$a,payments:37}')"

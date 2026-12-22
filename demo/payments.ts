@@ -1,5 +1,6 @@
 // The payment company, outside of everything. Like real ones it takes an Idempotency-Key: a request that comes
-// again with the same key is answered again and not paid again. It writes each payment to its own log.
+// again with the same key is answered again and not paid again. It writes each payment to its own log, and each
+// request that came again to LOG.again.
 import { appendFileSync } from "node:fs";
 import { createServer } from "node:http";
 
@@ -9,10 +10,8 @@ createServer(async (request, response) => {
   let body = "";
   for await (const chunk of request) body += String(chunk);
   const key = String(request.headers["idempotency-key"]);
-  if (!paid.has(key)) {
-    paid.add(key);
-    appendFileSync(log, `${JSON.stringify(JSON.parse(body))}\n`);
-  }
+  appendFileSync(paid.has(key) ? `${log}.again` : log, `${JSON.stringify(JSON.parse(body))}\n`);
+  paid.add(key);
   // Paid, and not yet answered: whoever asked may be gone by the time the answer comes.
   setTimeout(() => response.end('{"paid":true}'), Number(slow));
 }).listen(Number(port), "127.0.0.1");
