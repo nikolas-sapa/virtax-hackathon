@@ -28,14 +28,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [01-platform, 02-session, 03-outbox, 04-three-copies, 05-normal-programs]
+        test: [01-platform, 02-session, 03-outbox, 04-three-copies, 05-normal-programs, 06-guess]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts --omit=dev
       - name: Install virtax and the gateway
-        run: df -h / && infra/up.sh
+        # The guess test needs a route that names a guess; the others run on the plain routes.
+        run: |
+          df -h /
+          if [ "${{ matrix.test }}" = "06-guess" ]; then
+            export ROUTES='{ "api.payments.example" = { url = "http://127.0.0.1:9300", guess = "{\"status\":\"paid\"}" } }' SITES=api.payments.example
+          fi
+          infra/up.sh
       - name: ${{ matrix.test }}
         timeout-minutes: 5
         run: |
