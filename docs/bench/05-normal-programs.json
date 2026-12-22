@@ -1,0 +1,179 @@
+{
+  "test": "05-normal-programs",
+  "at": "2026-12-22T21:12:31Z",
+  "run": "51170328649",
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+  },
+  "virtax": "0.1.18",
+  "pass": true,
+  "checks": [
+    {
+      "name": "curl is told that it is held",
+      "wanted": "held",
+      "got": "held",
+      "pass": true
+    },
+    {
+      "name": "wget is told that it is held",
+      "wanted": "held",
+      "got": "held",
+      "pass": true
+    },
+    {
+      "name": "Python, its own library is told that it is held",
+      "wanted": "held",
+      "got": "held",
+      "pass": true
+    },
+    {
+      "name": "curl, with a file that is not text is told that it is held",
+      "wanted": "held",
+      "got": "held",
+      "pass": true
+    },
+    {
+      "name": "Node is told that it is held",
+      "wanted": "held",
+      "got": "held",
+      "pass": true
+    },
+    {
+      "name": "a website we do not hold stays closed",
+      "wanted": "closed",
+      "got": "closed",
+      "pass": true
+    },
+    {
+      "name": "reading from the website is refused, not faked",
+      "wanted": "403",
+      "got": "403",
+      "pass": true
+    },
+    {
+      "name": "the website has heard nothing",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "after the commits it got what each program sent",
+      "wanted": "POST /v1/charges euros=1;POST /v1/charges euros=2;POST /v1/charges euros=3;PUT /v1/files/4 1000 bytes;POST /v1/charges euros=5;",
+      "got": "POST /v1/charges euros=1;POST /v1/charges euros=2;POST /v1/charges euros=3;PUT /v1/files/4 1000 bytes;POST /v1/charges euros=5;",
+      "pass": true
+    },
+    {
+      "name": "it still runs, and got to step 1775",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "copies did wake in the middle of a call, 12 times",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "and never saw an answer of ours that a website would not give",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "the website has heard nothing",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "the website got steps 1 to 1775, once each and in order",
+      "wanted": "5ae9bdc43be132ba114f9b7f15a6abb2  -",
+      "got": "5ae9bdc43be132ba114f9b7f15a6abb2  -",
+      "pass": true
+    },
+    {
+      "name": "and nothing was held twice",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "the undos discarded something",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "kill 1: another gateway runs",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "kill 2: another gateway runs",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "kill 3: another gateway runs",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the website got every step from 1 to 1142",
+      "wanted": "060a9c6b766cf8744297ff83ba9900b5  -",
+      "got": "060a9c6b766cf8744297ff83ba9900b5  -",
+      "pass": true
+    },
+    {
+      "name": "and each that came twice was marked for the reviewer",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "left alone, it still waits after 5 seconds",
+      "wanted": "waiting",
+      "got": "waiting",
+      "pass": true
+    },
+    {
+      "name": "our helper closes that one connection",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "and the program goes on, with an error",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    }
+  ],
+  "numbers": {
+    "rounds": 12,
+    "steps_committed": 1775,
+    "effects_discarded": 1733,
+    "calls_broken_by_undos": 12,
+    "checkpoint_ms": {
+      "median": 149,
+      "slowest": 193,
+      "runs": 12
+    },
+    "undo_to_running_ms": {
+      "median": 199,
+      "slowest": 212,
+      "runs": 6
+    },
+    "call_ms_median": 3.8,
+    "gateway_kills": 3,
+    "steps_with_gateway_kills": 1142,
+    "asked_twice_and_marked": 1
+  }
+}

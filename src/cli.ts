@@ -5,7 +5,8 @@ import { Controller } from "./controller.ts";
 import { type Effect } from "./ledger.ts";
 import { operator } from "./operator.ts";
 
-const USAGE = `undo start NAME IMAGE [-- ARGS…]     start an agent's machine that can reach nothing but the gateway
+const USAGE = `undo start NAME IMAGE [-- ARGS…]     start an agent's machine that can reach nothing but the gateway;
+                                     run programs that call websites in it once this has returned
 undo checkpoint MACHINE [LABEL]      save the machine, memory included
 undo ls                              checkpoints, machines and effects
 undo review CHECKPOINT [--json]      what a commit would release, in full
@@ -24,11 +25,15 @@ const shown = (text: string): string =>
     .replace(/ {4,}/g, (spaces) => `<${spaces.length} spaces>`);
 /** Rows that no terminal of 80 columns wraps: a row it wrapped would go on without its mark. */
 const rows = (text: string): string[] => text.match(/[\u1100-\u{10ffff}]/u.test(text) ? /.{1,35}/gu : /.{1,70}/gu) ?? [];
-const line = (effect: Effect): string =>
+const line = ({ id, state, passed, route, repeats, like, web, body }: Effect): string =>
   [
-    `  ${effect.id}  ${effect.state}${effect.passed ? ", passed over" : ""}  ${effect.route}`,
-    ...(effect.repeats ? [`    REPEATS ${effect.repeats}, which already left`] : []),
-    ...rows(shown(effect.body)).map((row) => `    | ${row}`),
+    `  ${id}  ${state}${passed ? ", passed over" : ""}  ${route}`,
+    ...(repeats ? [`    REPEATS ${repeats}, which already left`] : []),
+    ...(like ? [`    SAME AS ${like}: meant twice, or the program lost the answer and asked again`] : []),
+    ...(web?.without ? ["    WITHOUT these credentials of the program's own:", ...web.without.flatMap(rows).map((row) => `    - ${row}`)] : []),
+    ...(web ? [`${web.method} ${web.path}`, ...Object.entries(web.headers).map(([name, value]) => `${name}: ${value}`)] : []).flatMap((text) => rows(shown(text)).map((row) => `    > ${row}`)),
+    ...(web?.binary ? ["    not text, here in base64:"] : []),
+    ...rows(shown(body)).map((row) => `    | ${row}`),
   ].join("\n");
 
 const [verb, ...rest] = process.argv.slice(2);

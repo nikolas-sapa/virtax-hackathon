@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { type Effect, MOST } from "../src/ledger.ts";
-import { guarded } from "../src/gateway.ts";
+import { CONNECTIONS, guarded } from "../src/gateway.ts";
 import { operator } from "../src/operator.ts";
 
 /** The outside world: counts what arrives, by Idempotency-Key. */
@@ -160,10 +160,10 @@ test("one address cannot take every connection", async (t) => {
   const server = guarded((_, response) => void response.end("ok"));
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const { port } = server.address() as AddressInfo;
-  const idle = Array.from({ length: 33 }, () => connect(port, "127.0.0.1").on("error", () => {}));
+  const idle = Array.from({ length: CONNECTIONS + 1 }, () => connect(port, "127.0.0.1").on("error", () => {}));
   t.after(() => (idle.forEach((socket) => socket.destroy()), server.close()));
-  await new Promise((done) => idle[32]!.once("close", done));
-  assert.equal(idle.filter((socket) => !socket.destroyed).length, 32);
+  await new Promise((done) => idle[CONNECTIONS]!.once("close", done));
+  assert.equal(idle.filter((socket) => !socket.destroyed).length, CONNECTIONS);
   const status = await new Promise((done, failed) => request({ port, host: "127.0.0.1", localAddress: "127.0.0.1" }, (response) => done(response.resume().statusCode)).once("error", () => done("refused")).once("timeout", failed).end());
   assert.equal(status, "refused");
   for (const socket of idle) socket.destroy();

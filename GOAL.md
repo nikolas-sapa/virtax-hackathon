@@ -42,4 +42,4 @@ Win (or place) in the virtax holiday hackathon with **Undo for AI agents** — a
 
 ## Out of scope (declared, not failed)
 
-Multi-user, several workers, GPU, Windows, non-virtax platforms, a dashboard, lessons after an undo, holding traffic of unmodified tools.
+Multi-user, several workers, GPU, Windows, non-virtax platforms, a dashboard, lessons after an undo. Ordinary programs are in scope since 22 December: [doc 14](docs/14-ordinary-programs.md).

@@ -79,7 +79,7 @@ last=$(inside "$machine" 'cat /tmp/last')
 checkpoint=$(undo checkpoint "$machine" last 2>/dev/null)
 manifest=$(undo review "$checkpoint" | sed -n 's/^undo commit [^ ]* //p')
 undo commit "$checkpoint" "$manifest" >/dev/null
-check "the world got steps 1 to $last, once each and in order" "$(seq "$last" | md5sum)" "$(jq .body.step "$world" | md5sum)"
+check "the world got steps 1 to $last, once each and in order" "$(seq "$last" | md5sum)" "$(jq ".body | fromjson | .step" "$world" | md5sum)"
 discarded=$(undo ls | grep -c ' discarded ' || true)
 holds "the undos discarded something" test "$discarded" -gt 0
 

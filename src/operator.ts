@@ -1,5 +1,6 @@
 // The operator's side of the gateway's Unix socket.
 import { request } from "node:http";
+import type { Guest } from "./gateway.ts";
 import type { Command, Effect, Event, Segment } from "./ledger.ts";
 
 export interface Operator {
@@ -8,6 +9,8 @@ export interface Operator {
   undone(machine: string, checkpoint: string): Promise<{ left: Effect[] }>;
   ledger(): Promise<{ segments: Segment[]; effects: Effect[] }>;
   checkpoint(id: string): Promise<{ path: Segment[]; releases: Effect[]; manifest: string }>;
+  /** What to give a machine at its start. */
+  guest(): Promise<{ guest: Guest }>;
 }
 
 export function operator(socketPath: string): Operator {
@@ -31,5 +34,6 @@ export function operator(socketPath: string): Operator {
     undone: (machine, checkpoint) => call("GET", `/undone/${machine}/${checkpoint}`),
     ledger: () => call("GET", "/ledger"),
     checkpoint: (id) => call("GET", `/checkpoints/${id}`),
+    guest: () => call("GET", "/guest"),
   };
 }

@@ -1,22 +1,32 @@
 // The gateway: a virtax host service, and the only thing an agent's machine can reach.
 //
-// Two doors. The machines' door is HTTP on the service's address: ask for an effect, or list your own. The
-// operator's door is a Unix socket on the server: machines reach every port of this address, so nothing that
+// Two doors. The machines' door is on the service's address. An agent written for us asks for an effect by name, with a
+// key. A program that knows nothing of us calls a website, whose name means this address inside the machine: we answer
+// in the website's place, over HTTPS too, and hold what was asked. The operator's door is a Unix socket on the server: machines reach every port of this address, so nothing that
 // commits or undoes may listen on one.
-import { chmodSync, rmSync } from "node:fs";
+import { isUtf8 } from "node:buffer";
+import { chmodSync, readFileSync, rmSync } from "node:fs";
 import { type IncomingMessage, type RequestListener, type Server, type ServerResponse, createServer } from "node:http";
+import { createServer as createTlsServer } from "node:https";
+import type { Socket } from "node:net";
 import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
-import { type Code, type Command, Refused, effectsOn, leftBehind, manifestOf, path, toRelease } from "./ledger.ts";
+import { type Code, type Command, type Effect, Refused, type Web, effectsOn, leftBehind, manifestOf, path, toRelease } from "./ledger.ts";
+import { Lines, hungUp } from "./lines.ts";
 import { type Routes, Sender, crashPoint } from "./sender.ts";
 import { Store } from "./store.ts";
 
 const LARGEST = 256 * 1024;
+/** Connections one address may have at once: enough for a program that asks in parallel. */
+export const CONNECTIONS = 128;
+/** How long an ordinary program waits for a checkpoint to end, a checkpoint for programs to read their answers, and we
+ *  for a program to close its connection once it has its answer. */
+const MS = { gate: 30_000, quiet: 2_000, close: 10_000 };
 const STATUS: Record<Code, number> = {
   // 503: ask again. A machine just started from a point runs for a moment before it is bound to its history.
   "unknown-machine": 503, "gate-closed": 503,
   "not-found": 404, "key-reused": 422, "already-left": 409,
-  "too-much": 429, "below-commit": 409, "gate-open": 409, "wrong-state": 409, "manifest-changed": 409, "not-an-ancestor": 409,
+  "too-much": 429, "too-large": 413, "half-read": 409, "below-commit": 409, "gate-open": 409, "wrong-state": 409, "manifest-changed": 409, "not-an-ancestor": 409,
 };
 
 const reply = (response: ServerResponse, status: number, body: unknown): void => {
@@ -30,61 +40,128 @@ const refuse = (response: ServerResponse, error: unknown): void => {
   console.error(error);
   reply(response, 500, { error: "internal" });
 };
-async function read(request: IncomingMessage): Promise<string> {
+async function read(request: IncomingMessage): Promise<Buffer> {
   const chunks: Buffer[] = [];
+  const within = (size: number): void => {
+    if (size > LARGEST) throw new Refused("too-large", `a request may have ${LARGEST} bytes`);
+  };
+  within(Number(request.headers["content-length"] ?? 0));
   let size = 0;
   for await (const chunk of request as AsyncIterable<Buffer>) {
-    if ((size += chunk.length) > LARGEST) throw new Refused("wrong-state", "the request is too large");
+    within((size += chunk.length));
     chunks.push(chunk);
   }
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
-  } catch {
-    throw new SyntaxError("not UTF-8");
-  }
+  return Buffer.concat(chunks);
+}
+/** Every byte as it was, or nothing when it is not text. */
+const textOf = (body: Buffer): string | undefined => (isUtf8(body) ? body.toString("utf8") : undefined);
+const jsonOf = (body: Buffer): string => {
+  const text = textOf(body);
+  if (text === undefined) throw new SyntaxError("not UTF-8");
+  // Only checked, never rewritten: the reviewer sees and the receiver gets the very text that was asked for.
+  JSON.parse(text);
+  return text;
+};
+
+/** Of one connection only, or made anew when it is sent. */
+const NOT_KEPT = new Set(["host", "content-length", "idempotency-key", "accept-encoding", "expect", "connection", "keep-alive", "te", "trailer", "transfer-encoding", "upgrade", "proxy-connection"]);
+/** The gateway has the credentials. What a program brings of its own goes no further, and into no file of ours. */
+const CREDENTIAL = /(authorization|auth|cookie|key|token|secret|password)$/;
+
+/** A program's request to a website, as it will be sent. */
+export function webOf(request: IncomingMessage, binary: boolean): Web {
+  const { method = "", url = "" } = request;
+  if (!url.startsWith("/") || !URL.canParse(`http://website${url}`)) throw new SyntaxError("not a path");
+  // As it will be sent, so that this is what the reviewer sees: `/a/../b` is `/b`.
+  const { pathname, search } = new URL(`http://website${url}`);
+  const all = Object.entries(request.headers).filter(([name]) => !NOT_KEPT.has(name)).map(([name, value]) => [name, String(value)] as const);
+  const without = all.filter(([name]) => CREDENTIAL.test(name)).map(([name]) => name);
+  return {
+    method, path: pathname + search, headers: Object.fromEntries(all.filter(([name]) => !CREDENTIAL.test(name))),
+    ...(without.length ? { without } : {}), ...(binary ? { binary } : {}),
+  };
 }
 
 /** Which machine has this address now, by the worker's word and never by the caller's. */
 export type WhoIs = (address: string) => Promise<string | undefined>;
 
-export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs): RequestListener {
+/** `sites`: the routes that stand for a website, each called by the website's name. */
+export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: readonly string[] = [], lines = new Lines()): RequestListener {
+  const named = Object.keys(routes).filter((route) => !sites.includes(route));
+  const held = (response: ServerResponse, segment: string, asked: (effect: Effect) => boolean): void => {
+    crashPoint("after-held");
+    const effect = effectsOn(store.ledger, segment).findLast(asked)!;
+    reply(response, 202, { status: effect.state, effect_id: effect.id, message: "held outside this machine; it leaves when a person commits it" });
+  };
+
+  /** From a program that knows nothing of us: it cannot be asked to try again, so where we can it waits instead. */
+  const called = async (site: string, machine: string, body: Buffer, request: IncomingMessage, response: ServerResponse): Promise<void> => {
+    if (!["POST", "PUT", "PATCH", "DELETE"].includes(request.method ?? "")) return reply(response, 403, { error: "not-held", message: `only what changes something is held; ${request.method} to ${site} is not let through` });
+    const { ledger } = store;
+    const { socket } = request;
+    const text = textOf(body);
+    const web = webOf(request, text === undefined);
+    const key = request.headers["idempotency-key"];
+
+    lines.follow(socket, MS.close);
+    // Its gate is closed for a checkpoint, or it is a copy that runs already and is not bound to its history yet.
+    const over = (): boolean => !ledger.open.has(machine) && [...ledger.segments.values()].some((segment) => segment.machine === machine);
+    await lines.until(() => hungUp(socket) || over() || (ledger.open.has(machine) && !ledger.gated.has(machine)), MS.gate);
+    // It gave up. It may ask again, and this one was never written down.
+    if (hungUp(socket)) return;
+
+    // `repeat`: it could not say that it knows this has left before. The reviewer is told instead.
+    store.run({ do: "ask", machine, ...(typeof key === "string" && key ? { key } : {}), route: site, body: text ?? body.toString("base64"), web, repeat: true });
+    lines.took(machine, socket);
+    held(response, ledger.open.get(machine)!, (effect) => (key ? effect.key === key : effect.key === undefined));
+  };
+
   return async (request, response) => {
     try {
       const address = (request.socket.remoteAddress ?? "").replace(/^::ffff:/, "");
       const body = await read(request);
-      const route = /^\/effects\/([\w.-]+)$/.exec(request.url ?? "")?.[1];
-      // Asked after the body is in, right before the ledger decides: nothing awaits between the two.
+      // Asked after the body is in. A connection stays with the machine that opened it, whoever has the address later.
       const machine = await whoIs(address);
+      const site = (request.headers.host ?? "").toLowerCase().replace(/:\d+$/, "");
+      if (machine !== undefined && sites.includes(site)) return await called(site, machine, body, request, response);
+
       const segment = machine === undefined ? undefined : store.ledger.open.get(machine);
       if (machine === undefined || segment === undefined) throw new Refused("unknown-machine", "this machine has no open history");
-
       if (request.method === "GET" && request.url === "/effects") {
         return reply(response, 200, { effects: effectsOn(store.ledger, segment).map(({ id, route, state }) => ({ effect_id: id, route, state })) });
       }
-      if (request.method !== "POST" || !route || !Object.hasOwn(routes, route)) return reply(response, 403, { error: "not-allowed", routes: Object.keys(routes) });
+      const route = /^\/effects\/([\w.-]+)$/.exec(request.url ?? "")?.[1];
+      if (request.method !== "POST" || !route || !named.includes(route)) return reply(response, 403, { error: "not-allowed", routes: named });
 
       const key = request.headers["idempotency-key"];
       if (typeof key !== "string" || key === "") return reply(response, 400, { error: "no-key", message: "give an Idempotency-Key, the same one when you ask again" });
-      // Only checked, never rewritten: the reviewer sees and the receiver gets the very text that was asked for.
-      JSON.parse(body);
-      store.run({ do: "ask", machine, key, route, body, repeat: request.headers["undo-repeat"] === "yes" });
-      crashPoint("after-held");
-      const effect = effectsOn(store.ledger, segment).find((asked) => asked.key === key)!;
-      reply(response, 202, { status: effect.state, effect_id: effect.id, message: "held outside this machine; it leaves when a person commits it" });
+      store.run({ do: "ask", machine, key, route, body: jsonOf(body), repeat: request.headers["undo-repeat"] === "yes" });
+      held(response, segment, (effect) => effect.key === key);
     } catch (error) {
       refuse(response, error);
     }
   };
 }
 
+/** What a machine is given at its start so that ordinary programs in it are held, and a copy of it lets go of dead connections. */
+export interface Guest {
+  readonly address: string;
+  readonly sites: readonly string[];
+  /** The certificate authority that vouches for us under the websites' names, in PEM. */
+  readonly ca: string;
+  /** guest/cut.c, compiled, in base64. */
+  readonly cut: string;
+}
+
 /** What the operator may ask for. `ask`, `send`, `retry` and `recover` are the gateway's own. */
 const OPERATORS: ReadonlySet<string> = new Set(["begin", "close-gate", "open-gate", "seal", "bind", "undo", "commit", "settle", "pass"]);
 
-export function operatorsDoor(store: Store, sender: Sender): RequestListener {
+export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines = new Lines()): RequestListener {
   return async (request, response) => {
     try {
-      const body = await read(request);
+      const body = (await read(request)).toString("utf8");
       const { ledger } = store;
+      if (request.method === "GET" && request.url === "/guest") return reply(response, 200, { guest: guest ?? null });
       if (request.method === "GET" && request.url === "/ledger") {
         return reply(response, 200, { segments: [...ledger.segments.values()], effects: [...ledger.effects.values()] });
       }
@@ -99,7 +176,13 @@ export function operatorsDoor(store: Store, sender: Sender): RequestListener {
       const command = JSON.parse(body) as Command;
       if (!OPERATORS.has(command.do)) throw new Refused("wrong-state", `an operator cannot ${command.do}`);
       const event = store.run(command);
+      lines.changed();
       crashPoint(`after-${command.do}`);
+      if (event?.is === "gate-closed" && !(await lines.quiet(event.machine, MS.quiet))) {
+        store.run({ do: "open-gate", machine: event.machine, ticket: event.ticket });
+        lines.changed();
+        throw new Refused("half-read", "a program in this machine has an answer that it has not finished reading; try again");
+      }
       if (command.do === "commit" || command.do === "settle" || command.do === "pass") await sender.drain();
       reply(response, 200, { event: event ?? null });
     } catch (error) {
@@ -108,16 +191,24 @@ export function operatorsDoor(store: Store, sender: Sender): RequestListener {
   };
 }
 
-/** The machines' door takes few connections of each address and none for long, so that no guest can shut out another. */
-export function guarded(door: RequestListener): Server {
-  const server = createServer({ headersTimeout: 5_000, requestTimeout: 10_000, connectionsCheckingInterval: 1_000 }, door);
+/** The machines' door takes few connections of each address, one request on each and none for long, so that no guest can
+ *  shut out another. A second request on a connection would never be answered: we have said that we close it. */
+export function guarded(door: RequestListener, tls?: { cert: string; key: string }): Server {
+  const limits = { headersTimeout: 5_000, requestTimeout: 10_000, connectionsCheckingInterval: 1_000 };
+  const asked = new WeakSet<Socket>();
+  const once: RequestListener = (request, response) => {
+    if (asked.has(request.socket)) return void request.socket.destroy();
+    asked.add(request.socket);
+    door(request, response);
+  };
+  const server = tls ? createTlsServer({ ...limits, handshakeTimeout: 5_000, ...tls }, once) : createServer(limits, once);
   const open = new Map<string, number>();
   server.on("connection", (socket) => {
     const from = socket.remoteAddress ?? "";
     const count = (open.get(from) ?? 0) + 1;
     open.set(from, count);
     socket.once("close", () => (open.get(from) === 1 ? open.delete(from) : open.set(from, open.get(from)! - 1)));
-    if (count > 32) socket.destroy();
+    if (count > CONNECTIONS) socket.destroy();
   });
   return server;
 }
@@ -127,8 +218,12 @@ const listening = (server: Server, at: { path: string } | { host: string; port: 
 
 if (import.meta.main) {
   const runtime = await hostServiceRuntime();
-  const { routes } = runtime.config as unknown as { routes: Routes };
+  const { routes, sites } = runtime.config as unknown as { routes: Routes; sites: { names: string[]; ca: string; cert: string; key: string } };
   for (const [name, { token }] of Object.entries(routes)) if (token && !process.env[token]) throw new Error(`the route ${name} needs ${token}, which is not set`);
+  for (const name of sites.names) {
+    const url = routes[name]?.url;
+    if (url === undefined || new URL(url).href !== `${new URL(url).origin}/`) throw new Error(`the website ${name} needs a route whose url is only where it is, such as https://${name}`);
+  }
   // Beside the service's files, not among them: a new image replaces those.
   const home = dirname(process.argv.find((argument) => argument.startsWith("--config="))!.slice("--config=".length));
   const store = new Store(join(home, "ledger.db"));
@@ -137,9 +232,13 @@ if (import.meta.main) {
 
   const socket = join(home, "operator.sock");
   rmSync(socket, { force: true });
-  await listening(createServer(operatorsDoor(store, sender)), { path: socket });
+  const lines = new Lines();
+  const guest: Guest = { address: runtime.listen, sites: sites.names, ca: sites.ca, cut: readFileSync(new URL("../cut", import.meta.url), "base64") };
+  await listening(createServer(operatorsDoor(store, sender, guest, lines)), { path: socket });
   chmodSync(socket, 0o600);
-  await listening(guarded(machinesDoor(store, routes, async (address) => (await runtime.whoIs(address))?.id)), { host: runtime.listen, port: 80 });
+  const door = machinesDoor(store, routes, async (address) => (await runtime.whoIs(address))?.id, sites.names, lines);
+  await listening(guarded(door), { host: runtime.listen, port: 80 });
+  if (sites.names.length) await listening(guarded(door, sites), { host: runtime.listen, port: 443 });
   console.log(`the gateway listens on ${runtime.listen}, ${store.ledger.count} events kept`);
   await sender.drain();
 }
