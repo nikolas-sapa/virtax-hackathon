@@ -1,9 +1,9 @@
 {
   "test": "04-three-copies",
-  "at": "2026-12-22T17:16:47Z",
-  "run": "51120099294",
+  "at": "2026-12-22T17:25:07Z",
+  "run": "51121843202",
   "host": {
-    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
     "cpus": 4,
     "kernel": "7.0.0-1024-azure",
     "virtualization": "microsoft"
@@ -24,9 +24,15 @@
       "pass": true
     },
     {
-      "name": "no order is in any file of the machine",
-      "wanted": "0",
-      "got": "0",
+      "name": "a search for a customer finds a file planted for it",
+      "wanted": "/tmp/planted ",
+      "got": "/tmp/planted ",
+      "pass": true
+    },
+    {
+      "name": "and without that, no file of the machine has the customer",
+      "wanted": "",
+      "got": "",
       "pass": true
     },
     {
@@ -72,15 +78,27 @@
       "pass": true
     },
     {
+      "name": "every effect of the copy we kept is sent",
+      "wanted": "37",
+      "got": "37",
+      "pass": true
+    },
+    {
       "name": "another gateway finished the work",
       "wanted": "yes",
       "got": "yes",
       "pass": true
     },
     {
-      "name": "the payment company was asked for 37 payments",
+      "name": "the payment company made 37 payments",
       "wanted": "37",
       "got": "37",
+      "pass": true
+    },
+    {
+      "name": "one was in doubt at the kill, and was asked for again with its own key",
+      "wanted": "1",
+      "got": "1",
       "pass": true
     },
     {
@@ -90,9 +108,9 @@
       "pass": true
     },
     {
-      "name": "one machine is left",
-      "wanted": "mch_7ea9dc0cc723f88b4613",
-      "got": "mch_7ea9dc0cc723f88b4613",
+      "name": "of the shop and its three copies, one is left",
+      "wanted": "mch_ce4693dfb4815f92cbb3",
+      "got": "mch_ce4693dfb4815f92cbb3",
       "pass": true
     },
     {
@@ -103,8 +121,9 @@
     }
   ],
   "numbers": {
-    "three_copies_running_ms": 1236,
+    "three_copies_running_ms": 1097,
     "payments_before_the_kill": 10,
+    "asked_again_after_it": 1,
     "payments": 37
   }
 }

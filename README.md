@@ -55,7 +55,7 @@ gateway is held. The full list is in [doc 13](docs/13-attack.md#what-we-still-ca
 |---|---|---|
 | Checkpoint, not counting tries that a kill cut short | 79 ms | 192 ms |
 | Undo, until virtax reports the machine running, not counting the 6 killed | 128 ms | 132 ms |
-| Three copies of the running shop made at once, until all three run | 1.2 s, one run | |
+| Three copies of the running shop made at once, until all three run | 1.1 s, one run | |
 | Asking for an effect until it is safely held | 1.7 ms | 7.9 ms (99th percentile) |
 
 Single runs on GitHub runners with 4 CPUs, themselves virtual machines; another run measured 120, 98 and 1.4 ms for the first, second and last.
@@ -124,3 +124,4 @@ library at run time.
 | 11 | [Project spec](docs/11-project-spec.md) | The selected product: architecture, demo script, honest-claims contract, scope boundaries |
 | 12 | [Kill-tests](docs/12-kill-tests.md) | The 48-hour battery to run before writing any code — with exact commands and decision rules |
 | 13 | [The idea under attack](docs/13-attack.md) | Six agents against the idea: what broke, what changed, prior art, what we cannot promise |
+| 14 | [Ordinary programs](docs/14-ordinary-programs.md) | Can programs that know nothing of us be held? An experiment on a real virtax |
