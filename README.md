@@ -1,46 +1,99 @@
-# virtax Holiday Hackathon — Research & Planning Dossier
+# Undo for AI agents
 
-> Everything we know, scored, and stress-tested before writing a single line of code.
-> Event: [virtax.dev/hackathon](https://virtax.dev/hackathon) — 21 Dec 2026 → 2 Jan 2027, $15k in prizes, teams of 1–4.
+**Nothing an AI agent asks of the outside world leaves until a person commits it. Undo puts its machine back, memory
+included, and discards everything it asked for since.** Built on [virtax](https://virtax.dev) for its holiday hackathon,
+December 2026.
 
-## Start here (for the team)
+virtax can rewind a machine, but not what the machine told the world: a payment that was sent stays sent. So here the
+agent's machine can reach nothing but a gateway, which holds each request and ties it to the checkpoint it depends on.
 
-| File | What it is |
-|---|---|
-| [VISION.md](VISION.md) | What this is and the rules it will not break |
-| [GOAL.md](GOAL.md) | The objective, definition of done, constraints, hard rules |
-| [PLAN.md](PLAN.md) | Every task, owner, deadline, gate — mirrored as GitHub issues |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | How we work: lanes, branches, reviews, the hard rules |
-| [AGENTS.md](AGENTS.md) | The rulebook for AI agents working in this repo |
+```
+$ undo checkpoint $M "before the refund"
+cp_4
+  … the agent asks for three payments, then breaks its own machine …
+$ undo back $M cp_4
+mch_8bec44f596a9066c1b48          # running again, memory and all; the payments never left
+$ undo review cp_9                # what would leave, in full
+$ undo commit cp_9 eff_7,eff_8    # exactly that leaves, in order; every other branch is given up
+```
 
-## What we're building (winner of the head-to-head, pending final sign-off)
+## What it promises
 
-**Undo for AI agents, on virtax.**
+1. Nothing leaves that was not committed, and a commit releases exactly what was reviewed.
+2. An effect discarded by an undo never leaves. One that had already left is named by the undo.
+3. Of all branches of a machine, at most one is ever committed.
+4. The effects before a checkpoint are exactly those the machine remembers there.
+5. All of this holds after a crash at any step. An effect whose fate cannot be known is called `unknown`, not guessed.
 
-Every agent action gets a save point — a virtax **Point**: a snapshot of the running machine *including its memory*. Undo rolls back everything: the files, the shell side effects, the running processes, the network rules and secrets minted since — and the agent's own session state, restored mid-conversation from RAM. Three modes:
+**What it does not:** a released effect cannot be undone, a commit is ordered but not atomic, and only what goes through the
+gateway is held. The full list is in [doc 13](docs/13-attack.md#what-we-still-cannot-promise).
 
-1. **Undo the world** — files, packages, processes, everything the agent touched
-2. **Undo world + mind** — the agent's session state resets too
-3. **Undo the world, keep the lesson** — state reverts, but one distilled line of what went wrong is injected into the restored context, so the agent retries smarter
+## How we know
 
-Plus the killer variant: risky commands run in a **0.09s fork** — a throwaway branch of reality you keep or discard.
+| Check | Result | Run it |
+|---|---|---|
+| Random histories of asking, checkpoint, undo, fork, commit and crash, checked after every step against separate books | 0 broken promises in 100,000 histories with 719,298 crashes | `HISTORIES=25000 SEED=1000000 npm test` (also seeds 2, 3 and 4 million) |
+| Five faults put into the ledger on purpose | Each one noticed | `npm test` |
+| The gateway killed with SIGKILL at each step that matters | Nothing sent twice under two keys, nothing lost silently | `npm test` |
+| **On a real virtax:** an agent that never stops asking, through 12 undos, with the gateway killed 3 times and the undo command 6 times | The receiver got steps 1 to 2,192, once each and in order; 1,560 undone ones never left | `killtests/03-outbox.sh` |
+| **On a real virtax:** an agent's session that exists only in memory, damaged and undone | The same process goes on from the same thought | `killtests/02-session.sh` |
 
-**The pitch:** *"Undo that actually undoes everything"* — Claude Code's `/rewind` and Cursor's checkpoints explicitly cannot undo shell commands or anything outside the tracked tree; no shipped product restores a live machine's RAM + agent session + network blast-radius together. We can, because virtax's signature primitive (memory-inclusive Points) is exactly this.
+| Time | Median | Slowest |
+|---|---|---|
+| Checkpoint, the gateway killed during some | 79 ms | 192 ms |
+| Undo, until virtax reports the machine running | 128 ms | 132 ms |
+| Asking for an effect until it is safely held | 1.7 ms | 7.9 ms (99th percentile) |
 
-*(The previously considered "sandboxed agent-task platform" lost the head-to-head — see [doc 10](docs/10-head-to-head.md); its isolation ideas survive as features of this one.)*
+One run on a GitHub runner with 4 CPUs (AMD EPYC 7763), itself a virtual machine; another run measured 120, 98 and 1.4 ms.
+The agent is a script, not a model. Raw results: [docs/bench](docs/bench).
 
-## Status
+## Run it
 
-| Phase | Status |
-|---|---|
-| Research (5 lanes, 4 parallel research agents) | ✅ Done — [`docs/`](docs/) |
-| Ideas generated & scored | ✅ Done — 3 candidates → head-to-head premortem (10 agents) → **Undo for agents** wins |
-| Premortems | ✅ Done — original plan re-sequenced; both finalists stress-tested (docs 07, 10) |
-| Vision / Goal / Plan / Contributing / Issues | ✅ Done — see "Start here" above |
-| Kill-tests (48h battery) | ⏳ **Next** — docs/12; gate before any product code |
-| Build / demo / submit | ⬜ Not started — Plan of Record governs |
+**The tests, anywhere** (Node 24 or later):
 
-## The docs, in reading order
+```sh
+npm ci --ignore-scripts && npm run check && npm test
+```
+
+**On a real virtax**, on a Linux server you can spare: x86-64, KVM, kernel 6.17 or later (Ubuntu 26.04 has it), Docker, Node 24,
+and sudo without a password. This installs virtax on it.
+
+```sh
+npm ci --ignore-scripts
+ROUTES='{ pay = { url = "http://127.0.0.1:9100/pay" } }' infra/up.sh
+source .virtax/env
+killtests/03-outbox.sh
+```
+
+`undo` is `sudo -E node src/cli.ts`: it opens the gateway's socket, which only root and the gateway may.
+
+No server? The [`virtax` workflow](.github/workflows/virtax.yml) does the same on a free GitHub runner, from nothing.
+
+## How it uses virtax
+
+- **Points** are the checkpoints: memory, processes and disks at one instant. Undo and forks are machines started from them.
+- **A host service** is the gateway. Machines reach it with egress shut, and `WhoIs` tells it which machine is asking.
+- **Egress and networks** make it the only way out: egress lets nothing out, and each machine has a network of its own.
+- **Copy-on-write disks** make each branch's disk a copy that costs nothing until it is written.
+
+[The spec](docs/11-project-spec.md) explains the protocol. The code is small: start with [`src/ledger.ts`](src/ledger.ts).
+
+## Where the ideas come from
+
+Holding a VM's output until its checkpoint commits is from [Remus](https://www.usenix.org/legacy/event/nsdi08/tech/full_papers/cully/cully_html/index.html) (2008).
+[Cordon](https://arxiv.org/abs/2606.17573) and [AaOS](https://arxiv.org/abs/2612.14107) give agents an outbox, and [Atomix](https://arxiv.org/abs/2602.14849)
+releases only the winning branch's effects. Our part is joining these with memory-inclusive points at the edge of the machine, and testing the join.
+
+## What is new
+
+Everything in this repository was made during the hackathon, from 22 December 2026. It uses the `virtax` SDK and no other
+library at run time.
+
+## For the team
+
+[GOAL](GOAL.md) · [PLAN](PLAN.md) · [VISION](VISION.md) · [CONTRIBUTING](CONTRIBUTING.md) · [AGENTS](AGENTS.md)
+
+## How we got here
 
 | # | Doc | What's in it |
 |---|---|---|
@@ -56,12 +109,4 @@ Plus the killer variant: risky commands run in a **0.09s fork** — a throwaway 
 | 10 | [Head-to-head](docs/10-head-to-head.md) | Premortem × 10 agents: "Undo for agents" vs "Sandbox platform" — verdict, fixes, prior-art map, kill-tests |
 | 11 | [Project spec](docs/11-project-spec.md) | The selected product: architecture, demo script, honest-claims contract, scope boundaries |
 | 12 | [Kill-tests](docs/12-kill-tests.md) | The 48-hour battery to run before writing any code — with exact commands and decision rules |
-
-## TL;DR of the research
-
-- **This is the inaugural edition** — no past winners exist. The repo is 4 weeks old. Every place is open.
-- **The judges are the platform's own engineers**, led by a CTO who wrote ~99% of the codebase. They score: *what it does with virtax, how hard the problem is, how well it's built.* Presentation and business idea score zero.
-- **What impresses them:** measured numbers with methodology, honest negative results, touching the platform's hard primitives (not just calling the API), a working demo on video.
-- **The crowd is predictable:** on day 2, others were already building Python SDKs and fork-based apps. The under-exploited primitives are pins, hibernate/wake, live migration, and sandboxed multi-tenancy.
-- **The premortem's core lesson:** the original plan died of sequencing, not technology — every load-bearing number was assumed and measured last. The fix is spike-first: prove the riskiest assumption in 48 hours before building anything.
-- **The Arcy lesson:** winners are *verification machines* — every claim one click, one command, or one file away from being checked, with honest negative results volunteered. We adopt the patterns, not the code (their repo is unlicensed; we copy nothing).
+| 13 | [The idea under attack](docs/13-attack.md) | Six agents against the idea: what broke, what changed, prior art, what we cannot promise |
