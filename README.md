@@ -3,26 +3,21 @@
 > Everything we know, scored, and stress-tested before writing a single line of code.
 > Event: [virtax.dev/hackathon](https://virtax.dev/hackathon) — 21 Dec 2026 → 2 Jan 2027, $15k in prizes, teams of 1–4.
 
-## What we're building (recommended, pending final sign-off)
+## What we're building (winner of the head-to-head, pending final sign-off)
 
-**A sandboxed agent-task platform on virtax** — working name pending.
+**Undo for AI agents, on virtax.**
 
-You hand it a task: *"book this train ticket, using these credentials, and only touch this domain."* The platform:
+Every agent action gets a save point — a virtax **Point**: a snapshot of the running machine *including its memory*. Undo rolls back everything: the files, the shell side effects, the running processes, the network rules and secrets minted since — and the agent's own session state, restored mid-conversation from RAM. Three modes:
 
-1. Forks a **fresh microVM from a pinned Point** (virtax's snapshot-of-a-running-machine primitive) in ~0.1s
-2. Injects **only that task's credentials** via virtax's write-only secrets manager
-3. Enforces an **egress allowlist** — the VM can talk to the task's domain and nothing else (live-changeable, with a kill switch)
-4. Runs the task (browser automation / API calls inside the VM)
-5. **Destroys the VM** — your real session, machine, and identity never touch the target site
+1. **Undo the world** — files, packages, processes, everything the agent touched
+2. **Undo world + mind** — the agent's session state resets too
+3. **Undo the world, keep the lesson** — state reverts, but one distilled line of what went wrong is injected into the restored context, so the agent retries smarter
 
-Every task is isolated in its own virtual machine with its own kernel. One command wipes it. The demo is fully deterministic — no "the AI will figure it out" risk.
+Plus the killer variant: risky commands run in a **0.09s fork** — a throwaway branch of reality you keep or discard.
 
-**Why this project:**
+**The pitch:** *"Undo that actually undoes everything"* — Claude Code's `/rewind` and Cursor's checkpoints explicitly cannot undo shell commands or anything outside the tracked tree; no shipped product restores a live machine's RAM + agent session + network blast-radius together. We can, because virtax's signature primitive (memory-inclusive Points) is exactly this.
 
-- Matches the organizers' roadmap wish **verbatim**: *"AI sandboxes that a team installs in a cluster and runs on the same compute"*
-- The judging panel (the virtax engineers) reward measured, reproducible engineering — this project's core deliverable is a benchmark table: fork time, isolation proof, time-to-destroy
-- Runs on modest hardware (a 4–8 vCPU cloud instance is plenty) → compatible with a €0 budget
-- The *concept* is borrowed from Arcy (a winning project at another hackathon); the implementation is 100% ours — no code copied
+*(The previously considered "sandboxed agent-task platform" lost the head-to-head — see [doc 10](docs/10-head-to-head.md); its isolation ideas survive as features of this one.)*
 
 ## Status
 
@@ -48,6 +43,7 @@ Every task is isolated in its own virtual machine with its own kernel. One comma
 | 7 | [Premortem](docs/07-premortem.md) | "It failed — here's why": 7 failure modes analyzed, and the plan fixes |
 | 8 | [Proposed plan](docs/08-plan.md) | The spike-first schedule (draft, pending team confirmation) |
 | 9 | [Arcy deep-dive](docs/arcy-deep-dive/00-overview.md) | Learning-only analysis of the Arcy winner: architecture, frontend/UX craft, team tooling, product strategy — **concepts only, zero code copied** |
+| 10 | [Head-to-head](docs/10-head-to-head.md) | Premortem × 10 agents: "Undo for agents" vs "Sandbox platform" — verdict, fixes, prior-art map, kill-tests |
 
 ## TL;DR of the research
 
