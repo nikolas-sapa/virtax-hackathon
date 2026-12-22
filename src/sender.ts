@@ -60,15 +60,17 @@ export class Sender {
     for (let effect = nextToSend(ledger); effect; effect = nextToSend(ledger)) {
       // Durable before the first byte leaves: after a crash we know that this one is in doubt.
       this.#store.run({ do: "send", effect: effect.id });
-      await this.#attempt(effect);
+      await this.#attempt(effect, false);
       await this.#retry(effect, 3);
     }
   }
 
-  async #attempt(effect: Effect): Promise<void> {
+  async #attempt(effect: Effect, again: boolean): Promise<void> {
     const route = this.#routes[effect.route];
     crashPoint("before-send");
-    const outcome: Outcome = route ? await deliver(route, effect) : { as: "rejected", answer: "there is no such route any more" };
+    let outcome: Outcome = route ? await deliver(route, effect) : { as: "rejected", answer: "there is no such route any more" };
+    // A refusal now says nothing of the attempt before, which may have gone through.
+    if (again && outcome.as === "rejected") outcome = { as: "unknown", answer: `an earlier attempt is in doubt, a later one was refused: ${outcome.answer}` };
     crashPoint("after-send");
     this.#store.run({ do: "settle", effect: effect.id, ...outcome });
   }
@@ -77,7 +79,7 @@ export class Sender {
     const undone = (): boolean => this.#store.ledger.segments.get(effect.segment)?.state === "void";
     for (; times > 0 && effect.state === "unknown" && !undone() && this.#routes[effect.route]?.idempotent; times--) {
       this.#store.run({ do: "retry", effect: effect.id });
-      await this.#attempt(effect);
+      await this.#attempt(effect, true);
     }
   }
 }

@@ -7,7 +7,7 @@ import { chmodSync, rmSync } from "node:fs";
 import { type IncomingMessage, type RequestListener, type Server, type ServerResponse, createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
-import { type Code, type Command, Refused, effectsOn, leftAfter, manifestOf, path, toRelease } from "./ledger.ts";
+import { type Code, type Command, Refused, effectsOn, leftBehind, manifestOf, path, toRelease } from "./ledger.ts";
 import { type Routes, Sender, crashPoint } from "./sender.ts";
 import { Store } from "./store.ts";
 
@@ -16,7 +16,7 @@ const STATUS: Record<Code, number> = {
   // 503: ask again. A machine just started from a point runs for a moment before it is bound to its history.
   "unknown-machine": 503, "gate-closed": 503,
   "not-found": 404, "key-reused": 422, "already-left": 409,
-  "gate-open": 409, "wrong-state": 409, "manifest-changed": 409, "not-an-ancestor": 409,
+  "too-much": 429, "below-commit": 409, "gate-open": 409, "wrong-state": 409, "manifest-changed": 409, "not-an-ancestor": 409,
 };
 
 const reply = (response: ServerResponse, status: number, body: unknown): void => {
@@ -25,6 +25,7 @@ const reply = (response: ServerResponse, status: number, body: unknown): void =>
   response.writeHead(status, headers).end(`${JSON.stringify(body)}\n`);
 };
 const refuse = (response: ServerResponse, error: unknown): void => {
+  if (error instanceof SyntaxError) return reply(response, 400, { error: "not-json" });
   if (error instanceof Refused) return reply(response, STATUS[error.code], { error: error.code, message: error.message, ...(error.effect ? { effect_id: error.effect } : {}) });
   console.error(error);
   reply(response, 500, { error: "internal" });
@@ -36,7 +37,11 @@ async function read(request: IncomingMessage): Promise<string> {
     if ((size += chunk.length) > LARGEST) throw new Refused("wrong-state", "the request is too large");
     chunks.push(chunk);
   }
-  return Buffer.concat(chunks).toString("utf8");
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
+  } catch {
+    throw new SyntaxError("not UTF-8");
+  }
 }
 
 /** Which machine has this address now, by the worker's word and never by the caller's. */
@@ -60,13 +65,9 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs): Reques
 
       const key = request.headers["idempotency-key"];
       if (typeof key !== "string" || key === "") return reply(response, 400, { error: "no-key", message: "give an Idempotency-Key, the same one when you ask again" });
-      try {
-        // The receiver and the reviewer both get this exact form.
-        store.run({ do: "ask", machine, key, route, body: JSON.stringify(JSON.parse(body)), repeat: request.headers["undo-repeat"] === "yes" });
-      } catch (error) {
-        if (error instanceof SyntaxError) return reply(response, 400, { error: "not-json" });
-        throw error;
-      }
+      // Only checked, never rewritten: the reviewer sees and the receiver gets the very text that was asked for.
+      JSON.parse(body);
+      store.run({ do: "ask", machine, key, route, body, repeat: request.headers["undo-repeat"] === "yes" });
       crashPoint("after-held");
       const effect = effectsOn(store.ledger, segment).find((asked) => asked.key === key)!;
       reply(response, 202, { status: effect.state, effect_id: effect.id, message: "held outside this machine; it leaves when a person commits it" });
@@ -77,7 +78,7 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs): Reques
 }
 
 /** What the operator may ask for. `ask`, `send`, `retry` and `recover` are the gateway's own. */
-const OPERATORS: ReadonlySet<string> = new Set(["begin", "close-gate", "open-gate", "seal", "bind", "undo", "commit", "settle"]);
+const OPERATORS: ReadonlySet<string> = new Set(["begin", "close-gate", "open-gate", "seal", "bind", "undo", "commit", "settle", "pass"]);
 
 export function operatorsDoor(store: Store, sender: Sender): RequestListener {
   return async (request, response) => {
@@ -91,19 +92,28 @@ export function operatorsDoor(store: Store, sender: Sender): RequestListener {
       if (request.method === "GET" && checkpoint) {
         return reply(response, 200, { path: path(ledger, checkpoint), releases: toRelease(ledger, checkpoint), manifest: manifestOf(ledger, checkpoint) });
       }
+      const [, machine, back] = /^\/undone\/(\w+)\/(\w+)$/.exec(request.url ?? "") ?? [];
+      if (request.method === "GET" && machine && back) return reply(response, 200, { left: leftBehind(ledger, machine, back) });
       if (request.method !== "POST" || request.url !== "/run") return reply(response, 404, { error: "not-found" });
 
       const command = JSON.parse(body) as Command;
       if (!OPERATORS.has(command.do)) throw new Refused("wrong-state", `an operator cannot ${command.do}`);
-      const left = command.do === "undo" ? leftAfter(ledger, command.machine, command.checkpoint) : [];
       const event = store.run(command);
       crashPoint(`after-${command.do}`);
-      if (command.do === "commit" || command.do === "settle") await sender.drain();
-      reply(response, 200, { event: event ?? null, ...(command.do === "undo" ? { left: left.map(({ id }) => ledger.effects.get(id)) } : {}) });
+      if (command.do === "commit" || command.do === "settle" || command.do === "pass") await sender.drain();
+      reply(response, 200, { event: event ?? null });
     } catch (error) {
       refuse(response, error);
     }
   };
+}
+
+/** The machines' door takes few connections and none for long: a guest that floods it must not stop the operator. */
+export function guarded(server: Server): Server {
+  server.maxConnections = 256;
+  server.headersTimeout = 5_000;
+  server.requestTimeout = 10_000;
+  return server;
 }
 
 const listening = (server: Server, at: { path: string } | { host: string; port: number }): Promise<void> =>
@@ -112,6 +122,7 @@ const listening = (server: Server, at: { path: string } | { host: string; port: 
 if (import.meta.main) {
   const runtime = await hostServiceRuntime();
   const { routes } = runtime.config as unknown as { routes: Routes };
+  for (const [name, { token }] of Object.entries(routes)) if (token && !process.env[token]) throw new Error(`the route ${name} needs ${token}, which is not set`);
   // Beside the service's files, not among them: a new image replaces those.
   const home = dirname(process.argv.find((argument) => argument.startsWith("--config="))!.slice("--config=".length));
   const store = new Store(join(home, "ledger.db"));
@@ -122,7 +133,7 @@ if (import.meta.main) {
   rmSync(socket, { force: true });
   await listening(createServer(operatorsDoor(store, sender)), { path: socket });
   chmodSync(socket, 0o600);
-  await listening(createServer(machinesDoor(store, routes, async (address) => (await runtime.whoIs(address))?.id)), { host: runtime.listen, port: 80 });
+  await listening(guarded(createServer(machinesDoor(store, routes, async (address) => (await runtime.whoIs(address))?.id))), { host: runtime.listen, port: 80 });
   console.log(`the gateway listens on ${runtime.listen}, ${store.ledger.count} events kept`);
   await sender.drain();
 }

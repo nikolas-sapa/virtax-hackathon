@@ -3,8 +3,9 @@ import { request } from "node:http";
 import type { Command, Effect, Event, Segment } from "./ledger.ts";
 
 export interface Operator {
-  /** `left`, of an undo: what it could not take back. */
-  run(command: Command): Promise<{ event: Event | null; left?: Effect[] }>;
+  run(command: Command): Promise<{ event: Event | null }>;
+  /** What the undo of `machine` to `checkpoint` could not take back. */
+  undone(machine: string, checkpoint: string): Promise<{ left: Effect[] }>;
   ledger(): Promise<{ segments: Segment[]; effects: Effect[] }>;
   checkpoint(id: string): Promise<{ path: Segment[]; releases: Effect[]; manifest: string }>;
 }
@@ -27,6 +28,7 @@ export function operator(socketPath: string): Operator {
     });
   return {
     run: (command) => call("POST", "/run", JSON.stringify(command)),
+    undone: (machine, checkpoint) => call("GET", `/undone/${machine}/${checkpoint}`),
     ledger: () => call("GET", "/ledger"),
     checkpoint: (id) => call("GET", `/checkpoints/${id}`),
   };

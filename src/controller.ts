@@ -44,17 +44,19 @@ export class Controller {
 
   async checkpoint(machine: string, label?: string): Promise<{ checkpoint: string; ms: number }> {
     const began = performance.now();
-    await this.#gateway.run({ do: "close-gate", machine });
+    const { event: closed } = await this.#gateway.run({ do: "close-gate", machine });
+    if (closed?.is !== "gate-closed") throw new Error("the gateway did not close the gate");
+    const { ticket } = closed;
     let point: OciPoint;
     try {
       // Ready, not only taken: a point whose machine stops before it is ready is lost, and undo stops the machine.
       point = (await this.#client.machine.capture(machine as Machine["id"], { labels: { [LABEL]: "point" }, ...(label ? { name: label } : {}) }, { wait: true })) as OciPoint;
     } catch (error) {
-      await this.#gateway.run({ do: "open-gate", machine });
+      await this.#gateway.run({ do: "open-gate", machine, ticket });
       throw error;
     }
     crashPoint("checkpoint-captured");
-    const { event } = await this.#gateway.run({ do: "seal", machine, point: point.id, ...(label ? { label } : {}) });
+    const { event } = await this.#gateway.run({ do: "seal", machine, ticket, point: point.id, ...(label ? { label } : {}) });
     if (event?.is !== "sealed") throw new Error("the gateway did not seal the checkpoint");
     const { segments } = await this.#gateway.ledger();
     return { checkpoint: segments.find((segment) => segment.point === point.id)!.id, ms: performance.now() - began };
@@ -66,8 +68,8 @@ export class Controller {
     const { segments } = await this.#gateway.ledger();
     // One durable step fences the old machine and discards what it still held. The rest follows from it.
     const fenced = !segments.some((segment) => segment.machine === machine && segment.state === "open");
-    const left = fenced ? [] : ((await this.#gateway.run({ do: "undo", machine, checkpoint })).left ?? []);
-    if (fenced && !segments.some((segment) => segment.machine === machine && segment.state === "void")) throw new Error(`${machine} has no history to undo`);
+    if (!fenced) await this.#gateway.run({ do: "undo", machine, checkpoint });
+    const { left } = await this.#gateway.undone(machine, checkpoint);
     crashPoint("undo-fenced");
 
     const restored = await this.#from(this.#sealed(segments, checkpoint), { [INSTEAD_OF]: machine });

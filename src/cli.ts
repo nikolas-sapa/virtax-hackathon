@@ -13,12 +13,21 @@ undo commit CHECKPOINT MANIFEST      release exactly what was reviewed, and give
 undo back MACHINE CHECKPOINT         put the machine back, and discard what it asked for since
 undo fork CHECKPOINT                 another machine from there, on a branch of its own
 undo settle EFFECT sent|rejected     say what became of an effect in doubt
+undo pass EFFECT                     let the effects after a rejected one go on without it
 undo clean                           remove machines whose history is over`;
 
-/** Agents write these texts: control and direction characters must not reach the reviewer's terminal as such. */
-const shown = (text: string): string => text.replace(/[\p{Cc}\p{Cf}]/gu, (character) => `\\u{${character.codePointAt(0)!.toString(16)}}`);
+/** Agents write these texts, and could try to look like part of our own output. Control, direction and odd space
+ *  characters are spelled out, long runs of spaces counted, and every row of a long text is marked as the agent's. */
+const shown = (text: string): string =>
+  text
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u00a0\u2000-\u200a\u3000]/gu, (character) => `\\u{${character.codePointAt(0)!.toString(16)}}`)
+    .replace(/ {4,}/g, (spaces) => `<${spaces.length} spaces>`);
 const line = (effect: Effect): string =>
-  `  ${effect.id}  ${effect.state.padEnd(9)}  ${effect.route}  ${shown(effect.body)}${effect.repeats ? `  REPEATS ${effect.repeats}, which already left` : ""}`;
+  [
+    `  ${effect.id}  ${effect.state}${effect.passed ? ", passed over" : ""}  ${effect.route}`,
+    ...(effect.repeats ? [`    REPEATS ${effect.repeats}, which already left`] : []),
+    ...(shown(effect.body).match(/.{1,70}/gu) ?? []).map((row) => `    | ${row}`),
+  ].join("\n");
 
 const [verb, ...rest] = process.argv.slice(2);
 const need = (at: number): string => rest[at] ?? (console.error(USAGE), process.exit(2));
@@ -64,7 +73,12 @@ switch (verb) {
     await gateway.run({ do: "commit", checkpoint: need(0), manifest: need(1) });
     const { path } = await gateway.checkpoint(need(0));
     const { effects } = await gateway.ledger();
-    console.log(effects.filter((effect) => path.some(({ id }) => id === effect.segment)).map(line).join("\n") || "  nothing");
+    const released = effects.filter((effect) => path.some(({ id }) => id === effect.segment));
+    console.log(released.map(line).join("\n") || "  nothing");
+    if (released.some((effect) => effect.state !== "sent" && !effect.passed)) {
+      console.error("NOT all of it was sent. Say what became of an unknown one with `undo settle`, or let the rest go on past a rejected one with `undo pass`.");
+      process.exitCode = 1;
+    }
     break;
   }
   case "back": {
@@ -83,6 +97,9 @@ switch (verb) {
     await gateway.run({ do: "settle", effect: need(0), as: as as "sent" | "rejected", answer: "settled by hand" });
     break;
   }
+  case "pass":
+    await gateway.run({ do: "pass", effect: need(0) });
+    break;
   case "clean":
     console.log((await withMachines((c) => c.clean())).join("\n"));
     break;

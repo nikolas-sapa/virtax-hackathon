@@ -7,7 +7,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
-import type { Effect } from "../src/ledger.ts";
+import { type Effect, MOST } from "../src/ledger.ts";
 import { operator } from "../src/operator.ts";
 
 /** The outside world: counts what arrives, by Idempotency-Key. */
@@ -60,6 +60,14 @@ const ask = (gateway: Gateway, machine: string, key: string, body: unknown, more
     sent.once("error", failed).end(typeof body === "string" ? body : JSON.stringify(body));
   });
 
+type Operator = ReturnType<typeof operator>;
+const close = async (operate: Operator, machine: string): Promise<string> => {
+  const { event } = await operate.run({ do: "close-gate", machine });
+  assert.ok(event?.is === "gate-closed");
+  return event.ticket;
+};
+const seal = async (operate: Operator, machine: string): Promise<void> => void (await operate.run({ do: "seal", machine, ticket: await close(operate, machine), point: "p" }));
+
 test("held, undone and committed", async (t) => {
   const { start, operate, arrived } = await setUp(t);
   const gateway = await start();
@@ -70,9 +78,9 @@ test("held, undone and committed", async (t) => {
   assert.deepEqual(await ask(gateway, "a", "k1", { euros: 5 }), first, "asking again is the same effect");
   assert.equal((await ask(gateway, "a", "k1", { euros: 6 })).status, 422);
 
-  await operate.run({ do: "close-gate", machine: "a" });
+  const ticket = await close(operate, "a");
   assert.equal((await ask(gateway, "a", "k2", { euros: 7 })).status, 503, "nothing is taken while a point is made");
-  await operate.run({ do: "seal", machine: "a", point: "p1" });
+  await operate.run({ do: "seal", machine: "a", ticket, point: "p1" });
   const second = await ask(gateway, "a", "k2", { euros: 7 });
   assert.equal(second.status, 202);
   assert.equal(arrived.size, 0, "nothing has left");
@@ -91,17 +99,16 @@ test("a request that left before an undo is not quietly made again", async (t) =
   const { start, operate, arrived } = await setUp(t);
   const gateway = await start();
   await operate.run({ do: "begin", machine: "a" });
-  const seal = async (): Promise<void> => {
-    await operate.run({ do: "close-gate", machine: "a" });
-    await operate.run({ do: "seal", machine: "a", point: "p" });
-  };
-  await seal();
+  await seal(operate, "a");
   const paid = await ask(gateway, "a", "k1", { euros: 5 });
-  await seal();
+  await seal(operate, "a");
   const [before, after] = (await operate.ledger()).segments;
   await operate.run({ do: "commit", checkpoint: after!.id, manifest: (await operate.checkpoint(after!.id)).manifest });
-  const { left } = await operate.run({ do: "undo", machine: "a", checkpoint: before!.id });
-  assert.deepEqual(left?.map((effect) => [effect.id, effect.state]), [[paid.body["effect_id"], "sent"]], "undo says what it cannot take back");
+  // Another branch from before the payment would be a second history to commit, and it would pay again.
+  await assert.rejects(operate.run({ do: "bind", checkpoint: before!.id, machine: "fork" }), /was committed/);
+  await operate.run({ do: "undo", machine: "a", checkpoint: before!.id });
+  const { left } = await operate.undone("a", before!.id);
+  assert.deepEqual(left.map((effect) => [effect.id, effect.state]), [[paid.body["effect_id"], "sent"]], "undo says what it cannot take back");
 
   await operate.run({ do: "bind", checkpoint: before!.id, machine: "b" });
   const again = await ask(gateway, "b", "other-key", { euros: 5 });
@@ -109,6 +116,43 @@ test("a request that left before an undo is not quietly made again", async (t) =
   assert.equal(again.body["effect_id"], paid.body["effect_id"]);
   assert.equal((await ask(gateway, "b", "other-key", { euros: 5 }, { "undo-repeat": "yes" })).status, 202);
   assert.equal(arrived.size, 1);
+});
+
+test("the receiver gets the very text that was asked for", async (t) => {
+  const { start, operate, arrived } = await setUp(t);
+  const gateway = await start();
+  await operate.run({ do: "begin", machine: "a" });
+  const exact = '{ "account": 9007199254740993, "euros": 1.50 }';
+  const { body } = await ask(gateway, "a", "k", exact);
+  assert.equal((await ask(gateway, "a", "k", exact.replace("993", "992"))).status, 422, "another account is another request");
+  await seal(operate, "a");
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "commit", checkpoint, manifest: body["effect_id"]! });
+  assert.deepEqual(arrived.get(body["effect_id"]!), [exact]);
+});
+
+test("a refusal after an attempt in doubt does not end the doubt", async (t) => {
+  // The first attempt may have gone through: 500 says nothing. The 401 is about the second attempt only.
+  const answers = [500, 401];
+  const { start, operate } = await setUp(t, { idempotent: true, answer: () => answers.shift() ?? 401 });
+  const gateway = await start();
+  await operate.run({ do: "begin", machine: "a" });
+  const { body } = await ask(gateway, "a", "k", { euros: 5 });
+  await seal(operate, "a");
+  await operate.run({ do: "commit", checkpoint: (await operate.ledger()).segments[0]!.id, manifest: body["effect_id"]! });
+  assert.equal((await operate.ledger()).effects[0]!.state, "unknown");
+});
+
+test("one agent cannot fill the server's disk", async (t) => {
+  const { start, operate } = await setUp(t);
+  const gateway = await start();
+  await operate.run({ do: "begin", machine: "a" });
+  await operate.run({ do: "begin", machine: "b" });
+  const big = JSON.stringify("x".repeat(200_000));
+  let taken = 0;
+  while ((await ask(gateway, "a", `k${taken}`, big)).status === 202) taken += 1;
+  assert.equal(taken, Math.floor(MOST.characters / (big.length + 2)));
+  assert.equal((await ask(gateway, "b", "k", {})).status, 202, "and another agent goes on");
 });
 
 test("what a machine cannot do", async (t) => {
@@ -139,8 +183,7 @@ for (const { at, idempotent, attempts, state } of kills) {
     const doomed = await start(at);
     await operate.run({ do: "begin", machine: "a" });
     const asked = await ask(doomed, "a", "k1", { euros: 5 });
-    await operate.run({ do: "close-gate", machine: "a" });
-    await operate.run({ do: "seal", machine: "a", point: "p" });
+    await seal(operate, "a");
     const checkpoint = (await operate.ledger()).segments[0]!.id;
     await assert.rejects(operate.run({ do: "commit", checkpoint, manifest: asked.body["effect_id"]! }));
     assert.equal(await doomed.ended, "SIGKILL");
@@ -172,10 +215,11 @@ test("a refusal stops the ones after it", async (t) => {
   await operate.run({ do: "begin", machine: "a" });
   await ask(gateway, "a", "k1", { euros: 1 });
   await ask(gateway, "a", "k2", { euros: 2 });
-  await operate.run({ do: "close-gate", machine: "a" });
-  await operate.run({ do: "seal", machine: "a", point: "p" });
+  await seal(operate, "a");
   const checkpoint = (await operate.ledger()).segments[0]!.id;
   await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
   assert.deepEqual((await operate.ledger()).effects.map((effect) => effect.state), ["rejected", "approved"]);
   assert.equal(arrived.size, 1);
+  await operate.run({ do: "pass", effect: (await operate.ledger()).effects[0]!.id });
+  assert.deepEqual((await operate.ledger()).effects.map((effect) => effect.state), ["rejected", "sent"], "until a person lets them go on");
 });

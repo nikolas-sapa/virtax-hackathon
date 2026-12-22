@@ -5,7 +5,7 @@
 // compare the ledger with those books after every step.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Command, type Event, type Ledger, Refused, decide, effectsOn, empty, evolve, leftAfter, manifestOf, nextToSend, path } from "../src/ledger.ts";
+import { type Command, type Event, type Ledger, Refused, decide, effectsOn, empty, evolve, leftBehind, manifestOf, nextToSend, path } from "../src/ledger.ts";
 
 /** A small seeded generator (mulberry32), so that a failing history can be run again from its seed. */
 function dice(seed: number): (below: number) => number {
@@ -33,12 +33,14 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
   const memoryAt = new Map<string, Asked[]>(); // by checkpoint
   const arrivals = new Map<string, number>(); // the receiver's own count, by effect
   const undone = new Set<string>(); // effects an undo said it discarded
+  const abandoned = new Set<string>(); // segments an undo gave up, saying what had left; a commit may not do so quietly
   let born = 0;
 
   const run = (command: Command): Event | undefined => {
     let event = decide(ledger, command);
     if (fault === "undo-keeps-held" && event?.is === "undone") event = { ...event, void: event.void.slice(1) };
     if (fault === "commit-keeps-branches" && event?.is === "committed") event = { ...event, void: [] };
+    if (event?.is === "undone") for (const segment of event.void) abandoned.add(segment);
     if (event) {
       disk.push(JSON.stringify(event));
       evolve(ledger, event);
@@ -102,14 +104,22 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
       const guest = pick([...guests.values()].filter((each) => ledger.open.has(each.id)));
       if (!guest) return;
       const sealed = ledger.open.get(guest.id)!;
-      if (fault !== "no-gate") run({ do: "close-gate", machine: guest.id });
+      const close = (): string => (run({ do: "close-gate", machine: guest.id }) as { ticket: string }).ticket;
+      let ticket = fault === "no-gate" ? "" : close();
       if (roll(10) === 0) crash();
       const { memory } = guest;
       // The guest runs on while its point is made, and asks for something the point does not remember.
       if (roll(2) === 0) ask(guest, something());
-      if (roll(8) === 0) return void attempt({ do: "open-gate", machine: guest.id }); // the capture failed
-      if (fault === "no-gate") run({ do: "close-gate", machine: guest.id });
-      run({ do: "seal", machine: guest.id, point: `pnt_${sealed}` });
+      if (roll(8) === 0) return void attempt({ do: "open-gate", machine: guest.id, ticket }); // the capture failed
+      if (fault === "no-gate") ticket = close();
+      if (fault === "none" && roll(8) === 0) {
+        // Another checkpoint of the same machine came in between. This one's point is too old to be sealed.
+        const other = close();
+        if (roll(2)) attempt({ do: "open-gate", machine: guest.id, ticket: other });
+        assert.throws(() => run({ do: "seal", machine: guest.id, ticket, point: "too old" }), Refused);
+        return;
+      }
+      run({ do: "seal", machine: guest.id, ticket, point: `pnt_${sealed}` });
       memoryAt.set(sealed, memory);
     },
     () => {
@@ -119,9 +129,11 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
       const target = pick(way);
       if (!target) return;
       const after = effectsOn(ledger, ledger.open.get(guest.id)!).filter((effect) => !effectsOn(ledger, target.id).includes(effect));
-      const told = leftAfter(ledger, guest.id, target.id).map((effect) => effect.id);
-      if (fault === "forget-what-left") told.pop();
       run({ do: "undo", machine: guest.id, checkpoint: target.id });
+      if (roll(4) === 0) crash(); // and the one who asked for the undo asks again what had left
+      // With that fault the ledger notices by itself and refuses here. Go on without it: the checks must notice too.
+      const told = (fault === "undo-keeps-held" ? after.filter((effect) => arrivals.has(effect.id)) : leftBehind(ledger, guest.id, target.id)).map((effect) => effect.id);
+      if (fault === "forget-what-left") told.pop();
       for (const effect of after) {
         if (told.includes(effect.id)) continue;
         assert.ok(!arrivals.has(effect.id), `undo did not say that ${effect.id} had already left`);
@@ -159,6 +171,8 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
     () => {
       const unknown = [...ledger.effects.values()].find((effect) => effect.state === "unknown");
       if (unknown) attempt({ do: "settle", effect: unknown.id, as: arrivals.has(unknown.id) ? "sent" : "rejected", answer: "by hand" });
+      const rejected = [...ledger.effects.values()].find((effect) => effect.state === "rejected" && !effect.passed);
+      if (rejected && roll(2)) run({ do: "pass", effect: rejected.id });
     },
     crash,
   ];
@@ -175,9 +189,9 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
       if (effect.state === "sent") assert.equal(count, 1, `${effect.id} is sent, and it never arrived`);
       assert.ok(!(undone.has(effect.id) && count > 0), `${effect.id} arrived after an undo discarded it`);
     }
-    // Of any two histories that part, at most one was ever released after the parting, unless undone.
-    const real = [...ledger.effects.values()].filter(({ state }) => state !== "held" && state !== "discarded").map((effect) => effect.segment);
-    const live = [...new Set(real)].filter((id) => ledger.segments.get(id)!.state !== "void");
+    // Of any two histories that part, at most one was ever released after the parting, unless an undo gave it up.
+    const real = [...ledger.effects.values()].filter(({ id, state }) => arrivals.has(id) || (state !== "held" && state !== "discarded")).map((effect) => effect.segment);
+    const live = [...new Set(real)].filter((id) => !abandoned.has(id));
     for (const one of live) for (const other of live)
       assert.ok(path(ledger, one).some((s) => s.id === other) || path(ledger, other).some((s) => s.id === one), `${one} and ${other} are both committed`);
     // The cut: what the ledger holds up to a checkpoint is what the machine remembers there, no more and no less.
