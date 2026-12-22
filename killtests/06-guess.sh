@@ -47,7 +47,7 @@ a=$(undo start python docker.io/library/python:3.13 -- sleep infinity)
 sleep 2
 check "the machine has the relay in it" yes "$(inside "$a" 'test -f /etc/undo/relay.py && echo yes || echo no')"
 charge "$a" "$BAD" /tmp/wrong.said
-wait_held 1 || check "the request was taken while the program waited" yes no
+wait_held 1 || { echo "-- the program said:"; said_of "$a" /tmp/wrong.said; echo "-- the relay said:"; relay_log "$a"; check "the request was taken while the program waited" yes no; }
 checkpoint=$(save "$a" wrong)
 commit "$a" wrong
 told=$(said_of "$a" /tmp/wrong.said)
@@ -76,7 +76,7 @@ say "the right guess: saved, told 'paid', committed, and never rewound"
 b=$(undo start python docker.io/library/python:3.13 -- sleep infinity)
 sleep 2
 charge "$b" "$GOOD" /tmp/right.said
-wait_held 2 || check "the second request was taken while the program waited" yes no
+wait_held 2 || { echo "-- the program said:"; said_of "$b" /tmp/right.said; echo "-- the relay said:"; relay_log "$b"; check "the second request was taken while the program waited" yes no; }
 checkpoint=$(save "$b" right)
 commit "$b" right
 told=$(said_of "$b" /tmp/right.said)
@@ -87,5 +87,5 @@ check "and it said paid" paid "$(jq -r 'select(.said == "paid") | .said' "$world
 holds "the second machine was not rewound" test "$(inside "$b" 'echo here')" = here
 check "its program still holds its answer" 2 "$(wc -l <<<"$told")"
 
-finish "$(jq -n --argjson charges "$(wc -l <"$world")" --argjson rewind_ms "$rewound" --argjson answer_ms "${relay_ms:-0}" \
-    '{charges_asked_once:$charges,rewind_to_true_answer_ms:$rewound_ms,answer_to_program_ms:$answer_ms}')"
+finish "$(jq -n --argjson charges "$(wc -l <"$world")" --argjson rewind_to_true_answer_ms "$rewound" --argjson answer_to_program_ms "${relay_ms:-0}" \
+    '{charges_asked_once:$charges,rewind_to_true_answer_ms:$rewind_to_true_answer_ms,answer_to_program_ms:$answer_to_program_ms}')"
