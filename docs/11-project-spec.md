@@ -15,7 +15,7 @@ and we kill it at every step to try to prove otherwise.*
 
 1. Nothing leaves that was not committed, and a commit releases exactly what was reviewed.
 2. An effect discarded by an undo never leaves. One that already left is named by the undo.
-3. Of all branches, at most one is ever committed.
+3. At most one branch is committed at a time. Only an undo, which names what has left, can give up a committed one.
 4. The effects before a checkpoint are exactly those the machine remembers there: none missing, none extra.
 5. After a crash anywhere, 1 to 4 still hold. An effect whose fate cannot be known is called `unknown`, not guessed.
 

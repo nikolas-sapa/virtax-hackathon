@@ -21,7 +21,7 @@ $ undo commit cp_9 eff_7,eff_8    # exactly that leaves, in order; every other b
 
 1. Nothing leaves that was not committed, and a commit releases exactly what was reviewed.
 2. An effect discarded by an undo never leaves. One that had already left is named by the undo.
-3. Of all branches of a machine, at most one is ever committed.
+3. At most one branch is committed at a time. Only an undo, which names what has left, can give up a committed one.
 4. The effects before a checkpoint are exactly those the machine remembers there.
 5. All of this holds after a crash at any step. An effect whose fate cannot be known is called `unknown`, not guessed.
 
@@ -40,8 +40,8 @@ gateway is held. The full list is in [doc 13](docs/13-attack.md#what-we-still-ca
 
 | Time | Median | Slowest |
 |---|---|---|
-| Checkpoint, the gateway killed during some | 79 ms | 192 ms |
-| Undo, until virtax reports the machine running | 128 ms | 132 ms |
+| Checkpoint, not counting tries that a kill cut short | 79 ms | 192 ms |
+| Undo, until virtax reports the machine running, not counting the 6 killed | 128 ms | 132 ms |
 | Asking for an effect until it is safely held | 1.7 ms | 7.9 ms (99th percentile) |
 
 One run on a GitHub runner with 4 CPUs (AMD EPYC 7763), itself a virtual machine; another run measured 120, 98 and 1.4 ms.
