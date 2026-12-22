@@ -3,6 +3,7 @@
 // virtax and the ledger cannot change in one step, so the ledger always goes first and every step can be done
 // again: a controller killed anywhere is run again with the same words and finishes the work.
 import type { Client, Device, Machine, OciPoint, PointId } from "virtax";
+import type { Guest } from "./gateway.ts";
 import type { Effect, Segment } from "./ledger.ts";
 import type { Operator } from "./operator.ts";
 
@@ -10,6 +11,14 @@ const LABEL = "undo-for-agents";
 /** On a machine made from a checkpoint: which one, and for which undone machine. How a rerun finds it. */
 const FROM = "undo-from";
 const INSTEAD_OF = "undo-instead-of";
+
+/** Inside a machine: our authority's certificate, and guest/cut.c. */
+const CA = "/etc/undo/ca.pem";
+const CUT = "/etc/undo/cut";
+/** Where images keep the authorities that programs trust. */
+const BUNDLES = ["/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem", "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/ca-bundle.pem"];
+/** For programs that bring a list of their own. Each of these is the program's own, documented setting. */
+const TRUST = Object.fromEntries(["SSL_CERT_FILE", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "AWS_CA_BUNDLE"].map((name) => [name, CA]));
 
 /** For crash tests: `UNDO_CRASH_AT=undo-created` ends the process there. */
 const crashPoint = (name: string): void => {
@@ -29,6 +38,7 @@ export class Controller {
   /** An agent's machine: on a network of its own, with nothing let out. Only host services can be reached. */
   async start(options: { name: string; image: string; cpus?: number; memory?: number; args?: string[] }): Promise<Machine> {
     const { image, machine } = this.#client;
+    const { guest } = await this.#gateway.guest();
     const made = await machine.create({
       name: options.name,
       labels: { [LABEL]: "machine" },
@@ -37,9 +47,28 @@ export class Controller {
       ...(options.cpus ? { cpus: options.cpus } : {}),
       ...(options.memory ? { memory: options.memory } : {}),
       ...(options.args ? { args: options.args } : {}),
+      ...(guest.sites.length ? { env: TRUST } : {}),
     });
     await this.#gateway.run({ do: "begin", machine: made.id });
-    return machine.until(made, "running");
+    const running = await machine.until(made, "running");
+    await this.#prepare(made.id, guest);
+    return running;
+  }
+
+  /** Before the first checkpoint, so that every copy has it too. The websites' names lead to the gateway, and programs
+   *  trust it under those names. The machine's own command has started by now: it finds the names a moment later. */
+  async #prepare(id: Machine["id"], { address, sites, ca, cut }: Guest): Promise<void> {
+    const { fs } = this.#client.machine;
+    const root = { user: "root" };
+    await fs.mkdir(id, "/etc/undo", root);
+    await fs.write(id, CUT, Buffer.from(cut, "base64"), { mode: 0o755, ...root });
+    if (sites.length === 0) return;
+    await fs.write(id, CA, ca, { mode: 0o644, ...root });
+    const bundles = new Set<string>();
+    for (const path of BUNDLES) if (await fs.exists(id, path, root)) bundles.add(await fs.realpath(id, path, root));
+    const add = async (path: string, more: string): Promise<void> => void (await fs.write(id, path, `${(await fs.readText(id, path, root)).trimEnd()}\n${more}`, { mode: 0o644, ...root }));
+    for (const path of bundles) await add(path, ca);
+    await add("/etc/hosts", `${address} ${sites.join(" ")}\n`);
   }
 
   async checkpoint(machine: string, label?: string): Promise<{ checkpoint: string; ms: number }> {
@@ -136,7 +165,21 @@ export class Controller {
         }
       }
     }
-    return machine.until(made, "running");
+    const running = await machine.until(made, "running");
+    await this.#cut(made.id);
+    return running;
+  }
+
+  /** A program that waited for an answer when the point was taken would wait for ever: the copy has another address,
+   *  and nothing arrives on the old one. We close such connections, and it sees an ordinary network error. */
+  async #cut(id: Machine["id"]): Promise<void> {
+    // The machine is the agent's, who may have broken this. That must not stop an undo, but it must be said.
+    try {
+      const { code, errors } = await this.#client.machine.exec(id, [CUT], { timeout: 5 });
+      if (code !== 0) throw new Error(Buffer.from(errors).toString() || `it ended with ${code}`);
+    } catch (error) {
+      console.error(`Connections from before the checkpoint are still open in ${id}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   async #discard(id: string): Promise<void> {

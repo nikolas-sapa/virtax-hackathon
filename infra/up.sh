@@ -10,11 +10,15 @@
 #   ROUTES='{ pay = { url = "https://…", token = "PAY_TOKEN" } }'
 #   VARIABLES='{ PAY_TOKEN = { store = "sto_…", name = "pay-token" } }'
 #
+# SITES names routes that stand for websites. A program that knows nothing of us calls https://NAME, and is held:
+#   ROUTES='{ "api.example.com" = { url = "https://api.example.com" } }' SITES="api.example.com"
+#
 # Needs what infra/virtax-up.sh needs, and docker.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ -n "${ROUTES:-}" ] || ROUTES='{ pay = { url = "http://127.0.0.1:9100/pay" }, charge = { url = "http://127.0.0.1:9200/charge", idempotent = true } }'
+[ -n "${ROUTES:-}" ] || ROUTES='{ pay = { url = "http://127.0.0.1:9100/pay" }, charge = { url = "http://127.0.0.1:9200/charge", idempotent = true }, "api.payments.example" = { url = "http://127.0.0.1:9300" } }' SITES=api.payments.example
 [ -n "${VARIABLES:-}" ] || VARIABLES="{}"
+read -ra sites <<<"${SITES:-}"
 GATEWAY=10.64.255.200
 # Docker's own bridge: a private address that exists on this server only, so nobody else can push an image here
 # that the worker would then run. Workers fetch from a private address when the cluster keeps credentials for it.
@@ -28,12 +32,16 @@ docker push -q 127.0.0.1:5000/undo-gateway >/dev/null
 # By digest: the worker runs this very image, and starts the gateway again when it changes.
 digest=$(docker inspect 127.0.0.1:5000/undo-gateway --format '{{index .RepoDigests 0}}' | sed 's/.*@//')
 
+certificates=${VIRTAX_DIR:-$PWD/.virtax}/certificates
+[ ${#sites[@]} = 0 ] || infra/certificates.sh "$certificates" "${sites[@]}"
+text() { if [ ${#sites[@]} = 0 ]; then echo '""'; else jq -Rs . "$certificates/$1"; fi; }
+
 export VIRTAX_EXTRA_TOML="
 [[cluster.host_services]]
 name = \"undo\"
 at = \"$GATEWAY\"
 image = \"$registry/undo-gateway@$digest\"
-config = { routes = $ROUTES }
+config = { routes = $ROUTES, sites = { names = $(jq -nc '$ARGS.positional' --args "${sites[@]}"), ca = $(text ca.pem), cert = $(text site.pem), key = $(text site.key) } }
 variables = $VARIABLES
 "
 infra/virtax-up.sh
