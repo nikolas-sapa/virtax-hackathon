@@ -35,6 +35,11 @@ export interface Effect {
   readonly like?: string;
   /** An effect of an undone history that already left and that this one repeats, acknowledged by the agent. */
   readonly repeats?: string;
+  /** On a route that names a guess: the fixed answer the program is given at once, which the reviewer sees.
+   *  The machine is saved while the program waits for it, and after a wrong guess is rewound to that moment. */
+  readonly guess?: string;
+  /** The true answer against the guess. Missing when nobody can tell, such as after a timeout: a person decides. */
+  verdict?: "right" | "wrong";
   state: EffectState;
   answer?: string;
   /** Rejected, and a person said that the ones after it may go on. */
@@ -66,7 +71,7 @@ export interface Ledger {
 
 export type Command =
   | { do: "begin"; machine: string }
-  | { do: "ask"; machine: string; key?: string; route: string; body: string; web?: Web; repeat?: boolean }
+  | { do: "ask"; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; repeat?: boolean }
   | { do: "close-gate"; machine: string }
   | { do: "open-gate"; machine: string; ticket: string }
   | { do: "seal"; machine: string; ticket: string; point: string; label?: string }
@@ -76,14 +81,14 @@ export type Command =
   | { do: "send"; effect: string }
   /** Sends one in doubt again. Only for a receiver that honours the key, so that twice does it once. */
   | { do: "retry"; effect: string }
-  | { do: "settle"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string }
+  | { do: "settle"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string; verdict?: "right" | "wrong" }
   /** Lets the effects after a rejected one go on without it. */
   | { do: "pass"; effect: string }
   | { do: "recover" };
 
 export type Event =
   | { is: "begun"; segment: string; machine: string }
-  | { is: "asked"; effect: string; machine: string; key?: string; route: string; body: string; web?: Web; like?: string; repeats?: string }
+  | { is: "asked"; effect: string; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; like?: string; repeats?: string }
   | { is: "gate-closed"; machine: string; ticket: string }
   | { is: "gate-opened"; machine: string }
   | { is: "sealed"; machine: string; point: string; label?: string; next: string }
@@ -91,7 +96,7 @@ export type Event =
   | { is: "undone"; machine: string; checkpoint: string; void: string[] }
   | { is: "committed"; checkpoint: string; void: string[] }
   | { is: "sending"; effect: string }
-  | { is: "settled"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string }
+  | { is: "settled"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string; verdict?: "right" | "wrong" }
   | { is: "passed"; effect: string }
   | { is: "recovered" };
 
@@ -205,7 +210,8 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       const like = key === undefined ? history.find((effect) => effect.key === undefined && sameRequest(effect, command)) : undefined;
       return {
         is: "asked", effect: id("eff"), machine, route, body,
-        ...(key === undefined ? {} : { key }), ...(web ? { web } : {}), ...(like ? { like: like.id } : {}), ...(left ? { repeats: left.id } : {}),
+        ...(key === undefined ? {} : { key }), ...(web ? { web } : {}), ...(command.guess === undefined ? {} : { guess: command.guess }),
+        ...(like ? { like: like.id } : {}), ...(left ? { repeats: left.id } : {}),
       };
     }
 
@@ -263,7 +269,7 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       const effect = effectOf(ledger, command.effect);
       const byHand = effect.state === "unknown" && command.as !== "unknown";
       if (effect.state !== "sending" && !byHand) throw new Refused("wrong-state", `${effect.id} is ${effect.state}`);
-      return { is: "settled", effect: effect.id, as: command.as, answer: command.answer };
+      return { is: "settled", effect: effect.id, as: command.as, answer: command.answer, ...(command.verdict === undefined ? {} : { verdict: command.verdict }) };
     }
     case "pass": {
       const effect = effectOf(ledger, command.effect);
@@ -332,6 +338,7 @@ export function evolve(ledger: Ledger, event: Event): void {
       const effect = ledger.effects.get(event.effect)!;
       effect.state = event.as;
       effect.answer = event.answer;
+      if (event.verdict !== undefined) effect.verdict = event.verdict;
       return;
     }
     case "passed":

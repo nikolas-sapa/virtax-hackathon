@@ -12,6 +12,10 @@ export interface Route {
   readonly idempotent?: boolean;
   /** Name of the environment variable that holds the bearer token. The agent's machine never has it. */
   readonly token?: string;
+  /** The fixed answer the program is given at once, while its machine is saved as it waits: a guess. When the true
+   *  answer differs, the machine is rewound to that moment and the program is told the truth instead. No model
+   *  makes a guess; a route without one says "held", as before. */
+  readonly guess?: string;
 }
 export type Routes = Readonly<Record<string, Route>>;
 export type Outcome = { as: "sent" | "rejected" | "unknown"; answer: string };
@@ -61,6 +65,15 @@ export async function deliver(route: Route, { id, web, body }: Effect, timeout =
   }
 }
 
+/** The true answer against the guess. The spike compares the body's text as it came, and nothing else: a real
+ *  receiver's times and request numbers, which no guess can match, would need the route's list of the fields
+ *  that do not matter. When nobody can tell, such as after a timeout, there is no verdict: a person decides. */
+export function verdict(route: Route | undefined, as: Outcome["as"], answer: string): "right" | "wrong" | undefined {
+  if (route?.guess === undefined || as === "unknown") return undefined;
+  const where = answer.indexOf(" ");
+  return answer.slice(where + 1).trim() === route.guess.trim() ? "right" : "wrong";
+}
+
 export class Sender {
   readonly #store: Store;
   readonly #routes: Routes;
@@ -95,7 +108,8 @@ export class Sender {
     // A refusal now says nothing of the attempt before, which may have gone through.
     if (again && outcome.as === "rejected") outcome = { as: "unknown", answer: `an earlier attempt is in doubt, a later one was refused: ${outcome.answer}` };
     crashPoint("after-send");
-    this.#store.run({ do: "settle", effect: effect.id, ...outcome });
+    const said = verdict(route, outcome.as, outcome.answer);
+    this.#store.run({ do: "settle", effect: effect.id, ...outcome, ...(said === undefined ? {} : { verdict: said }) });
   }
 
   async #retry(effect: Effect, times: number): Promise<void> {
