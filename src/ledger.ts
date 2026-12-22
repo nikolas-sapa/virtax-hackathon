@@ -9,14 +9,30 @@
 
 export type EffectState = "held" | "approved" | "sending" | "sent" | "rejected" | "unknown" | "discarded";
 
+/** What a program that knows nothing of us asked of a website, in full: whatever is sent is here to be reviewed. */
+export interface Web {
+  readonly method: string;
+  /** With its query, written as it will be sent. */
+  readonly path: string;
+  readonly headers: Readonly<Record<string, string>>;
+  /** Headers that held the program's own credentials. They are neither kept nor sent. */
+  readonly without?: readonly string[];
+  /** The body is not text: here it is in base64. */
+  readonly binary?: true;
+}
+
 export interface Effect {
   readonly id: string;
   readonly segment: string;
   readonly machine: string;
-  /** The guest's Idempotency-Key. It lives in guest memory, so a restored guest asks again with the same one. */
-  readonly key: string;
+  /** The guest's Idempotency-Key. It lives in guest memory, so a restored guest asks again with the same one.
+   *  Ordinary programs give none: then every request is an effect of its own. */
+  readonly key?: string;
   readonly route: string;
   readonly body: string;
+  readonly web?: Web;
+  /** Without a key, and the same as this earlier one: meant twice, or asked again after an answer was lost. */
+  readonly like?: string;
   /** An effect of an undone history that already left and that this one repeats, acknowledged by the agent. */
   readonly repeats?: string;
   state: EffectState;
@@ -50,7 +66,7 @@ export interface Ledger {
 
 export type Command =
   | { do: "begin"; machine: string }
-  | { do: "ask"; machine: string; key: string; route: string; body: string; repeat?: boolean }
+  | { do: "ask"; machine: string; key?: string; route: string; body: string; web?: Web; repeat?: boolean }
   | { do: "close-gate"; machine: string }
   | { do: "open-gate"; machine: string; ticket: string }
   | { do: "seal"; machine: string; ticket: string; point: string; label?: string }
@@ -67,7 +83,7 @@ export type Command =
 
 export type Event =
   | { is: "begun"; segment: string; machine: string }
-  | { is: "asked"; effect: string; machine: string; key: string; route: string; body: string; repeats?: string }
+  | { is: "asked"; effect: string; machine: string; key?: string; route: string; body: string; web?: Web; like?: string; repeats?: string }
   | { is: "gate-closed"; machine: string; ticket: string }
   | { is: "gate-opened"; machine: string }
   | { is: "sealed"; machine: string; point: string; label?: string; next: string }
@@ -81,7 +97,7 @@ export type Event =
 
 export type Code =
   | "unknown-machine" | "gate-closed" | "gate-open" | "not-found" | "wrong-state" | "key-reused" | "already-left"
-  | "manifest-changed" | "not-an-ancestor" | "below-commit" | "too-much";
+  | "manifest-changed" | "not-an-ancestor" | "below-commit" | "too-much" | "too-large" | "half-read";
 
 export class Refused extends Error {
   readonly code: Code;
@@ -156,8 +172,11 @@ export function nextToSend(ledger: Ledger): Effect | undefined {
   return [...ledger.effects.values()].find((effect) => effect.state === "approved" && !stuck(effect));
 }
 
-const sameRequest = (effect: Effect, command: { route: string; body: string }): boolean =>
-  effect.route === command.route && effect.body === command.body;
+/** Headers do not count: many programs put the time or a number of the attempt in one. */
+const sameRequest = (effect: Effect, { route, body, web }: { route: string; body: string; web?: Web }): boolean =>
+  effect.route === route && effect.body === body && effect.web?.method === web?.method && effect.web?.path === web?.path;
+const sizeOf = ({ key, body, web }: { key?: string; body: string; web?: Web }): number =>
+  body.length + (key?.length ?? 0) + (web ? JSON.stringify(web).length : 0);
 
 export function decide(ledger: Ledger, command: Command): Event | undefined {
   const id = (kind: string): string => `${kind}_${ledger.count + 1}`;
@@ -167,22 +186,27 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       return { is: "begun", segment: id("cp"), machine: command.machine };
 
     case "ask": {
-      const { machine, key, route, body } = command;
+      const { machine, key, route, body, web } = command;
       const segment = openOf(ledger, machine);
       if (ledger.gated.has(machine)) throw new Refused("gate-closed", "a checkpoint is being taken, ask again");
       // Asked before on this same history: a retry whose answer was lost, perhaps in a capture. Not a new effect.
-      const before = effectsOn(ledger, segment.id).find((effect) => effect.key === key);
+      const history = effectsOn(ledger, segment.id);
+      const before = key === undefined ? undefined : history.find((effect) => effect.key === key);
       if (before) {
         if (!sameRequest(before, command)) throw new Refused("key-reused", `the key ${key} was used for another request`, before.id);
         return undefined;
       }
       const family = new Set(below(ledger, [path(ledger, segment.id)[0]!.id]));
       const relatives = [...ledger.effects.values()].filter((effect) => family.has(effect.segment));
-      const size = relatives.reduce((sum, effect) => sum + effect.body.length + effect.key.length, body.length + key.length);
+      const size = relatives.reduce((sum, effect) => sum + sizeOf(effect), sizeOf(command));
       if (relatives.length >= MOST.effects || size > MOST.characters) throw new Refused("too-much", "this agent has asked for all it may");
       const left = relatives.find((effect) => LEFT.has(effect.state) && sameRequest(effect, command) && segmentOf(ledger, effect.segment).state === "void");
       if (left && !command.repeat) throw new Refused("already-left", "the same request already left on a history that was undone", left.id);
-      return { is: "asked", effect: id("eff"), machine, key, route, body, ...(left ? { repeats: left.id } : {}) };
+      const like = key === undefined ? history.find((effect) => effect.key === undefined && sameRequest(effect, command)) : undefined;
+      return {
+        is: "asked", effect: id("eff"), machine, route, body,
+        ...(key === undefined ? {} : { key }), ...(web ? { web } : {}), ...(like ? { like: like.id } : {}), ...(left ? { repeats: left.id } : {}),
+      };
     }
 
     case "close-gate":
@@ -274,8 +298,8 @@ export function evolve(ledger: Ledger, event: Event): void {
     case "begun":
       return start(event.segment, null, event.machine);
     case "asked": {
-      const { effect: id, machine, key, route, body, repeats } = event;
-      ledger.effects.set(id, { id, segment: ledger.open.get(machine)!, machine, key, route, body, state: "held", ...(repeats ? { repeats } : {}) });
+      const { is: _, effect: id, ...asked } = event;
+      ledger.effects.set(id, { id, segment: ledger.open.get(asked.machine)!, ...asked, state: "held" });
       return;
     }
     case "gate-closed":

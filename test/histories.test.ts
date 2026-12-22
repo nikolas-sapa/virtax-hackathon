@@ -198,7 +198,7 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
     for (const [checkpoint, memory] of memoryAt) {
       if (ledger.segments.get(checkpoint)!.state !== "sealed") continue;
       const keys = new Set(memory.map((asked) => asked.key));
-      for (const effect of effectsOn(ledger, checkpoint)) assert.ok(keys.has(effect.key), `${effect.id} is before ${checkpoint}, whose machine never asked for it`);
+      for (const effect of effectsOn(ledger, checkpoint)) assert.ok(keys.has(effect.key!), `${effect.id} is before ${checkpoint}, whose machine never asked for it`);
       const held = new Set(effectsOn(ledger, checkpoint).map((effect) => effect.id));
       for (const { id } of memory) assert.ok(id === undefined || held.has(id), `${checkpoint}'s machine was told of ${id}, which is not before it`);
     }

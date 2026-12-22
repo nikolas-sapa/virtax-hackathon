@@ -4,6 +4,7 @@ import { nextToSend } from "./ledger.ts";
 import type { Store } from "./store.ts";
 
 export interface Route {
+  /** For a website, only where it is: the path is what the program asked for. */
   readonly url: string;
   /** The receiver honours Idempotency-Key: the same key twice does the thing once. Only then do we ever try twice. */
   readonly idempotent?: boolean;
@@ -20,11 +21,13 @@ export function crashPoint(name: string): void {
 
 export async function deliver(route: Route, effect: Effect, timeout = 10_000): Promise<Outcome> {
   const token = route.token ? process.env[route.token] : undefined;
+  const { web, body } = effect;
   try {
-    const response = await fetch(route.url, {
-      method: "POST",
-      headers: { "content-type": "application/json", "idempotency-key": effect.id, ...(token ? { authorization: `Bearer ${token}` } : {}) },
-      body: effect.body,
+    const response = await fetch(web ? new URL(route.url).origin + web.path : route.url, {
+      method: web?.method ?? "POST",
+      headers: { ...(web?.headers ?? { "content-type": "application/json" }), "idempotency-key": effect.id, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      // Bytes, for text too: from text, fetch would make up a content type that the program did not give.
+      body: web && body === "" ? null : Buffer.from(body, web?.binary ? "base64" : "utf8"),
       redirect: "manual",
       signal: AbortSignal.timeout(timeout),
     });
