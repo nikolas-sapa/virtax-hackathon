@@ -5,24 +5,39 @@ on:
   pull_request:
   push:
     branches: ["feature/**"]
-    paths: ["infra/**", "killtests/**", ".github/workflows/virtax.yml"]
+    paths: ["src/**", "test/**", "infra/**", "killtests/**", "package*.json", ".github/workflows/virtax.yml"]
 permissions:
   contents: read
 concurrency:
   group: virtax-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
   killtest:
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        test: [01-platform, 02-session]
+        test: [01-platform, 02-session, 03-outbox]
     steps:
       - uses: actions/checkout@v4
-      - name: Install virtax
-        run: infra/virtax-up.sh
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts --omit=dev
+      - name: Install virtax and the gateway
+        run: infra/up.sh
+        env:
+          ROUTES: '{ pay = { url = "http://127.0.0.1:9100/pay" } }'
       - name: ${{ matrix.test }}
         run: |
           source .virtax/env
@@ -30,7 +45,9 @@ jobs:
           killtests/${{ matrix.test }}.sh
       - name: Logs of virtax
         if: failure()
-        run: sudo journalctl -u 'virtax-*' -n 200 --no-pager
+        run: |
+          sudo cat /var/lib/virtax/services/host/undo/log || true
+          sudo journalctl -u 'virtax-*' -n 200 --no-pager
       - uses: actions/upload-artifact@v4
         if: always()
         with:
