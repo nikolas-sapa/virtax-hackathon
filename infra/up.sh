@@ -7,7 +7,7 @@
 # Needs what infra/virtax-up.sh needs, and docker.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ROUTES=${ROUTES:?a TOML table of the effects an agent may ask for: NAME = { url = "…", idempotent = true, token = "ENV_NAME" }}
+[ -n "${ROUTES:-}" ] || { echo 'up: set ROUTES to a TOML table of what an agent may ask for: { NAME = { url = "…", idempotent = true } }' >&2; exit 2; }
 GATEWAY=10.64.255.200
 address=$(ip route get 1.1.1.1 | sed -n 's/.* src \([^ ]*\).*/\1/p' | head -1)
 registry=$address:5000
