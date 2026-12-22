@@ -13,14 +13,12 @@ address=$(ip route get 1.1.1.1 | sed -n 's/.* src \([^ ]*\).*/\1/p' | head -1)
 registry=$address:5000
 
 # Workers fetch from a private address only when the cluster keeps credentials for that registry. This one asks
-# for none, and listens on this server's private address alone.
-docker inspect undo-registry >/dev/null 2>&1 || docker run -d --restart=always --name undo-registry -p "$address:5000:5000" registry:2 >/dev/null
-docker build -q -t undo-gateway -f infra/Dockerfile.gateway . >/dev/null
-docker tag undo-gateway "127.0.0.1:5000/undo-gateway:1"
-# Docker pushes over plain HTTP to loopback only, so the image goes in through a container on the host's network.
-docker save undo-gateway -o /tmp/undo-gateway.tar
-docker run --rm --network host -v /tmp/undo-gateway.tar:/image.tar:ro gcr.io/go-containerregistry/crane:latest push --insecure /image.tar "$registry/undo-gateway:1" >/dev/null
-rm -f /tmp/undo-gateway.tar
+# for none, and listens on this server's private address alone. Docker pushes to it over loopback, where it
+# accepts plain HTTP.
+docker inspect undo-registry >/dev/null 2>&1 ||
+    docker run -d --restart=always --name undo-registry -p "127.0.0.1:5000:5000" -p "$address:5000:5000" registry:2 >/dev/null
+docker build -q -t 127.0.0.1:5000/undo-gateway:1 -f infra/Dockerfile.gateway . >/dev/null
+docker push -q 127.0.0.1:5000/undo-gateway:1 >/dev/null
 
 export VIRTAX_EXTRA_TOML="
 [[cluster.host_services]]
