@@ -37,6 +37,7 @@ jobs:
       - name: Install virtax and the gateway
         run: infra/up.sh
       - name: ${{ matrix.test }}
+        timeout-minutes: 5
         run: |
           source .virtax/env
           echo "::add-mask::$VIRTAX_API_KEY"

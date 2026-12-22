@@ -11,7 +11,7 @@ world=$RESULTS/website.jsonl
 node killtests/world.ts 9300 "$world" &
 trap 'kill %1' EXIT
 
-undo() { sudo env "VIRTAX_API=$VIRTAX_API" "VIRTAX_API_KEY=$VIRTAX_API_KEY" "UNDO_CRASH_AT=${CRASH:-}" "$(command -v node)" src/cli.ts "$@"; }
+undo() { timeout 60 sudo env "VIRTAX_API=$VIRTAX_API" "VIRTAX_API_KEY=$VIRTAX_API_KEY" "UNDO_CRASH_AT=${CRASH:-}" "$(command -v node)" src/cli.ts "$@"; }
 commit() { # MACHINE LABEL: checkpoints it and releases everything
     local checkpoint; checkpoint=$(save "$1" "$2")
     undo review "$checkpoint" --json >"$RESULTS/$2.json"
@@ -64,6 +64,7 @@ finished() { # NAME: stops the loop, and prints what it remembers. One that hang
 say "$ROUNDS rounds of checkpoint and undo, killing the undo command in half of them"
 : >"$world"
 begin "$SITE/v1/charges"
+echo "it runs"
 saves=() backs=()
 for round in $(seq "$ROUNDS"); do
     sleep 0.3
@@ -74,6 +75,7 @@ for round in $(seq "$ROUNDS"); do
     [ -z "$crash" ] || CRASH=$crash undo back "$machine" "$checkpoint" >/dev/null 2>&1 || true
     machine=$(undo back "$machine" "$checkpoint" 2>"$RESULTS/said")
     [ -n "$crash" ] || backs+=("$(sed -n 's/running again after \(.*\) ms/\1/p' "$RESULTS/said")")
+    echo "round $round: saved in ${saves[-1]} ms, $(tail -1 "$RESULTS/said")"
     if grep "still open" "$RESULTS/said"; then check "round $round: old connections were closed" yes no; fi
 done
 finished loop
