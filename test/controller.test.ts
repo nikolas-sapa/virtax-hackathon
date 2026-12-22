@@ -1,0 +1,81 @@
+// The controller against virtax's own in-memory control plane and the real gateway doors.
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { type TestContext, test } from "node:test";
+import { type MachineId, connect } from "virtax";
+import { control } from "virtax/testing";
+import { Controller } from "../src/controller.ts";
+import { operatorsDoor } from "../src/gateway.ts";
+import { operator } from "../src/operator.ts";
+import { Sender } from "../src/sender.ts";
+import { Store } from "../src/store.ts";
+
+async function setUp(t: TestContext) {
+  const home = mkdtempSync(join(tmpdir(), "undo-"));
+  const cluster = await control();
+  const client = await connect({ endpoint: "api.virtax.example", apiKey: "test" });
+  const store = new Store(join(home, "ledger.db"));
+  const server = createServer(operatorsDoor(store, new Sender(store, {})));
+  await new Promise<void>((done) => server.listen(join(home, "operator.sock"), done));
+  t.after(async () => {
+    server.close();
+    await client.close();
+    await cluster.close();
+    store.close();
+    rmSync(home, { recursive: true });
+  });
+  const controller = new Controller(client, operator(join(home, "operator.sock")));
+  const agent = await controller.start({ name: "agent", image: "docker.io/library/busybox:1.37" });
+  return { client, controller, store, agent };
+}
+const egressOf = (machine: { devices: readonly { kind: string; egress?: unknown }[] }): unknown[] => machine.devices.filter((device) => device.kind === "net").map((device) => device.egress);
+
+test("an undone machine is replaced by one that is just as closed", async (t) => {
+  const { client, controller, store, agent } = await setUp(t);
+  assert.deepEqual(egressOf(agent), [false]);
+  const { checkpoint } = await controller.checkpoint(agent.id, "before");
+  store.run({ do: "ask", machine: agent.id, key: "k", route: "pay", body: "{}" });
+
+  const { machine, left } = await controller.undo(agent.id, checkpoint);
+  assert.notEqual(machine.id, agent.id);
+  assert.deepEqual(egressOf(machine), [false], "virtax's own rollback recipe would have let everything out here");
+  assert.deepEqual(left, []);
+  assert.equal([...store.ledger.effects.values()][0]!.state, "discarded");
+  assert.deepEqual((await client.machine.list()).map((each) => each.id), [machine.id], "the old machine is gone");
+  assert.equal((await client.network.list()).length, 1, "and so is its network");
+});
+
+test("an undo cut short is finished by running it again", async (t) => {
+  const { client, controller, store, agent } = await setUp(t);
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  // Cut short right after the fence: the ledger has moved on and no machine has.
+  store.run({ do: "undo", machine: agent.id, checkpoint });
+  const { machine } = await controller.undo(agent.id, checkpoint);
+  // Cut short before the old machine was removed: the same words again find the machine that was made.
+  assert.equal((await controller.undo(agent.id, checkpoint)).machine.id, machine.id);
+  assert.deepEqual((await client.machine.list()).map((each) => each.id), [machine.id]);
+});
+
+test("forks are on networks of their own, and the losers go when one is committed", async (t) => {
+  const { client, controller, store, agent } = await setUp(t);
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  const [one, two] = [await controller.fork(checkpoint), await controller.fork(checkpoint)];
+  const networks = [agent, one, two].map((machine) => machine.devices.find((device) => device.kind === "net")!.network);
+  assert.equal(new Set(networks).size, 3);
+
+  const { checkpoint: won } = await controller.checkpoint(two.id);
+  store.run({ do: "commit", checkpoint: won, manifest: "nothing" });
+  assert.deepEqual(new Set(await controller.clean()), new Set<string>([agent.id, one.id]));
+  assert.deepEqual((await client.machine.list()).map((each) => each.id), [two.id]);
+});
+
+test("a capture that fails opens the gate again", async (t) => {
+  const { client, controller, store, agent } = await setUp(t);
+  await client.machine.stop(agent, { force: true, wait: true });
+  await client.machine.remove(agent.id as MachineId);
+  await assert.rejects(controller.checkpoint(agent.id));
+  assert.equal(store.ledger.gated.size, 0);
+});
