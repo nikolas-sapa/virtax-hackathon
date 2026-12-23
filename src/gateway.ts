@@ -320,7 +320,10 @@ const listening = (server: Server, at: { path: string } | { host: string; port: 
 
 if (import.meta.main) {
   const runtime = await hostServiceRuntime();
-  const { routes, sites, settings } = runtime.config as unknown as { settings: string; routes: Routes; sites: { names: string[]; ca: string; cert: string; key: string } };
+  const config = runtime.config as unknown as { settings: string; routes: Routes; sites: { names: string[]; ca: string; cert: string; key: string } };
+  const { routes, settings } = config;
+  const text = (base64: string): string => Buffer.from(base64, "base64").toString("utf8");
+  const sites = { names: config.sites.names, ca: text(config.sites.ca), cert: text(config.sites.cert), key: text(config.sites.key) };
   for (const [name, { token }] of Object.entries(routes)) if (token && !process.env[token]) throw new Error(`the route ${name} needs ${token}, which is not set`);
   for (const name of sites.names) {
     const url = routes[name]?.url;
@@ -343,7 +346,7 @@ if (import.meta.main) {
   };
   await listening(createServer(operatorsDoor(store, sender, guest, lines)), { path: socket });
   chmodSync(socket, 0o600);
-  const door = machinesDoor(store, routes, async (address) => (await runtime.whoIs(address))?.id, sites.names, lines, new X509Certificate(sites.cert).fingerprint256, () => void sender.drain().catch(console.error));
+  const door = machinesDoor(store, routes, async (address) => (await runtime.whoIs(address))?.id, sites.names, lines, sites.names.length ? new X509Certificate(sites.cert).fingerprint256 : "", () => void sender.drain().catch(console.error));
   await listening(guarded(door), { host: runtime.listen, port: 80 });
   if (sites.names.length) await listening(guarded(door, sites), { host: runtime.listen, port: 443 });
   console.log(`the gateway listens on ${runtime.listen}, ${store.ledger.count} events kept`);

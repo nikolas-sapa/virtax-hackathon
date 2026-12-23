@@ -39,7 +39,9 @@ digest=$(docker inspect 127.0.0.1:5000/undo-gateway --format '{{index .RepoDiges
 
 certificates=${VIRTAX_DIR:-$PWD/.virtax}/certificates
 [ ${#sites[@]} = 0 ] || infra/certificates.sh "$certificates" "${sites[@]}"
-text() { if [ ${#sites[@]} = 0 ]; then echo '""'; else jq -Rs . "$certificates/$1"; fi; }
+# In base64: virtax-install looks for the cluster's own certificates in the nodes' settings. When it met ours, which come
+# first, it said "the state is not the one this cluster was made with", and nothing could be changed any more.
+text() { if [ ${#sites[@]} = 0 ]; then echo '""'; else base64 -w0 "$certificates/$1" | jq -R .; fi; }
 
 config="routes = $ROUTES, sites = { names = $(jq -nc '$ARGS.positional' --args "${sites[@]}"), ca = $(text ca.pem), cert = $(text site.pem), key = $(text site.key) }"
 settings=$(printf '%s\n' "$digest" "$config" "$VARIABLES" | sha256sum | cut -d' ' -f1)
