@@ -13,11 +13,12 @@ undo review CHECKPOINT [--json]      what a commit would release, in full
 undo commit CHECKPOINT MANIFEST      release exactly what was reviewed, and give up every other branch
 undo back MACHINE CHECKPOINT         put the machine back, and discard what it asked for since
 undo fork CHECKPOINT                 another machine from there, on a branch of its own
-undo settle EFFECT sent|rejected [TRUE_ID…]
+undo settle EFFECT sent|rejected [TRUE_ID…|ANSWER]
                                      say what became of an effect in doubt. For a guessed effect, name the true
                                      ids in the same places as the ones made up (undo ls shows the order), when
                                      the true answer puts them somewhere the gateway cannot find them: what the
-                                     made-up id held up then goes on, carrying the true id
+                                     made-up id held up then goes on, carrying the true id. For a rejected one,
+                                     ANSWER is what the program is told, such as '402 {"status":"declined"}'
 undo told EFFECT                      say the program that asked has the true answer in its hands, so the
                                       effects a wrong guess stopped may go on
 undo pass EFFECT                     let the effects after a rejected one go on without it
@@ -44,9 +45,10 @@ switch (verb) {
     break;
   }
   case "checkpoint": {
-    const { checkpoint, ms } = await withMachines((c) => c.checkpoint(need(0), rest[1]));
+    const { checkpoint, ms, savesLeft } = await withMachines((c) => c.checkpoint(need(0), rest[1]));
     console.log(checkpoint);
     console.error(`saved in ${ms.toFixed(0)} ms`);
+    if (savesLeft <= 3) console.error(`virtax saves this machine ${savesLeft} more times. What it asks for after the last one can never be sent: finish its work, or go back to an earlier checkpoint.`);
     break;
   }
   case "ls": {
@@ -73,7 +75,11 @@ switch (verb) {
     const { effects } = await gateway.ledger();
     const released = effects.filter((effect) => path.some(({ id }) => id === effect.segment));
     console.log(released.map(line).join("\n") || "  nothing");
-    if (released.some((effect) => effect.state !== "sent" && !effect.passed)) {
+    const wrong = released.find((effect) => effect.verdict === "wrong" && !effect.told);
+    if (wrong) {
+      console.error(`${wrong.id} was guessed wrong. The machine goes back to the moment it asked, and gets the true answer. What it asks for then needs a new review: see \`undo ls\`.`);
+      process.exitCode = 1;
+    } else if (released.some((effect) => effect.state !== "sent" && !effect.passed && !effect.told)) {
       console.error("NOT all of it was sent. Say what became of an unknown one with `undo settle`, or let the rest go on past a rejected one with `undo pass`.");
       process.exitCode = 1;
     }
@@ -96,8 +102,8 @@ switch (verb) {
     // cannot find them. The ledger takes them only when they are as many as the ones made up.
     const truth = rest.slice(2);
     await gateway.run({
-      do: "settle", effect: need(0), as: as as "sent" | "rejected", answer: "settled by hand",
-      ...(truth.length ? { truth } : {}),
+      do: "settle", effect: need(0), as: as as "sent" | "rejected", answer: (as === "rejected" && rest[2]) || "settled by hand",
+      ...(as === "sent" && truth.length ? { truth } : {}),
     });
     break;
   }

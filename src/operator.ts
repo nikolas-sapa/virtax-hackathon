@@ -1,7 +1,7 @@
 // The operator's side of the gateway's Unix socket.
 import { request } from "node:http";
 import type { Guest } from "./gateway.ts";
-import type { Command, Effect, Event, Segment } from "./ledger.ts";
+import type { Command, Effect, Event, Rewind, Segment } from "./ledger.ts";
 
 export interface Operator {
   run(command: Command): Promise<{ event: Event | null }>;
@@ -9,6 +9,9 @@ export interface Operator {
   undone(machine: string, checkpoint: string): Promise<{ left: Effect[] }>;
   ledger(): Promise<{ segments: Segment[]; effects: Effect[] }>;
   checkpoint(id: string): Promise<{ path: Segment[]; releases: Effect[]; manifest: string }>;
+  /** What the guesses ask of whoever moves machines: which to save, which to put back, and
+   *  which were put back by an undo that did not finish. */
+  guesses(): Promise<{ save: string[]; rewind: Rewind[]; finish: { machine: string; insteadOf: string }[] }>;
   /** What to give a machine at its start. */
   guest(): Promise<{ guest: Guest }>;
 }
@@ -22,7 +25,7 @@ export function operator(socketPath: string): Operator {
           for await (const chunk of response) text += String(chunk);
           const answer = JSON.parse(text) as Answer & { error?: string; message?: string };
           if (response.statusCode === 200) done(answer);
-          else failed(new Error(`the gateway refused: ${answer.message ?? answer.error}`));
+          else failed(Object.assign(new Error(`the gateway refused: ${answer.message ?? answer.error}`), { code: answer.error }));
         } catch (error) {
           failed(error);
         }
@@ -34,6 +37,7 @@ export function operator(socketPath: string): Operator {
     undone: (machine, checkpoint) => call("GET", `/undone/${machine}/${checkpoint}`),
     ledger: () => call("GET", "/ledger"),
     checkpoint: (id) => call("GET", `/checkpoints/${id}`),
+    guesses: () => call("GET", "/guesses"),
     guest: () => call("GET", "/guest"),
   };
 }

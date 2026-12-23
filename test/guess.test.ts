@@ -81,7 +81,7 @@ async function setUp(t: TestContext) {
   // The gateway's second door is where a website's name answers: the relay asks the gateway there.
   const relay = spawn(python!, [
     join(import.meta.dirname, "../guest/relay.py"), `127.0.0.1:${gate + 1}`,
-    join(home, "site.pem"), join(home, "site.key"), join(home, "ca.pem"), String(relayPort),
+    join(home, "site.pem"), join(home, "site.key"), join(home, "ca.pem"), `127.0.0.1:${relayPort}`,
   ]);
   const said: string[] = [];
   relay.stderr!.on("data", (chunk: Buffer) => said.push(String(chunk)));
@@ -120,18 +120,20 @@ print(call.getresponse().read().decode(), flush=True)
         }),
     };
   };
-  return { operate, up, die: () => gateway?.kill("SIGKILL"), said, arrived, program };
+  return { operate, up, die: () => gateway?.kill("SIGKILL"), said, arrived, program, relay, relayPort, ca: join(home, "ca.pem") };
 }
 
 const soon = (ms = 20): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
 test("the relay hands the truth to a program that asked once, after the gateway died", { skip: python === undefined ? "no python3 here" : false }, async (t) => {
-  const { operate, up, die, said, arrived, program } = await setUp(t);
+  const { operate, up, die, said, arrived, program, relay } = await setUp(t);
   const one = program("a", BAD);
   await operate.run({ do: "begin", machine: "a" });
   while ((await operate.ledger()).effects.length === 0) await soon();
 
-  // The gateway dies as a power cut would, before any checkpoint: the relay asks again, with the same key.
+  // The relay stands still from here, as in a machine that was saved, until everything has happened. Meanwhile the
+  // gateway dies as a power cut would, and its connection with it: the relay asks again, with the same key.
+  relay.kill("SIGSTOP");
   die();
   await up();
   const closed = await operate.run({ do: "close-gate", machine: "a" });
@@ -140,6 +142,7 @@ test("the relay hands the truth to a program that asked once, after the gateway 
   const checkpoint = (await operate.ledger()).segments.findLast((segment) => segment.state === "sealed")!.id;
   const { manifest } = await operate.checkpoint(checkpoint);
   await operate.run({ do: "commit", checkpoint, manifest });
+  relay.kill("SIGCONT");
 
   const wanted = await one.answer();
   assert.equal(wanted.trim(), DECLINED, "the same program printed the true answer, without an error");
@@ -175,4 +178,35 @@ test("one relay holds several programs of a machine at once, each with a key of 
   while (arrived.length < 2) await soon();
   assert.equal(new Set(arrived.map(({ key }) => key)).size, 2, "the company heard each charge once");
   for (const effect of (await operate.ledger()).effects) assert.equal(effect.verdict, "right");
+});
+
+test("a program that keeps its connection, and sends its request in pieces, loses nothing", { skip: python === undefined ? "no python3 here" : false }, async (t) => {
+  const { operate, relayPort, ca } = await setUp(t);
+  await operate.run({ do: "begin", machine: "a" });
+  // As Node does by itself: it asks again on the same connection when it may.
+  const client = spawn(process.execPath, ["--input-type=module", "-e", `
+    import https from "node:https";
+    const agent = new https.Agent({ keepAlive: true, maxSockets: 1 });
+    const ask = (card) => new Promise((done, failed) => {
+      https.request({ host: "127.0.0.1", port: ${relayPort}, servername: "${SITE}", path: "/v1/charges", method: "POST", agent, headers: { host: "${SITE}", "x-test-machine": "a", ...(card === "2" ? { "transfer-encoding": "chunked" } : {}) } },
+        async (response) => { let text = ""; for await (const chunk of response) text += chunk; done(response.headers.connection + " " + text.trim()); }).once("error", failed).end(JSON.stringify({ card }));
+    });
+    console.log(await ask("1"));
+    console.log(await ask("2"));
+  `], { env: { ...process.env, NODE_EXTRA_CA_CERTS: ca }, stdio: ["ignore", "pipe", "inherit"] });
+  let printed = "";
+  client.stdout.on("data", (chunk: Buffer) => (printed += String(chunk)));
+  const ended = new Promise((done) => client.once("close", done));
+  for (let count = 1; count <= 2; count++) {
+    while ((await operate.guesses()).save.length === 0) {
+      assert.equal(client.exitCode, null, `it ended early, and printed: ${printed}`);
+      await soon();
+    }
+    assert.deepEqual((await operate.ledger()).effects.map(({ body }) => body), ['{"card":"1"}', '{"card":"2"}'].slice(0, count));
+    const closed = await operate.run({ do: "close-gate", machine: "a" });
+    assert.ok(closed.event?.is === "gate-closed");
+    await operate.run({ do: "seal", machine: "a", ticket: closed.event.ticket, point: "p" });
+  }
+  await ended;
+  assert.equal(printed, `close ${PAID}\nclose ${PAID}\n`);
 });

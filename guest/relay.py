@@ -1,4 +1,4 @@
-# The relay inside the machine: programs call the website on 127.0.0.1, and it asks the gateway over HTTPS.
+# The relay inside the machine: programs call the website on 127.0.0.2, and it asks the gateway over HTTPS.
 #
 # Every request is held here with a key of its own, kept in memory and in no file, so a copy of the machine
 # carries it. After a rewind only the relay's own connection to the gateway is dead: it asks again on a new
@@ -16,12 +16,16 @@
 # would with any server. What the restarted relay asks for itself is keyless, and is held as its own request:
 # it never takes another request's effect, and a person can always settle what a wrong guess stopped.
 #
-#   python3 relay.py GATEWAY [CERT KEY CA PORT]
+#   python3 relay.py GATEWAY [CERT KEY CA ADDRESS:PORT]
+#
+# Not on 127.0.0.1: when virtax starts a copy it writes the copy's own name over every such line of /etc/hosts, and
+# the websites' names would be gone.
 #
 # Runs as root, started by the controller before the first checkpoint, and survives being copied with it.
 import http.client
 import http.server
 import json
+import select
 import ssl
 import socket
 import sys
@@ -33,7 +37,7 @@ GATEWAY, GATE = (sys.argv[1].split(":") + ["443"])[:2]  # the gateway's address 
 CERT = sys.argv[2] if len(sys.argv) > 2 else "/etc/undo/site.pem"
 KEY = sys.argv[3] if len(sys.argv) > 3 else "/etc/undo/site.key"
 CA = sys.argv[4] if len(sys.argv) > 4 else "/etc/undo/ca.pem"
-PORT = int(sys.argv[5]) if len(sys.argv) > 5 else 443
+ADDRESS, PORT = (sys.argv[5] if len(sys.argv) > 5 else "127.0.0.2:443").split(":")
 
 # What we trust outside is the gateway alone; what the programs trust is the site's own certificate. We present
 # the site's own certificate as a client of the gateway's: it is how the gateway knows us from a program that
@@ -65,15 +69,15 @@ class Relay(http.server.BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         self.forward()
 
-    do_PUT = do_PATCH = do_DELETE = do_POST
+    do_GET = do_PUT = do_PATCH = do_DELETE = do_POST  # the gateway refuses a GET, and says why
 
     def forward(self) -> None:
-        if self.headers.get("Transfer-Encoding"):
-            return self.answer(411, b"", 0.0)
-        size = int(self.headers.get("Content-Length") or 0)
-        body = self.rfile.read(size)
+        try:
+            body = self.body()
+        except ValueError:
+            return self.answer(400, b"", 0.0)
         own = {name: value for name, value in self.headers.items() if name.lower() not in PASSED_ON}
-        if not own.get("Host"):
+        if not self.headers.get("Host"):
             return self.answer(400, b"", 0.0)  # it names no website: nothing to ask for it
         key = uuid.uuid4().hex  # in memory only, so a copy of this machine asks again with the same one
         print(f"holding what was asked, with the key {key}", file=sys.stderr, flush=True)
@@ -82,24 +86,50 @@ class Relay(http.server.BaseHTTPRequestHandler):
         gone = threading.Event()
 
         def watching() -> None:
-            self.request.recv(1)  # blocks until the program sends more or closes its side, then is done
-            gone.set()
+            # Only looked at, never read: another thread uses the connection, and what comes is not ours to take.
+            while not done.is_set():
+                try:
+                    if select.select([self.request], [], [], 0.5)[0]:
+                        return gone.set()
+                except (OSError, ValueError):
+                    return  # it was closed while we looked
 
+        done = threading.Event()
         threading.Thread(target=watching, daemon=True).start()
-        came_at, given = 0.0, None
-        while given is None:
+        try:
+            given, came_at = self.ask(own, key, body, gone)
+        finally:
+            done.set()
+        if given is not None:
+            self.answer(given[0], given[1], came_at)
+
+    def body(self) -> bytes:
+        """What was sent, whole. The gateway has a limit of its own, and says so."""
+        if not self.headers.get("Transfer-Encoding"):
+            return self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        parts = []  # sent in pieces, each with its size in front, as a program does that does not know the whole size
+        while size := int(self.rfile.readline().split(b";")[0], 16):
+            parts.append(self.rfile.read(size))
+            self.rfile.readline()
+        while self.rfile.readline().strip():
+            pass  # trailers, which mean nothing here
+        return b"".join(parts)
+
+    def ask(self, own: dict[str, str], key: str, body: bytes, gone: threading.Event) -> tuple[tuple[int, bytes] | None, float]:
+        """The answer for the program, and when it came. Nothing, when the program is gone."""
+        came_at = 0.0
+        while True:
             if gone.is_set():
-                return  # the program is gone; nothing is owed to it, and the request stays held for a person
+                return None, came_at  # nothing is owed to it, and the request stays held for a person
             try:
-                asked = Ask(own["Host"].split(":")[0], trust)
+                asked = Ask(self.headers["Host"].split(":")[0], trust)
                 asked.request(self.command, self.path, body=body, headers={**own, "Idempotency-Key": key})
                 came = asked.getresponse()
                 text, marked, status = came.read(), came.getheader("x-undo"), came.status
                 came_at = time.monotonic()
                 asked.close()
             except ssl.SSLCertVerificationError as error:
-                given = (502, str(error).encode())
-                break  # we cannot vouch for the gateway: say so, and never pretend
+                return (502, str(error).encode()), came_at  # we cannot vouch for the gateway: say so, and never pretend
             except (OSError, http.client.HTTPException):
                 time.sleep(0.2)  # the connection died: after a rewind we ask again with the same key
                 continue
@@ -109,20 +139,21 @@ class Relay(http.server.BaseHTTPRequestHandler):
             if marked == "answer":
                 told = json.loads(text)
                 at = told["answer"].find(" ")
-                given = (int(told["answer"][:at]), told["answer"][at + 1 :].encode())
-            else:
-                given = (status, text)
-        self.answer(given[0], given[1], came_at)
+                return (int(told["answer"][:at]), told["answer"][at + 1 :].encode()), came_at
+            return (status, text), came_at
 
     def answer(self, status: int, text: bytes, came_at: float) -> None:
         try:
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(text)))
+            # One request on each connection: whatever comes on it while we wait means that the program is gone.
+            self.send_header("Connection", "close")
             self.end_headers()
             self.wfile.write(text)
-            print(f"the program went on {(time.monotonic() - came_at) * 1000:.1f} ms after the answer arrived",
-                  file=sys.stderr, flush=True)
+            if came_at:
+                print(f"the program went on {(time.monotonic() - came_at) * 1000:.1f} ms after the answer arrived",
+                      file=sys.stderr, flush=True)
         except OSError:
             pass  # the program is gone; nothing is owed to it
 
@@ -131,7 +162,7 @@ class Relay(http.server.BaseHTTPRequestHandler):
 
 
 http.server.ThreadingHTTPServer.allow_reuse_address = True
-gateway = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Relay)
+gateway = http.server.ThreadingHTTPServer((ADDRESS, int(PORT)), Relay)
 gateway.socket = serve.wrap_socket(gateway.socket, server_side=True)
-print(f"the relay listens on 127.0.0.1:{PORT}, asking {GATEWAY} for what the programs send", file=sys.stderr, flush=True)
+print(f"the relay listens on {ADDRESS}:{PORT}, asking {GATEWAY} for what the programs send", file=sys.stderr, flush=True)
 gateway.serve_forever()

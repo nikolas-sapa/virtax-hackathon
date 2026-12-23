@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Kill-test 6: the guess-and-rewind experiment (issue #35). One unchanged Python program charges a card and prints
-# the answer: no key, no time limit, no second try. Its machine is saved while it waits, and it is given the guess
-# "paid". We commit, the payment company says "declined", and the machine is rewound to the moment it asked. The
+# the answer: no key, no time limit, no second try. The watcher saves its machine while it waits, and it is given the
+# guess "paid". We commit, the payment company says "declined", and the watcher puts the machine back to the moment it
+# asked: nobody runs a command for either. The
 # same process, still blocked on its original read, is then given the true answer and prints "declined", without
 # an error. The payment company was asked once. A second program whose guess was right is not rewound, and keeps
 # its "paid". The gateway runs with a route that names a guess: the workflow installs it before this test.
@@ -24,6 +25,7 @@ commit() { # MACHINE LABEL: checkpoints it and releases everything
 save() { # MACHINE LABEL: a checkpoint, asked for until it is there
     until undo checkpoint "$1" "$2" 2>"$RESULTS/said"; do cat "$RESULTS/said" >&2; sleep 0.2; done
 }
+open_now() { undo ls | awk '$2 == "open" {print $3}' | sort; }
 charge() { # MACHINE CARD FILE: the program, exactly as it comes, once
     cat <<PROGRAM | vx machine fs write "$1" /tmp/charge.py >/dev/null
 import json, os, sys, urllib.request
@@ -56,28 +58,30 @@ sleep 2
 check "the machine has the relay in it" yes "$(inside "$a" 'test -f /etc/undo/relay.py && echo yes || echo no')"
 charge "$a" "$BAD" /tmp/wrong.said
 wait_held 1 || { echo "-- the program said:"; said_of "$a" /tmp/wrong.said; echo "-- the relay said:"; relay_log "$a"; check "the request was taken while the program waited" yes no; }
-checkpoint=$(save "$a" wrong)
 wait_guess "$a" /tmp/wrong.said || true
 told=$(said_of "$a" /tmp/wrong.said)
-check "while it waits, the program was given the guess" '{"status":"paid"}' "$(answer_of "$told")"
+check "nobody saved the machine, and the program was given the guess" '{"status":"paid"}' "$(answer_of "$told")"
 check "the payment company has heard nothing until the commit" 0 "$(wc -l <"$world")"
-commit "$a" wrong
+others=$(open_now | grep -vx "$a" || true)
+began=$(now_ms)
+commit "$a" wrong || true
 check "the gateway says the guess was wrong" 1 "$(undo ls | grep -c 'THE GUESS WAS WRONG' || true)"
 check "the company said declined, and was asked once" "declined;1" "$(jq -r .said "$world" | head -1);$(wc -l <"$world")"
 before=$told
 
-began=$(now_ms)
-back=$(undo back "$a" "$checkpoint" 2>"$RESULTS/said")
+back=
+for _ in $(seq 150); do back=$(open_now | grep -vxF "$(printf '%s\n' "$a" "$others")" || true); [ -n "$back" ] && break; sleep 0.1; done
+holds "nobody ran a command, and another machine has taken its place" test -n "$back"
 for _ in $(seq 150); do
     told=$(said_of "$back" /tmp/wrong.said)
     echo "$told" | grep -q declined && break
-    sleep 0.2
+    sleep 0.1
 done
 rewound=$(( $(now_ms) - began ))
 check "after the rewind, the same process printed the true answer" '{"status":"declined"}' "$(answer_of "$told")"
 check "and it is the same process that asked" "$(head -1 <<<"$before")" "$(head -1 <<<"$told")"
 check "the payment company was still asked once" 1 "$(wc -l <"$world")"
-check "nothing of it was lost to the undo" 0 "$(sed -n '/could NOT be taken back/,/^$/p' "$RESULTS/said" | grep -c 'eff_' || true)"
+check "nothing had left that could not be taken back" 0 "$(sudo journalctl -u undo-watcher --no-pager | grep -c 'could NOT be taken back' || true)"
 relay_ms=$(relay_log "$back" | sed -n 's/.*the program went on \([0-9.]*\) ms.*/\1/p' | tail -1)
 check "the relay measured the wait for the true answer" yes "$([ -n "$relay_ms" ] && echo yes || echo no)"
 
@@ -86,7 +90,6 @@ b=$(undo start python docker.io/library/python:3.13 -- sleep infinity)
 sleep 2
 charge "$b" "$GOOD" /tmp/right.said
 wait_held 2 || { echo "-- the program said:"; said_of "$b" /tmp/right.said; echo "-- the relay said:"; relay_log "$b"; check "the second request was taken while the program waited" yes no; }
-checkpoint=$(save "$b" right)
 wait_guess "$b" /tmp/right.said || true
 told=$(said_of "$b" /tmp/right.said)
 check "the second program was given the guess, and it was right" '{"status":"paid"}' "$(answer_of "$told")"
@@ -100,5 +103,5 @@ check "and it said paid" paid "$(jq -r 'select(.said == "paid") | .said' "$world
 holds "the second machine was not rewound" test "$(inside "$b" 'echo here')" = here
 check "its program got its answer, and it is the same process" 2 "$(wc -l <<<"$told")"
 
-finish "$(jq -n --argjson charges "$(wc -l <"$world")" --argjson rewind_to_true_answer_ms "$rewound" --argjson answer_to_program_ms "${relay_ms:-0}" \
-    '{charges_asked_once:$charges,rewind_to_true_answer_ms:$rewind_to_true_answer_ms,answer_to_program_ms:$answer_to_program_ms}')"
+finish "$(jq -n --argjson charges "$(wc -l <"$world")" --argjson commit_to_true_answer_ms "$rewound" --argjson answer_to_program_ms "${relay_ms:-0}" \
+    '{charges_asked_once:$charges,commit_to_true_answer_ms:$commit_to_true_answer_ms,answer_to_program_ms:$answer_to_program_ms}')"

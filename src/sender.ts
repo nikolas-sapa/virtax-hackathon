@@ -1,6 +1,7 @@
 // Sends approved effects to the outside, one at a time and in order.
 import http from "node:http";
 import https from "node:https";
+import { isDeepStrictEqual } from "node:util";
 import { type Effect, bornAs, forTheWorld, nextToSend } from "./ledger.ts";
 import type { Store } from "./store.ts";
 
@@ -51,7 +52,7 @@ export const filled = (guess: string, effect: Effect): string => {
   const made = effect.made ?? [];
   let at = 0;
   const walk = (value: unknown): unknown =>
-    value === "@id" ? made[at++] ?? "@id" : value && typeof value === "object"
+    value === "@id" ? made[at++] ?? "@id" : Array.isArray(value) ? value.map(walk) : value && typeof value === "object"
       ? Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([name, inside]) => [name, walk(inside)]))
       : value;
   try {
@@ -138,18 +139,21 @@ export async function deliver(route: Route, { id, web, body }: Effect, timeout =
  *  nobody can tell, such as after a timeout, a person decides. */
 export function verdict(route: Route | undefined, effect: Effect, as: Outcome["as"], answer: string): "right" | "wrong" | undefined {
   if (effect.guess === undefined || as === "unknown") return undefined;
+  // The program was told that it went through, so a refusal is never what was guessed, whatever it says.
+  if (as === "rejected") return "wrong";
   const where = answer.indexOf(" ");
   const body = answer.slice(where + 1).trim();
   const came = asTheMachineSees(body, effect.made ?? [], trueIds(effect.guess, body));
   const gave = filled(effect.guess, effect);
-  const without = route?.ignore ?? [];
-  if (without.length && came.startsWith("{") && gave.startsWith("{")) {
-    try {
-      const fields = (text: string): [string, unknown][] =>
-        Object.entries(JSON.parse(text) as Record<string, unknown>).filter(([name]) => !without.includes(name)).sort(([a], [b]) => (a < b ? -1 : 1));
-      return JSON.stringify(fields(came)) === JSON.stringify(fields(gave)) ? "right" : "wrong";
-    } catch { /* not JSON after all: the whole text counts */ }
-  }
+  const fields = (text: string): unknown => {
+    const json = JSON.parse(text) as unknown;
+    if (!json || typeof json !== "object" || Array.isArray(json)) return json;
+    return Object.fromEntries(Object.entries(json).filter(([name]) => !route?.ignore?.includes(name)));
+  };
+  try {
+    // Spaces and the order of the fields mean nothing in JSON.
+    return isDeepStrictEqual(fields(came), fields(gave)) ? "right" : "wrong";
+  } catch { /* not JSON: the whole text counts */ }
   return came === gave ? "right" : "wrong";
 }
 
@@ -204,7 +208,7 @@ export class Sender {
           }
         : {}),
     };
-    let outcome: Outcome = route ? await deliver(route, out) : { as: "rejected", answer: "there is no such route any more" };
+    let outcome: Outcome = route ? await deliver(route, out) : { as: "rejected", answer: '502 {"error":"there is no such route any more"}' };
     // A refusal now says nothing of the attempt before, which may have gone through.
     if (again && outcome.as === "rejected") outcome = { as: "unknown", answer: `an earlier attempt is in doubt, a later one was refused: ${outcome.answer}` };
     crashPoint("after-send");

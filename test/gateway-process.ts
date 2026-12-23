@@ -28,7 +28,7 @@ const door: RequestListener = (request, response) => {
   // the relay's connections may be given a guess: it alone holds the site's key, and shows its certificate.
   const called = sites ? sites.split(",") : tls ? ["api.payments.example"] : [];
   const relay = tls ? new X509Certificate(tls.cert).fingerprint256 : undefined;
-  void machinesDoor(store, routes, async () => (typeof machine === "string" ? machine : undefined), called, lines, relay)(request, response);
+  void machinesDoor(store, routes, async () => (typeof machine === "string" ? machine : undefined), called, lines, relay, () => void sender.drain())(request, response);
 };
 const ports: number[] = [];
 const base = at ? Number(at) : 0;

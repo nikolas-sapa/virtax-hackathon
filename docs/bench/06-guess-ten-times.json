@@ -1,0 +1,161 @@
+{
+  "test": "06-guess",
+  "what": "ten runs, each on a GitHub server of its own",
+  "run": "51324771770",
+  "commit": "55148eb",
+  "virtax": "0.1.18",
+  "passed": 10,
+  "of": 10,
+  "runs": [
+    {
+      "at": "2026-12-23T11:54:24Z",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "charges_asked_once": 2,
+        "commit_to_true_answer_ms": 1411,
+        "answer_to_program_ms": 8.8
+      }
+    },
+    {
+      "at": "2026-12-23T11:51:37Z",
+      "host": {
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "charges_asked_once": 2,
+        "commit_to_true_answer_ms": 1661,
+        "answer_to_program_ms": 12.2
+      }
+    },
+    {
+      "at": "2026-12-23T11:54:13Z",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "charges_asked_once": 2,
+        "commit_to_true_answer_ms": 1495,
+        "answer_to_program_ms": 10.0
+      }
+    },
+    {
+      "at": "2026-12-23T11:51:49Z",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "charges_asked_once": 2,
+        "commit_to_true_answer_ms": 1475,
+        "answer_to_program_ms": 9.7
+      }
+    },
+    {
+      "at": "2026-12-23T11:54:34Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "charges_asked_once": 2,
+        "commit_to_true_answer_ms": 1963,
+        "answer_to_program_ms": 14.6
+      }
+    },
+    {
+      "at": "2026-12-23T11:51:12Z",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "charges_asked_once": 2,
+        "commit_to_true_answer_ms": 1578,
+        "answer_to_program_ms": 9.1
+      }
+    },
+    {
+      "at": "2026-12-23T11:52:08Z",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "charges_asked_once": 2,
+        "commit_to_true_answer_ms": 1535,
+        "answer_to_program_ms": 11.0
+      }
+    },
+    {
+      "at": "2026-12-23T11:51:34Z",
+      "host": {
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "charges_asked_once": 2,
+        "commit_to_true_answer_ms": 1630,
+        "answer_to_program_ms": 11.1
+      }
+    },
+    {
+      "at": "2026-12-23T11:54:12Z",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "charges_asked_once": 2,
+        "commit_to_true_answer_ms": 1438,
+        "answer_to_program_ms": 9.6
+      }
+    },
+    {
+      "at": "2026-12-23T11:51:43Z",
+      "host": {
+        "cpu": "Intel(R) Xeon(R) 6975P-C",
+        "cpus": 4,
+        "kernel": "7.0.0-1021-aws",
+        "virtualization": "amazon"
+      },
+      "pass": true,
+      "numbers": {
+        "charges_asked_once": 2,
+        "commit_to_true_answer_ms": 1365,
+        "answer_to_program_ms": 7.1
+      }
+    }
+  ]
+}
