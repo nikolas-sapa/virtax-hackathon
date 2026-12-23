@@ -94,7 +94,7 @@ say "the others are gone"
 undo clean >/dev/null
 left=$(vx machine list --json | jq -r --argjson ours "$(jq -nc '$ARGS.positional' --args "$machine" "${ten[@]}")" '.machines[].id | select(IN($ours[]))')
 check "of the shop and its ten copies, the copy the person chose is left" "${ten[0]}" "$left"
-check "the shop still runs, the same process with every order" "$pid 37 0" "$(shop "$machine" | jq -r '"\(.pid) \(.orders) \(.waiting)"')"
+check "the shop still runs, the same process with every order" "$pid 37 0" "$(shop "${ten[0]}" | jq -r '"\(.pid) \(.orders) \(.waiting)"')"
 
 finish "$(jq -n --argjson cold "$cold_ms" \
     --argjson one "${fleet_ms[1]}" --argjson three "${fleet_ms[3]}" --argjson ten "${fleet_ms[10]}" \
