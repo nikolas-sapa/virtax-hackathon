@@ -252,6 +252,8 @@ test("the true answer is compared field by field, with the route's ignored list 
   assert.equal(verdict(route, served('{"status":"paid"}'), "sent", '200 {"status":"declined","time":"now","request_number":"req_9"}'), "wrong", "the status differs");
   assert.equal(verdict(route, served('{"status":"paid"}'), "sent", '200 {"status":"paid","card":"stolen"}'), "wrong", "a field the guess does not know of counts");
   assert.equal(verdict(route, served('{"status":"paid"}'), "unknown", "500 whatever"), undefined, "in doubt: a person decides");
+  assert.equal(verdict(route, served('{"status":"paid"}'), "sent", '201 {"status":"paid"}'), "right", "it went through, and any 2xx says so");
+  assert.equal(verdict(route, served('{"status":"paid"}'), "sent", "204 "), "wrong", "an empty answer is not what was guessed");
   assert.equal(verdict(route, served("plain"), "sent", "200 plain"), "right", "a body that is not JSON is compared as it came");
   assert.equal(verdict({ url: "http://x/" }, served(undefined), "sent", "200 anything"), undefined, "an effect served no guess has no verdict");
   assert.equal(verdict({ url: "http://x/", guess: '{"status":"paid"}' }, served(undefined), "sent", "200 anything"), undefined, "a route's guess alone serves nobody");
