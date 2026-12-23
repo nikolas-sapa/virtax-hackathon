@@ -1,0 +1,36 @@
+# Checks that bench.sh works, twice on one server as we use it. The numbers of a GitHub runner are not ours: they are
+# kept as an artifact of the run and never committed.
+name: bench
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feature/**"]
+    paths: ["bench.sh", "killtests/table.ts", "killtests/leftovers.ts", ".github/workflows/bench.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bench:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts --omit=dev
+      - run: infra/up.sh
+      - run: RUN=first ./bench.sh
+      - run: RUN=second ./bench.sh
+      - run: cat docs/bench/README.md
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench
+          path: |
+            docs/bench/README.md
+            docs/bench/runs
+            .results/bench/*.json
+          include-hidden-files: true

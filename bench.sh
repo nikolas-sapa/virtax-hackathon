@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Measures every number of the README again, on this server, with one command:
+#
+#   infra/up.sh && ./bench.sh
+#
+# It runs the random histories, then each kill-test, one after the other so that none disturbs another's timing. Only
+# when all of them pass does it write to docs/bench/: the newest result of each, a copy under runs/ for the day, and
+# a README.md that puts the days next to each other. What fails stays in .results/, and nothing is published.
+#
+# After each kill-test it removes the machines, points, disks and networks that came during it, whoever made them: the
+# server must be ours alone while this runs.
+#
+# RUN names the run, and is today's date unless you say otherwise. A second run under one name replaces the first.
+set -euo pipefail
+cd "$(dirname "$0")"
+stop() { echo "bench: $*" >&2; exit 1; }
+
+RUN=${RUN:-$(date -u +%F)}
+[[ $RUN =~ ^[A-Za-z0-9._-]+$ && $RUN != .* ]] || stop "RUN=$RUN cannot be the name of a folder"
+[ -f "${VIRTAX_DIR:-$PWD/.virtax}/env" ] || stop "there is no virtax here. Run infra/up.sh first"
+# shellcheck disable=SC1091
+source "${VIRTAX_DIR:-$PWD/.virtax}/env"
+
+# The kill-tests' own settings, whatever this shell has set: a number means nothing if its settings can differ.
+# AGENT would put a real model, which costs money, in the place of the demo's fixes.
+unset ROUNDS HISTORIES SEED TEST AGENT
+export RESULTS=$PWD/.results/bench
+rm -rf "$RESULTS"
+mkdir -p "$RESULTS"
+
+# Not a kill-test, because it needs no virtax. The same four seeds as in the README.
+histories() (
+    # shellcheck disable=SC2034  # killtests/lib.sh reads TEST
+    TEST=00-histories
+    source killtests/lib.sh
+    said=$RESULTS/histories.said
+    : >"$said"
+    for seed in 1000000 2000000 3000000 4000000; do
+        status=0
+        HISTORIES=25000 SEED=$seed node --test --test-reporter=tap test/histories.test.ts >"$RESULTS/tap" 2>&1 || status=$?
+        check "25,000 histories from seed $seed, and every planted fault noticed" 0 "$status"
+        [ "$status" = 0 ] || cat "$RESULTS/tap"
+        cat "$RESULTS/tap" >>"$said"
+    done
+    faults=$(grep -c '^ok .* the checks notice a ledger with the fault' "$RESULTS/tap" || true)
+    numbers=$(grep -o '{"histories":.*}' "$said" | jq -s --argjson faults "$faults" \
+        '{histories: (map(.histories) | add), crashes: (map(.crashes) | add), effects_delivered: (map(.delivered) | add), planted_faults_noticed: $faults}')
+    check "all of them were counted" 100000 "$(jq .histories <<<"$numbers")"
+    finish "$numbers"
+)
+
+failed=()
+tests=(00-histories)
+histories || failed+=(00-histories)
+for script in killtests/[0-9]*.sh; do
+    test=$(basename "$script" .sh)
+    tests+=("$test")
+    node killtests/leftovers.ts note "$RESULTS/before"
+    "$script" || failed+=("$test")
+    node killtests/leftovers.ts remove "$RESULTS/before" || echo "bench: could not clean up after $test" >&2
+done
+[ ${#failed[@]} = 0 ] || stop "NOTHING was published, because these failed: ${failed[*]}. Their results are in $RESULTS"
+
+mkdir -p "docs/bench/runs/$RUN"
+for test in "${tests[@]}"; do cp "$RESULTS/$test.json" "docs/bench/runs/$RUN/"; cp "$RESULTS/$test.json" docs/bench/; done
+node killtests/table.ts docs/bench/runs >"$RESULTS/README.md"
+mv "$RESULTS/README.md" docs/bench/README.md
+echo "bench: all ${#tests[@]} passed. The numbers are in docs/bench/README.md"
