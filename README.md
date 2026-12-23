@@ -1,40 +1,45 @@
 # Undo for AI agents
 
-**Let an AI act on the real world. Nothing happens until you say so.** It tries risky fixes on copies of a live machine. Keep the one that
-worked. The others never happened, inside the machine or outside it. Built on [virtax](https://virtax.dev) for its holiday
-hackathon, December 2026.
+**Let an AI act on the real world. Nothing happens until you say so.**
 
-A shop is jammed. 37 orders exist only in its memory, so a restart would lose them. We copy the running machine three times
-and try another fix in each. This is a real run, on a real virtax:
+An AI agent that can do real work can also do real damage: charge a card twice, send the wrong e-mail, lose data. You can put a
+machine back to how it was. You cannot take back what it told the world.
 
-```
-restart       it holds  0 orders and would charge 19 times: 18 missed
-charge-again  it holds 37 orders and would charge 56 times: 19 charged more than once
-read-comma    it holds 37 orders and would charge 37 times: right
-```
+So here an agent works in a small virtual machine that can reach only our gateway. The gateway **holds** everything the agent sends:
+payments, orders, messages. You look at it and say yes, or you undo. After an undo the machine is back as it was, with everything in its
+memory, and what it wanted to send never left.
 
-All three copies have charges waiting to go out. **The payment company has heard nothing.** We keep the third, and
-kill our own gateway while its payments go out. The payment company's log ends at exactly 37: nobody missed, nobody
-charged twice. The other two copies left no trace. [The script](killtests/04-three-copies.sh) also checks that the winner is
-still the same process, with all its orders.
+![A stuck shop is copied three times while it runs. One copy loses the orders, one would charge people twice, one is right. Only the right one's payments reach the payment company.](docs/picture.svg)
 
-**And when the world says no?** In [another run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51324771770/job/158556736279), with 16 customers, the shop knows nothing of us. It charges a card at a
-website, is told "paid" at once, asks for the parcel to be sent, and serves the next customer. That answer was a guess. We commit, and the 11th card is really declined:
+It runs on [virtax](https://virtax.dev), which can save and copy a running virtual machine in a fraction of a second. We made it for virtax's
+holiday hackathon, December 2026.
+
+## What it can do
+
+**1. Try risky fixes on copies.** A shop is stuck. Its 16 orders are only in its memory, so a restart would lose them. We copy the running
+machine three times and try another fix in each. This is [a real run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51361101346):
 
 ```
-{"pid":11,"orders":16,"waiting":0,"jammed":"","declined":[11]}
+restart           it holds  0 orders and would charge  4 times: 12 missed
+charge-again      it holds 16 orders and would charge 20 times: 4 charged more than once
+read-comma        it holds 16 orders and would charge 16 times: right
 ```
 
-The machine went back to the moment it asked, memory included, in 0.3 seconds, and nobody ran a command. The same process heard the
-true answer, and what it had asked for since never left. A processor does this when it runs ahead on a guess. We do it with a whole
-machine: [guess and rewind](docs/15-guess-and-rewind.md).
+The payment company has heard nothing yet. We keep the third copy, and only its payments go out. We even kill our own gateway in the
+middle: another one starts and finishes the work, and nobody is charged twice.
 
-virtax copies and rewinds a machine. It cannot rewind what the machine told the world: a payment that was sent stays sent.
-So an agent's machine here can reach nothing but a gateway, which holds each request and ties it to the checkpoint it
-depends on. The hard part is keeping the two in agreement through copies, undos and crashes.
+**2. Guess the answer, and go back if the guess was wrong.** A program that charges a card wants an answer now, not when a person has looked.
+So the gateway saves the machine and answers "paid" at once. That is a guess, and the program goes on. Later one card is really declined:
 
-**The programs in the machine need no change.** `curl`, `wget`, Python and Node call `https://api.example.com` as they always do.
-The gateway answers in the website's place, and the request is held whole for a person to review:
+```
+{"pid":11,"orders":16,"waiting":0,"jammed":"","declined":[12]}
+```
+
+The machine went back **by itself** to the moment it asked. The same program heard "declined" this time, and what it had wanted to send
+after the wrong guess never left. A processor does the same when it runs ahead on a guess. [How it works](docs/15-guess-and-rewind.md).
+
+**3. Do this to programs that know nothing of it.** `curl`, `wget`, Python and Node call `https://api.example.com` as they always do. The
+gateway answers in the website's place. You see each request in full before it leaves:
 
 ```
 eff_7  held  api.payments.example
@@ -43,19 +48,61 @@ eff_7  held  api.payments.example
   | euros=5
 ```
 
-They send no key, so a checkpoint must never fall between a request and its answer, and a copy must not wait on a connection
-that died with its old address. [How we solved both](docs/14-ordinary-programs.md), and what still does not work.
+## Try it
 
+**On any computer** with Node 24 or later. This needs no virtax, and runs our tests, random crashes included:
+
+```sh
+npm ci --ignore-scripts && npm run check && npm test
 ```
-$ undo checkpoint $SHOP jammed      # memory, processes and disks
-$ undo fork cp_1                    # a copy that goes on from there; as many as you like
-$ undo checkpoint $COPY repaired     # cp_4: the copy, once a fix has been tried in it
-$ undo review cp_4                  # what this copy would send, in full
-$ undo commit cp_4 eff_1,eff_2,…    # exactly that is sent, in order; every other copy is given up
-$ undo back $MACHINE cp_1           # or: put a machine back, and discard what it asked for since
+
+**The whole demo**, on a Linux server that you can spare: x86-64 with KVM, kernel 6.17 or later (Ubuntu 26.04 has it), 100 GB of disk, Docker,
+Node 24, and `sudo` without a password. It installs virtax on that server. The screen is at `http://127.0.0.1:8090` while it runs.
+
+```sh
+npm ci --ignore-scripts
+demo/rehearse.sh                      # REHEARSE_PAUSE=1 demo/rehearse.sh waits for Enter between the parts
 ```
+
+**By hand**, once that has run. `undo` is short for `sudo -E node src/cli.ts`:
+
+```sh
+source .virtax/env
+undo start NAME IMAGE        # a machine that can reach nothing but the gateway
+undo checkpoint MACHINE      # save it, memory and disks
+undo fork CHECKPOINT         # a copy that goes on from there; as many as you like
+undo review CHECKPOINT       # all that would be sent, in full
+undo commit CHECKPOINT …     # send exactly that. Every other copy is given up
+undo back MACHINE CHECKPOINT # or put the machine back, and forget what it asked for since
+```
+
+**Every test and every number again:** `./bench.sh`. There is no website to visit: it is a system that you run. The proof is
+[the workflow](.github/workflows/virtax.yml) that installs virtax from nothing and runs it all on every pull request.
+
+## Numbers
+
+On GitHub's servers, with 4 virtual CPUs. [All of them, with the command that measures each](docs/16-numbers.md).
+
+| What | Measured |
+|---|---|
+| The demo above, with a killed gateway and a declined card | right in 10 of 10 runs |
+| Random histories of saves, undos, copies and crashes, checked after every step | 100,000 histories, 518,163 crashes, 0 broken promises |
+| Faults that we put in on purpose, to test those checks | 12 of 12 noticed |
+| Putting a machine back after a wrong guess | median 316 ms, slowest 426 ms, 10 runs |
+| Saving a running machine | median 79 ms, slowest 192 ms, 12 runs |
+| A copy of a running machine, until it can be used | 204 ms. A new machine from nothing takes 1,271 ms |
+
+## How it uses virtax
+
+- **Points** are the saves: memory, programs and disks at one instant. An undo and a copy are machines started from one.
+- **A host service** is the gateway. Machines reach it though they can reach nothing else, and virtax's `WhoIs` says which machine is asking.
+- **Egress and networks** make the gateway the only way out. Each machine has a network of its own.
+- **Exec and files** put the websites' names and our certificate into the machine. After an undo they close the connections that are dead.
+- **Copy-on-write disks** make the disk of a copy cost nothing until something is written.
 
 ## How it is built
+
+The hard part is that the machine and the outside world must always agree, also when something dies half-way.
 
 | Part | What it does | Where | The trick |
 |---|---|---|---|
@@ -71,6 +118,8 @@ $ undo back $MACHINE cp_1           # or: put a machine back, and discard what i
 | The tests | Random histories, kills at every step that matters, faults planted on purpose. | [`test/`](test) | The world below keeps its own books and never reads the ledger's opinion. |
 | The kill-tests | The same promises on a real virtax, with the gateway and the undo killed at every step, and the numbers recorded. | [`killtests/`](killtests) | Each run writes its raw numbers to `.results/`; the committed copies live in [`docs/bench`](docs/bench). |
 
+It uses no other library than `virtax` when it runs. [The spec](docs/11-project-spec.md) explains the protocol. To read the code, start with [`src/ledger.ts`](src/ledger.ts).
+
 ## What it promises
 
 1. Nothing leaves that was not committed, and a commit releases exactly what was reviewed.
@@ -81,122 +130,27 @@ $ undo back $MACHINE cp_1           # or: put a machine back, and discard what i
 6. A program gets a guess only where a route says so. A person wrote the guess, never a model, and the reviewer sees it as one.
 7. When a guess was wrong, nothing that was asked for after it leaves. The machine goes back to the moment it asked, and gets the true answer.
 
-**What it does not:** a released effect cannot be undone, a commit is ordered but not atomic, only what goes through the
-gateway is held, and a machine can be saved 63 times, of which guesses use 60 at most. The full list is in [doc 13](docs/13-attack.md#what-we-still-cannot-promise).
+**And what it does not:**
 
-## Try it
+- What was sent stays sent. If the third of five fails, two have left and the rest wait for you.
+- **A "no" blocks everything behind it** until you say `undo pass`, unless the program has already heard it.
+- Only what goes through the gateway is held. That is HTTP and HTTPS, not a mail server or a database outside the machine.
+- A machine can be saved 63 times, and each guess uses one. So it is not for long work yet.
+- No real AI model has run the demo yet. The fixes above are scripts of ours.
 
-Each step stands on the ones before it.
+[The full list](docs/13-attack.md#what-we-still-cannot-promise).
 
-```sh
-# 1. The tests, anywhere (Node 24 or later):
-npm ci --ignore-scripts && npm run check && npm test
+## What is new
 
-# 2. The smallest unit — how an ordinary program's connection survives a gate.
-#    No virtax needed:
-node --test test/lines.test.ts
+Everything here was made during the hackathon, from 22 December 2026.
 
-# 3. One end-to-end action, on a real virtax, on a Linux server you can spare:
-#    x86-64, KVM, kernel 6.17 or later (Ubuntu 26.04 has it), Docker, Node 24,
-#    and sudo without a password. This installs virtax on it and runs the demo:
-npm ci --ignore-scripts
-infra/up.sh
-source .virtax/env
-killtests/04-three-copies.sh
+The parts are older ideas. Holding a machine's output until it is saved is from
+[Remus](https://www.usenix.org/legacy/event/nsdi08/tech/full_papers/cully/cully_html/index.html) (2008), and running ahead on a guess from
+[Speculator](https://web.eecs.umich.edu/~pmchen/papers/nightingale05.pdf) (2005). [Cordon](https://arxiv.org/abs/2606.17573) and
+[AaOS](https://arxiv.org/abs/2612.14107) give agents an outbox, and [Atomix](https://arxiv.org/abs/2602.14849) releases only the effects of the
+branch that won. Our part is to join these at the edge of a whole running machine, memory included, and to attack the join until it holds.
 
-#    And guess and rewind, whose routes name a guess:
-demo/rehearse.sh        # kill-test 9, with a screen at http://127.0.0.1:8090
-( source killtests/routes.sh 06-guess; infra/up.sh ) && killtests/06-guess.sh
+## Read more
 
-# 4. The benchmark: the random histories, then every kill-test, each with the routes
-#    it needs. It publishes to docs/bench/ only when all of them pass:
-./bench.sh
-
-# 5. Live: there is no live URL — this is a machine you run, not a website. The
-#    standing proof is the virtax workflow, which installs virtax from nothing on a
-#    free GitHub runner and runs the tests and each kill-test on every pull request:
-#    .github/workflows/virtax.yml
-```
-
-## Numbers
-
-Every number below was measured on our own runs, on GitHub runners with 4 CPUs, themselves virtual machines. They are single runs, unless
-it says ten: then each was on a server of its own, by [this workflow](.github/workflows/ten-times.yml). Kill-tests 6 and 9 need
-[routes of their own](killtests/routes.sh), as shown above.
-Where the baseline is `—`, we measured no alternative and give the number as it is. The agent and the fixes are scripts,
-not a model. Raw results: [docs/bench](docs/bench).
-
-| Metric | Measured | Baseline | Source file | Rerun command |
-|---|---|---|---|---|
-| Random histories of asking, checkpoint, undo, fork, commit and crash, checked after every step against books the ledger cannot read | 0 broken promises in 100,000 histories with 518,163 crashes | twelve faults put in on purpose, six of them about guesses: each one noticed | [`test/histories.test.ts`](test/histories.test.ts) | `HISTORIES=25000 SEED=1000000 npm test` (also seeds 2, 3 and 4 million) |
-| The gateway killed with SIGKILL at each step that matters | nothing sent twice under two keys, nothing lost silently | — | [`test/gateway.test.ts`](test/gateway.test.ts) | `npm test` |
-| **On a real virtax:** the jammed shop above, with the gateway killed after 10 of 37 payments and one of them in doubt | 37 payments, one for each customer, and nothing from the other copies | the same demo's other fixes, in the run quoted above: restart charges nobody for 18 orders, charge-again charges 19 customers twice | [`docs/bench/04-three-copies.json`](docs/bench/04-three-copies.json) | `killtests/04-three-copies.sh` |
-| **On a real virtax:** a shop that knows nothing of us, served on guesses, with the gateway killed and one card really declined | 10 of 10 runs: the kept copy went back by itself, every good card was charged once, and nothing asked for after the wrong guess left | — | [`docs/bench/09-declined-ten-times.json`](docs/bench/09-declined-ten-times.json) | `killtests/09-declined.sh` |
-| **On a real virtax:** a Python program that asks once, with no time limit, and was guessed wrong | 10 of 10 runs: the same process got the true answer, without an error | — | [`docs/bench/06-guess-ten-times.json`](docs/bench/06-guess-ten-times.json) | `killtests/06-guess.sh` |
-| Putting a machine back after a wrong guess, 10 runs | median 316 ms, slowest 426 ms | — | [`docs/bench/09-declined-ten-times.json`](docs/bench/09-declined-ten-times.json) | `killtests/09-declined.sh` |
-| **On a real virtax:** an agent that never stops asking, through 12 undos, with the gateway killed 3 times and the undo command 6 times | the receiver got steps 1 to 2,192, once each and in order; 1,560 undone ones never left | — | [`docs/bench/03-outbox.json`](docs/bench/03-outbox.json) | `killtests/03-outbox.sh` |
-| **On a real virtax:** an unchanged Python loop, with no key and no time limit, calling a website over HTTPS through 12 undos that each broke a call off | the website got steps 1 to 1,775, once each and in order; with the gateway killed 3 more times, the one request made twice was marked for the reviewer | — | [`docs/bench/05-normal-programs.json`](docs/bench/05-normal-programs.json) | `killtests/05-normal-programs.sh` |
-| **On a real virtax:** an agent's session that exists only in memory, damaged and undone | the same process goes on from the same thought | — | [`docs/bench/02-session.json`](docs/bench/02-session.json) | `killtests/02-session.sh` |
-| A fork of a running machine, until it is usable | 204 ms | a new machine from nothing: 1,271 ms cold boot | [`docs/bench/01-platform.json`](docs/bench/01-platform.json) | `killtests/01-platform.sh` |
-| A checkpoint of the running agent, 12 runs | median 79 ms, slowest 192 ms | — | [`docs/bench/03-outbox.json`](docs/bench/03-outbox.json) | `killtests/03-outbox.sh` |
-| An undo, until virtax reports the machine running, 6 runs | median 128 ms, slowest 132 ms | — | [`docs/bench/03-outbox.json`](docs/bench/03-outbox.json) | `killtests/03-outbox.sh` |
-| Asking for an effect until it is safely held, 2,192 runs | median 1.74 ms, 7.9 ms at the 99th percentile | — | [`docs/bench/03-outbox.json`](docs/bench/03-outbox.json) | `killtests/03-outbox.sh` |
-| Three copies of the running shop made at once, until all three run, one run | 1,097 ms | — | [`docs/bench/04-three-copies.json`](docs/bench/04-three-copies.json) | `killtests/04-three-copies.sh` |
-| An undo until the session is readable again, 5 runs | median 205 ms | — | [`docs/bench/02-session.json`](docs/bench/02-session.json) | `killtests/02-session.sh` |
-
-## One honest negative result
-
-**A declined effect blocks every effect after it, until a person lets them go on.** A commit releases effects in order, and
-nothing skips past a "no": while one effect is declined, the next one sits in the ledger, approved but not sent, until a
-person runs `undo pass`. Only a "no" that the program has already heard, after a rewind, blocks nobody. `test/gateway.test.ts` checks this — after a rejection the next effect waits
-([the attack doc](docs/13-attack.md#what-we-still-cannot-promise) keeps the full list of what we cannot promise).
-
-## How it uses virtax
-
-- **Points** are the checkpoints: memory, processes and disks at one instant. Undo and forks are machines started from them.
-  ([`src/controller.ts`](src/controller.ts))
-- **A host service** is the gateway. Machines reach it with egress shut, and `WhoIs` tells it which machine is asking.
-  ([`src/gateway.ts`](src/gateway.ts), [`infra/up.sh`](infra/up.sh))
-- **Exec and files in the machine** give ordinary programs the websites' names and our certificate, and after an undo close
-  the connections that virtax's new address leaves dead. ([`src/controller.ts`](src/controller.ts), [`guest/cut.c`](guest/cut.c))
-- **Egress and networks** make it the only way out: egress lets nothing out, and each machine has a network of its own.
-  ([`src/controller.ts`](src/controller.ts))
-- **Copy-on-write disks** make each branch's disk a copy that costs nothing until it is written.
-
-[The spec](docs/11-project-spec.md) explains the protocol. The code is small: start with [`src/ledger.ts`](src/ledger.ts).
-
-## What was built during the hackathon
-
-Everything in this repository was made during the hackathon, from 22 December 2026. It uses the `virtax` SDK and no other
-library at run time.
-
-## Where the ideas come from
-
-Holding a VM's output until its checkpoint commits is from [Remus](https://www.usenix.org/legacy/event/nsdi08/tech/full_papers/cully/cully_html/index.html) (2008).
-[Cordon](https://arxiv.org/abs/2606.17573) and [AaOS](https://arxiv.org/abs/2612.14107) give agents an outbox, and [Atomix](https://arxiv.org/abs/2602.14849)
-releases only the winning branch's effects. [Speculator](https://web.eecs.umich.edu/~pmchen/papers/nightingale05.pdf) (2005) runs a process ahead on a guess and rolls
-it back. Our part is joining these with memory-inclusive points at the edge of the machine, and testing the join.
-
-## For the team
-
-[GOAL](GOAL.md) · [PLAN](PLAN.md) · [VISION](VISION.md) · [CONTRIBUTING](CONTRIBUTING.md) · [AGENTS](AGENTS.md)
-
-## How we got here
-
-| # | Doc | What's in it |
-|---|---|---|
-| 1 | [Event brief](docs/01-event-brief.md) | Rules, dates, prizes, judging criteria, submission requirements |
-| 2 | [The judges](docs/02-judges.md) | Who scores us: the virtax/boxd team, their backgrounds, values, what impresses them |
-| 3 | [Competition landscape](docs/03-competition.md) | What virtax is, what others are already building, where the gaps are |
-| 4 | [Winning patterns](docs/04-winning-patterns.md) | Past winners of comparable hackathons, the Arcy deep-dive, what actually wins |
-| 5 | [Accessibility angle](docs/05-accessibility-angle.md) | Honest assessment of the social-impact angle |
-| 6 | [Ideas & scoring](docs/06-ideas-and-scoring.md) | The 3 candidates, the scoring matrix, the winner |
-| 7 | [Premortem](docs/07-premortem.md) | "It failed — here's why": 7 failure modes analyzed, and the plan fixes |
-| 8 | [Proposed plan](docs/08-plan.md) | The spike-first schedule (draft, pending team confirmation) |
-| 9 | [Arcy deep-dive](docs/arcy-deep-dive/00-overview.md) | Learning-only analysis of the Arcy winner: architecture, frontend/UX craft, team tooling, product strategy — **concepts only, zero code copied** |
-| 10 | [Head-to-head](docs/10-head-to-head.md) | Premortem × 10 agents: "Undo for agents" vs "Sandbox platform" — verdict, fixes, prior-art map, kill-tests |
-| 11 | [Project spec](docs/11-project-spec.md) | The selected product: architecture, demo script, honest-claims contract, scope boundaries |
-| 12 | [Kill-tests](docs/12-kill-tests.md) | The 48-hour battery to run before writing any code — with exact commands and decision rules |
-| 13 | [The idea under attack](docs/13-attack.md) | Six agents against the idea: what broke, what changed, prior art, what we cannot promise |
-| 14 | [Ordinary programs](docs/14-ordinary-programs.md) | How programs that know nothing of us are held, and what does not work |
-| 15 | [Guess and rewind](docs/15-guess-and-rewind.md) | Believable answers at once, and a rewind when one was wrong: how it works, what it costs, what we measured |
+[Guess and rewind](docs/15-guess-and-rewind.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) ·
+[How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Contributing](CONTRIBUTING.md)

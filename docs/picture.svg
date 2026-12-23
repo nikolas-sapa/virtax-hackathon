@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="t">One running machine, three copies, one kept</title>
+  <desc id="d">A jammed shop with 16 orders in its memory is copied three times while it runs. One copy is restarted and loses the orders. One charges four customers twice. One is right. A gateway holds what all three want to send. Only the right copy's payments reach the payment company.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59655f"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b6b3a"/></marker>
+  </defs>
+  <rect width="960" height="430" rx="12" fill="#f7f9f8"/>
+  <g font-size="14" fill="#59655f">
+    <text x="28" y="38">1. A shop is stuck</text>
+    <text x="300" y="38">2. Three copies, a fix in each</text>
+    <text x="626" y="38">3. All is held</text>
+    <text x="776" y="38">4. One is let go</text>
+  </g>
+
+  <rect x="28" y="165" width="184" height="110" rx="8" fill="#fff" stroke="#16201b" stroke-width="2"/>
+  <g fill="#16201b"><text x="44" y="197" font-size="18" font-weight="650">The running shop</text>
+  <g font-size="14"><text x="44" y="222">16 orders, only in</text><text x="44" y="241">its memory</text></g></g>
+
+  <g fill="none" stroke="#59655f" stroke-width="2" marker-end="url(#a)">
+    <path d="M212 205C255 205 255 115 296 115"/><path d="M212 220H296"/><path d="M212 235C255 235 255 325 296 325"/>
+  </g>
+
+  <g fill="#fff" stroke="#b9c2bd" stroke-width="2"><rect x="300" y="70" width="250" height="88" rx="8"/><rect x="300" y="176" width="250" height="88" rx="8"/></g>
+  <rect x="300" y="282" width="250" height="88" rx="8" fill="#fff" stroke="#0b6b3a" stroke-width="3"/>
+  <g font-size="18" font-weight="650" fill="#16201b"><text x="318" y="102">Restart it</text><text x="318" y="208">Charge everyone again</text><text x="318" y="314">Fix the one bad amount</text></g>
+  <g font-size="14"><g fill="#9c2f1b"><text x="318" y="125">All 16 orders are lost</text><text x="318" y="231">4 customers would pay twice</text></g><text x="318" y="337" fill="#0b6b3a">Every customer would pay once</text></g>
+  <g font-size="14" fill="#59655f"><text x="318" y="145">thrown away</text><text x="318" y="251">thrown away</text><text x="318" y="357" fill="#0b6b3a" font-weight="650">kept</text></g>
+
+  <g stroke="#59655f" stroke-width="2" marker-end="url(#a)"><path d="M550 114H620"/><path d="M550 220H620"/></g>
+  <path d="M552 326H620" stroke="#0b6b3a" stroke-width="3" marker-end="url(#g)"/>
+  <rect x="626" y="58" width="84" height="324" rx="8" fill="#16201b"/>
+  <g font-size="16" fill="#fff" text-anchor="middle"><text x="668" y="198" font-weight="650">Our</text><text x="668" y="219" font-weight="650">gateway</text></g>
+  <g font-size="13" fill="#d5dbd7" text-anchor="middle"><text x="668" y="244">a person</text><text x="668" y="261">says yes</text></g>
+
+  <path d="M710 326H772" stroke="#0b6b3a" stroke-width="3" marker-end="url(#g)"/>
+  <rect x="776" y="260" width="156" height="122" rx="8" fill="#fff" stroke="#16201b" stroke-width="2"/>
+  <g fill="#16201b"><text x="792" y="292" font-size="18" font-weight="650">The payment</text><text x="792" y="313" font-size="18" font-weight="650">company</text>
+  <g font-size="14"><text x="792" y="339">hears only from</text><text x="792" y="358">the copy we kept</text></g></g>
+  <text x="28" y="410" font-size="14" fill="#59655f">The copies we throw away never happened: not inside the machine, and not outside it.</text>
+</svg>
