@@ -1,7 +1,7 @@
 # 11 — Project spec: Undo for AI agents
 
 Status: core built and tested; see [PLAN.md](../PLAN.md) for what is left. Everything here is built, except where it says *planned*.
-The planned next step, believable answers and a rewind when one was wrong, is in [doc 15](15-guess-and-rewind.md). This replaces the first spec, after
+Believable answers, and a rewind when one was wrong, are in [doc 15](15-guess-and-rewind.md). This replaces the first spec, after
 [the attack](13-attack.md). The first one is in git history.
 
 ## In one sentence
@@ -81,7 +81,7 @@ How, and what does not work: [doc 14](14-ordinary-programs.md).
 | too much: 10,000 effects or 16 Mi characters over the agent's whole history | `429 too-much` |
 | the same request as one that left before an undo | `409 already-left`; with `Undo-Repeat: yes` it is held and marked for the reviewer |
 
-*Planned:* where a route says so, a believable answer instead of "held", and the true one after a rewind if they differ.
+Where a route names a guess, the program gets that instead of "held", and the true answer after a rewind if they differ ([doc 15](15-guess-and-rewind.md)).
 
 Credentials for receivers live in the gateway. The agent never has them.
 
@@ -101,7 +101,7 @@ An agent that calls a model needs a route that passes through at once: open, see
 5. **2:00** An agent that never stops asking, undone 12 times and killed 9 times: every step once, in order.
 6. **2:30** What it does not promise, and how to run it.
 
-If guess and rewind works, step 5 becomes a card that is really declined after the commit: the machine goes back to that
+With guess and rewind, which kill-test 9 tests, step 5 becomes a card that is really declined after the commit: the machine goes back to that
 moment, and the agent deals with it ([doc 15](15-guess-and-rewind.md#the-demo-we-want)).
 
 The fixes are scripted for now, and we say so. A small read-only screen may replace the terminal; it adds nothing else.

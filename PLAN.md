@@ -4,8 +4,8 @@ Who does what, by when, and what "done" means. Background: [GOAL](GOAL.md) · [s
 
 **Proposed on 22 December; the team confirms it at the next sync.** The numbers are the GitHub issues. The overview is #34.
 
-**The next big step is guess and rewind** ([doc 15](docs/15-guess-and-rewind.md)). It starts with an experiment. If that fails, the three-copies demo,
-which works today, is our entry.
+**Guess and rewind works on a real virtax** ([doc 15](docs/15-guess-and-rewind.md)). By 27 December at noon the team says whether it is our entry. If not, the
+three-copies demo is.
 
 Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 1st are free, and stay free.
 
@@ -21,6 +21,7 @@ Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 
 | #11, #12 | Checkpoints with labels, `undo` command with honest timings | `src/`, `npm test` |
 | #14 | Three copies of a jammed shop, one is kept, on a real virtax | `docs/bench/04-three-copies.json` |
 | #28 | Ordinary programs (curl, wget, Python, Node) held without changing them | `docs/bench/05-normal-programs.json`, [doc 14](docs/14-ordinary-programs.md) |
+| #35 to #38 | Guess and rewind: a declined card, noticed by a shop that was never changed, with nobody running a command | `docs/bench/09-declined-ten-times.json`, [doc 15](docs/15-guess-and-rewind.md) |
 | new | Ledger, gateway, crash tests, the live test, CI | `test/`, `killtests/03-outbox.sh` |
 
 ## 23 December
@@ -29,7 +30,6 @@ Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 
 |---|---|---|---|
 | #6 | **All three join the Discord, star the repo, register the team** | all | Screenshot in the issue |
 | #1 | A server of our own: GCP, Intel N2, **Ubuntu 26.04**, nested virtualization | 🟦 | `infra/up.sh` and all kill-tests pass on it |
-| #35 | **The experiment: a rewound program gets the true answer and notices nothing** | 🟦 | Ten times out of ten on a real virtax. Decided by 27 December, noon |
 | #7 | Ask in the Discord: does restoring reset the 64-layer limit? How often may one capture? | 🟨 | Answers in the issue |
 | – | Read the spec and the code; agree on the cuts below | all | Said in the issue |
 
@@ -37,10 +37,7 @@ Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 
 
 | Issue | Task | Who | Done when |
 |---|---|---|---|
-| #29 | Remove old checkpoints, and a clear refusal near 64 layers. **Guess and rewind needs this** | 🟦 | A test takes 100 checkpoints in a row |
-| #36 | If #35 worked: the relay, and saving a machine while a program waits | 🟦 | Kill-tests 3 to 5 still pass |
-| #37 | If #35 worked: answer with a guess, compare, rewind when it was wrong | 🟦 | Promises 6 and 7 in the random histories, each with a planted fault |
-| #38 | If #35 worked: made-up ids become the true ones | 🟩 | A later request uses an earlier payment's id |
+| #29 | Remove what histories that are over still keep in the pool. More than 63 saves of one machine is not possible: removing old ones does not help | 🟦 | The pool is no fuller after ten undos than after one |
 | #8 | A real agent writes the fixes itself, given only the shop's status and `demo/live.ts` | 🟩 | One of its fixes is kept, chosen by the same check |
 | #31 | One read-only screen: three copies and the payment log | 🟨 | Shows the ledger and the log, and nothing of its own |
 | #30 | A route that lets reading, or the agent's own model calls, pass at once, logged | 🟦 | A test; the spec says what it leaks |

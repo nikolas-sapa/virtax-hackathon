@@ -29,7 +29,7 @@ checkpoint it depends on. Undo rewinds the machine and discards what was held si
 | Forks on one network | They reach each other whatever egress says, so a loser could send through the winner | A network for each machine |
 | "Exactly once" | A crash between sending and hearing back cannot be decided without the receiver's help | Such an effect is `unknown`; tried again only if the receiver honours idempotency keys |
 | Undo, then the agent pays again | It has forgotten that it paid | The gateway remembers, and refuses the same request unless the agent insists and a person commits it |
-| Unlimited checkpoints | A machine's memory can have 64 layers; past that a capture fails | Checkpoint before risky steps, not at every step. **Pruning is still to do** |
+| Unlimited checkpoints | A machine can be saved 63 times; the next save never ends, also after the old ones are removed ([doc 15](15-guess-and-rewind.md#saves-cost-something)) | Checkpoint before risky steps, not at every step. We refuse the 64th and say so |
 
 ### And the code, attacked in turn
 
@@ -80,6 +80,6 @@ handle external effects. We compete on a hard promise that is precisely stated a
 - A commit is ordered, not atomic: if the third effect fails, two have left. The rest wait.
 - Recognising a repeat is by exact match. The same payment in other words is not caught.
 - An agent that needs the real answer to a held request has to wait for the commit. It gets a receipt, never a fake success.
-  [Doc 15](15-guess-and-rewind.md) plans to change this: a guess that the reviewer sees, and a rewind when it was wrong.
+  [Doc 15](15-guess-and-rewind.md) changes this where a route names a guess: the reviewer sees it, and the machine goes back when it was wrong.
 - One worker only. Nothing here protects against root on the server, or a person who commits something harmful.
 - A database outside the machine is not undone. Only what goes through the gateway is held.

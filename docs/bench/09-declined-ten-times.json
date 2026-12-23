@@ -1,0 +1,221 @@
+{
+  "test": "09-declined",
+  "what": "ten runs, each on a GitHub server of its own",
+  "run": "51324771770",
+  "commit": "55148eb",
+  "virtax": "0.1.18",
+  "passed": 10,
+  "of": 10,
+  "runs": [
+    {
+      "at": "2026-12-23T11:52:08Z",
+      "host": {
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "orders": 16,
+        "declined_order": 13,
+        "ms_for_each_order_on_a_guess": 939,
+        "saves_for_a_guess": 35,
+        "save_ms": {
+          "median": 270,
+          "slowest": 1765
+        },
+        "rewind_ms": 342
+      }
+    },
+    {
+      "at": "2026-12-23T11:55:03Z",
+      "host": {
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "orders": 16,
+        "declined_order": 11,
+        "ms_for_each_order_on_a_guess": 927,
+        "saves_for_a_guess": 37,
+        "save_ms": {
+          "median": 208,
+          "slowest": 1923
+        },
+        "rewind_ms": 302
+      }
+    },
+    {
+      "at": "2026-12-23T11:51:51Z",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "orders": 16,
+        "declined_order": 13,
+        "ms_for_each_order_on_a_guess": 1064,
+        "saves_for_a_guess": 35,
+        "save_ms": {
+          "median": 189,
+          "slowest": 1847
+        },
+        "rewind_ms": 287
+      }
+    },
+    {
+      "at": "2026-12-23T11:51:57Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "orders": 16,
+        "declined_order": 9,
+        "ms_for_each_order_on_a_guess": 937,
+        "saves_for_a_guess": 39,
+        "save_ms": {
+          "median": 113,
+          "slowest": 697
+        },
+        "rewind_ms": 426
+      }
+    },
+    {
+      "at": "2026-12-23T11:54:22Z",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "orders": 16,
+        "declined_order": 13,
+        "ms_for_each_order_on_a_guess": 879,
+        "saves_for_a_guess": 35,
+        "save_ms": {
+          "median": 182,
+          "slowest": 1803
+        },
+        "rewind_ms": 236
+      }
+    },
+    {
+      "at": "2026-12-23T11:51:47Z",
+      "host": {
+        "cpu": "Intel(R) Xeon(R) 6975P-C",
+        "cpus": 4,
+        "kernel": "7.0.0-1021-aws",
+        "virtualization": "amazon"
+      },
+      "pass": true,
+      "numbers": {
+        "orders": 16,
+        "declined_order": 11,
+        "ms_for_each_order_on_a_guess": 563,
+        "saves_for_a_guess": 37,
+        "save_ms": {
+          "median": 89,
+          "slowest": 1031
+        },
+        "rewind_ms": 321
+      }
+    },
+    {
+      "at": "2026-12-23T11:52:11Z",
+      "host": {
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "orders": 16,
+        "declined_order": 10,
+        "ms_for_each_order_on_a_guess": 1169,
+        "saves_for_a_guess": 38,
+        "save_ms": {
+          "median": 226,
+          "slowest": 1966
+        },
+        "rewind_ms": 337
+      }
+    },
+    {
+      "at": "2026-12-23T11:53:09Z",
+      "host": {
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "orders": 16,
+        "declined_order": 11,
+        "ms_for_each_order_on_a_guess": 1127,
+        "saves_for_a_guess": 37,
+        "save_ms": {
+          "median": 265,
+          "slowest": 2280
+        },
+        "rewind_ms": 423
+      }
+    },
+    {
+      "at": "2026-12-23T11:55:00Z",
+      "host": {
+        "cpu": "Intel(R) Xeon(R) 6975P-C",
+        "cpus": 4,
+        "kernel": "7.0.0-1021-aws",
+        "virtualization": "amazon"
+      },
+      "pass": true,
+      "numbers": {
+        "orders": 16,
+        "declined_order": 11,
+        "ms_for_each_order_on_a_guess": 560,
+        "saves_for_a_guess": 37,
+        "save_ms": {
+          "median": 89,
+          "slowest": 1058
+        },
+        "rewind_ms": 226
+      }
+    },
+    {
+      "at": "2026-12-23T11:51:51Z",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "orders": 16,
+        "declined_order": 9,
+        "ms_for_each_order_on_a_guess": 888,
+        "saves_for_a_guess": 39,
+        "save_ms": {
+          "median": 186,
+          "slowest": 1954
+        },
+        "rewind_ms": 312
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 # 15 — Guess and rewind
 
-22 December 2026. **A plan. None of this is built.** It becomes the main story only if the experiment below works.
+Planned on 22 December 2026, **built and tested on a real virtax on 23 December**. Whether it becomes the main story is for the team to
+say, by 27 December at noon.
 
 ## The idea
 
@@ -16,28 +17,27 @@ do that with a whole running machine:
 **Why:** today a program is told "held". One that needs the website's answer is stuck there, which is our biggest weakness
 ([doc 14](14-ordinary-programs.md#what-it-does-not-do)). Undo then stops being only a button. It is how the system recovers.
 
-## What we have, and what is missing
+## How it works
 
-| Part | Now |
+| Part | Where |
 |---|---|
-| Requests of unchanged programs are held whole | Built, tested on a real virtax |
-| Machines are saved and rewound with their memory | Built, tested on a real virtax |
-| Requests leave in order, and a crash loses and repeats nothing silently | Built, tested on a real virtax |
-| An answer that is a guess | **Missing** |
-| A save while a program waits for its answer | **Missing.** Today a checkpoint waits until no program is in the middle of a request |
-| A rewound program that notices nothing | **Missing.** Today its connection breaks |
-| Comparing the guess with the true answer | **Missing** |
-| Keeping the true answer whole, to hand it back | **Missing.** Today only the status and the first 2,000 characters are kept |
-| Something that saves and rewinds by itself | **Missing.** Today only the `undo` command does, when a person runs it. The gateway has no right to |
+| The relay: programs talk to it inside their own machine, so their connection lives on in a copy | `guest/relay.py` |
+| The guess: served only once a save holds the request, with ids that we made up in it | `src/gateway.ts` |
+| Who believes what: which machine to save, which one to put back, and what may never leave | `src/ledger.ts` |
+| The watcher: a service of its own that saves and puts back, and that nobody has to start or tell | `src/watcher.ts`, `infra/watcher.sh` |
+| The true answer against the guess, and the true ids in place of the made-up ones | `src/sender.ts` |
+
+A route names its guess when the server is set up: `ROUTES` in `infra/up.sh`. The machine's image needs `python3` for the relay. Without it
+its programs are told "held", as before, and `undo start` says so.
 
 ## The hard parts
 
 ### A rewound program must not notice
 
 A copy has a new address, so its connections to the gateway are dead. But a connection that stays **inside** the machine,
-on `127.0.0.1`, should live on in the copy, for that address does not change.
+on an address of its own, lives on in the copy, for that address does not change.
 
-So the plan is a small relay inside the machine. The program talks to the relay, and the relay talks to the gateway. After a rewind only the
+So there is a small relay inside the machine. The program talks to the relay, and the relay talks to the gateway. After a rewind only the
 relay's own connection is dead. It asks again, with a key that it keeps in its memory, and passes the true answer on. The program has
 waited a little longer, and that is all. The key also stops the relay's own second
 tries from being held twice. A program that gives up and asks again is still held twice, as today.
@@ -45,7 +45,8 @@ tries from being held twice. A program that gives up and asks again is still hel
 HTTPS must then end in the relay, so each machine needs a certificate's key. A program with root could read it, and could
 only fool programs in its own machine: machines cannot reach each other.
 
-**This is reasoned, not tested. The experiment is about exactly this.**
+The relay is on `127.0.0.2`. When virtax starts a copy, it writes the copy's name over every line of `/etc/hosts` that begins with
+`127.0.0.1`, and the websites' names were gone. We found this only on a real virtax.
 
 ### Some guesses are always wrong
 
@@ -55,7 +56,7 @@ the made-up one in what it receives. The machine never learns the difference.
 
 This works only while the id is passed on as it is. If a program hashes, shortens or encodes it, we cannot find it. The reviewer sees every made-up id.
 
-This changes promise 1. What is sent would be what was reviewed, **except that each listed made-up id is replaced by the true one**.
+This changes promise 1. What is sent is what was reviewed, **except that each listed made-up id is replaced by the true one**.
 Nothing else may change.
 
 ### What counts as wrong
@@ -73,12 +74,19 @@ A real answer always has a time and a request number that no guess can match. So
 reviewer sees that list. The program keeps the guess for those fields.
 
 The sender must stop at a wrong guess whatever its status, even a "200". And once the program has the true answer, that request must no
-longer block the ones after it. Today a refused request blocks them until a person runs `undo pass`.
+longer block the ones after it, also when it was refused.
+
+### A copy believes the guess too
+
+A machine is copied after its program was told "paid", and a person keeps the copy. So it is not enough to put back the machine that asked.
+The ledger knows which machines went on from the guess, puts back the one that is alive, and lets nothing leave that any of them asked for since. A
+copy made while the program still waited is different: it was told nothing yet, and gets the true answer.
 
 ### Something must save and rewind by itself
 
 Today a person runs `undo`, and only that command holds the key to virtax. Here a service that always runs needs it. It must not be
-the gateway, which the machines can reach: it is a program of its own, which the gateway asks.
+the gateway, which the machines can reach: it is a program of its own, which asks the gateway what to do. It keeps no notes, so one that was
+killed half-way is started again and finishes the work.
 
 ### A person must approve again
 
@@ -87,33 +95,49 @@ rewind needs a new review.
 
 ### Saves cost something
 
-Each guess needs a save of its own. In [kill-test 5](bench/05-normal-programs.json) a checkpoint took 149 ms at the median, on a GitHub
-machine. A running machine can have 64 memory layers, and the saves fill the disk. So only routes that name a guess are saved, and
-removing old checkpoints (issue #29) must come before anything larger than the experiment. We do not know yet whether that also helps
-with the 64 layers (issue #7).
+Each guess needs a save of its own, so only routes that name a guess are saved. We measured this on two GitHub servers, on 23 December, with
+virtax 0.1.18, a Node program and 1 GiB of memory:
 
-## The experiment, before anything else (issue #35)
+- **A machine can be saved 63 times**, the saves before it was copied included. The next save never ends, and nothing says why. Removing the
+  old saves first did not change that. So the watcher stops at 60 and leaves three to the person. After those, what the machine asks for can no
+  longer be reviewed: `undo checkpoint` says so when three are left.
+- **Each save books 192 MiB of the storage pool**, and writes far less: 13.8 GiB were booked, and the pool's file was 2.1 GiB. Removing an old
+  save gives back 64 of the 192 MiB while its machine lives.
+- **When the pool is full, virtax waits in silence.** With 20 GiB, 17 of 20 runs of kill-test 9 had writes waiting for room, and now and then a machine
+  could not be stopped. All of them passed, so only a missing number gave it away. The pool is 60 GiB now, no wait for virtax in an undo or a save
+  is longer than 20 seconds, and the error says how full the pool is.
 
-One unchanged Python program charges a card and prints the answer. No key, no time limit, no second try.
+## What we measured
 
-1. It is saved while it waits, and gets the guess "paid".
-2. We commit. The payment company says "declined".
-3. The machine is rewound.
+On 23 December, on GitHub's servers (4 virtual processors, Intel and AMD, virtualization inside virtualization), virtax 0.1.18. Each test ran ten times,
+each time on a server of its own, and **passed ten times out of ten**. Nobody ran a command to save or to rewind.
 
-**It works if** the same process prints "declined", without an error, and the payment company was asked once. Ten times out of ten, on a
-real virtax. A second program, whose guess was right, must not be rewound.
+- [Kill-test 6](bench/06-guess-ten-times.json), the experiment of issue #35: a Python program, with no time limit and no second try, asks once and is told "paid".
+  The card is declined. The same process, with its memory, gets the true answer and sees no error.
+- [Kill-test 9](bench/09-declined-ten-times.json): a jammed shop in Node, 16 customers, three copies and a fix in each. We keep the right one and kill the
+  gateway while its payments go out. One card is declined, and the kept copy goes back by itself. No customer is charged twice, no parcel goes out for the
+  declined card, and no made-up id leaves.
 
-**We decide as soon as we know, and on 27 December at noon at the latest.** New features stop on the 29th. If it works, we build the rest (issues #36 to #38). If not, today's demo stays our entry. It is
-finished and tested, and nothing here may break it.
+| | Median | Ten runs |
+|---|---|---|
+| Putting the machine back, until it runs (kill-test 9) | 316 ms | 226 to 426 ms |
+| From the commit to the true answer in the program (kill-test 6) | 1515 ms | 1365 to 1963 ms |
+| A save for a guess (kill-test 9, the median of each run) | 188 ms | 89 to 270 ms |
+| The slowest save of each run | 1825 ms | 697 to 2280 ms |
 
-## New promises, only once they are tested
+In 100,000 random histories with 518,163 crashes no promise was broken.
+
+## The promises
 
 6. A program gets a guess only where a route says so, and the reviewer sees each guess.
 7. When a guess was wrong, nothing that was asked for after the save leaves. The machine goes back to the moment it asked, and gets the true answer.
 
-Both belong in `test/histories.test.ts`, with a fault put in on purpose for each, as for the first five.
+Both are checked in `test/histories.test.ts` after every step, against what each program remembers. Six of the faults put in on purpose are about
+guesses, such as a copy that keeps a wrong one, and each is noticed.
 
 ## The demo we want
+
+Kill-test 9 is this demo with our own fixes instead of an agent's.
 
 The jammed shop, as now, with a real AI agent. It repairs the shop and 37 customers are charged. It gets its answers at once and works on. We
 commit, and **one card is really declined**. The machine goes back to that moment, the agent sees the decline and deals with it. We also
@@ -122,6 +146,14 @@ kill our gateway half-way. The payment company's log is exact.
 > **Let an AI act on the real world. Nothing happens until you say so.**
 
 We do not say "give an AI root on production". A judge could take that apart with one question.
+
+## What it does not do
+
+- **It is not for long work.** Each guess is one of the 63 saves that a machine can have. Kill-test 9 has 16 customers for this reason, and the shop of
+  37 does not fit yet. Histories that are over still keep their room in the pool: issue #29.
+- **It waits for the save.** A program gets its guess only after its machine was saved, not at once.
+- **An id that a program changes is not found**, as said above. Then the made-up one would leave.
+- **A guess is as good as its rule.** On a website that says no often, most of the work is thrown away.
 
 ## What we leave out
 
