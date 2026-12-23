@@ -136,11 +136,11 @@ guesses, such as a copy that keeps a wrong one, and each is noticed.
 
 ## The demo we want
 
-Kill-test 9 is this demo with our own fixes instead of an agent's.
+`demo/rehearse.sh` is this demo, and `AGENT=yes` puts an AI agent in each copy. No real model has run it yet, only a stand-in.
 
-The jammed shop, as now, with a real AI agent. It repairs the shop and 37 customers are charged. It gets its answers at once and works on. We
-commit, and **one card is really declined**. The machine goes back to that moment, the agent sees the decline and deals with it. We also
-kill our gateway half-way. The payment company's log is exact.
+The jammed shop, with 16 customers. The agents repair it, each in its own copy, and we keep one that is right. The shop gets its answers at once
+and works on. We commit, and **one card is really declined**. The machine goes back to that moment, and the shop sees the decline and deals
+with it. We also kill our gateway half-way. The payment company's log is exact.
 
 > **Let an AI act on the real world. Nothing happens until you say so.**
 

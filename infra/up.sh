@@ -32,7 +32,9 @@ registry=$bridge:5000
 
 docker inspect undo-registry >/dev/null 2>&1 ||
     docker run -d --restart=always --name undo-registry -p "127.0.0.1:5000:5000" -p "$registry:5000" registry:2 >/dev/null
-docker build -q -t 127.0.0.1:5000/undo-gateway -f infra/Dockerfile.gateway . >/dev/null
+# Without the record of when it was built: the same files must give the same image, or virtax changes its worker, which it
+# refuses while machines run.
+docker build -q --provenance=false -t 127.0.0.1:5000/undo-gateway -f infra/Dockerfile.gateway . >/dev/null
 docker push -q 127.0.0.1:5000/undo-gateway >/dev/null
 # By digest: the worker runs this very image, and starts the gateway again when it changes.
 digest=$(docker inspect 127.0.0.1:5000/undo-gateway --format '{{index .RepoDigests 0}}' | sed 's/.*@//')

@@ -33,7 +33,8 @@ save() { # MACHINE LABEL: again when the watcher was saving it too, but not for 
 open_now() { undo ls 2>/dev/null | awk '$2 == "open" {print $3}' | sort; }
 lines_of() { wc -l <"$1" | tr -d ' '; }
 heard() { cat "$paid" "$paid.declined" "$paid.parcels" | wc -l | tr -d ' '; }
-shop() { inside "$1" 'wget -q -O - http://127.0.0.1:8080/'; }
+# An agent can leave a shop that takes a call and never answers it.
+shop() { inside "$1" 'timeout 5 wget -q -O - http://127.0.0.1:8080/'; }
 until_shop() { # MACHINE JQ-CONDITION: waits until the shop's status fits, and prints it
     local now
     for _ in $(seq 400); do
@@ -93,9 +94,11 @@ for fix in "${fixes[@]}"; do
     undo review "${sealed[$fix]}" --json >"$RESULTS/$fix.release"
     jq -r '.releases[] | select(.route == "api.payments.example") | .body' "$RESULTS/$fix.release" >"$RESULTS/$fix.charges"
     verdict=$(node demo/verdict.ts "$orders" "$RESULTS/$fix.charges") || verdict="its charges cannot be read"
-    # The charges can be right, and the rest of what would leave not: a parcel sent twice, or something nobody ordered.
+    # The charges can be right, and the rest of what would leave not: each order needs one parcel, which names the id that
+    # its own charge was given, and nothing else may leave.
     if [ "$verdict" = right ] && ! jq -e --argjson orders "$ORDERS" '(.releases | length) == $orders * 2 and
-        ([.releases[] | select(.route == "api.shipping.example") | .body | fromjson | .order] | sort) == [range(1; $orders + 1)]' "$RESULTS/$fix.release" >/dev/null
+        ([.releases[] | select(.route == "api.payments.example") | [(.body | fromjson | .order), .made[0]]] | sort) ==
+        ([.releases[] | select(.route == "api.shipping.example") | .body | fromjson | [.order, .charge]] | sort)' "$RESULTS/$fix.release" >/dev/null
     then verdict="the charges are, the rest of what would leave is not"; fi
     printf '%-17s it holds %2d orders and would charge %2d times: %s\n' "$fix" "$(jq .orders <<<"$now")" "$(lines_of "$RESULTS/$fix.charges")" "$verdict"
     if [ "$verdict" = right ]; then right=${right:-$fix} rights=$((rights + 1)); fi

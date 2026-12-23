@@ -105,7 +105,7 @@ source .virtax/env
 killtests/04-three-copies.sh
 
 #    And guess and rewind, whose routes name a guess:
-( source killtests/routes.sh 09-declined; infra/up.sh ) && killtests/09-declined.sh
+demo/rehearse.sh        # kill-test 9, with a screen at http://127.0.0.1:8090
 ( source killtests/routes.sh 06-guess; infra/up.sh ) && killtests/06-guess.sh
 
 # 4. The benchmark: the random histories, then every kill-test, each with the routes

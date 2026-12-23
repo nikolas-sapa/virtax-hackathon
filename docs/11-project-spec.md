@@ -92,16 +92,18 @@ An agent that calls a model needs a route that passes through at once: open, see
 
 ## The demo (three minutes)
 
-`killtests/04-three-copies.sh`, run live, with the payment company's log on screen all the time.
+`demo/rehearse.sh`, run live: kill-test 9, with [the screen](../demo/screen.ts) beside it. `REHEARSE_PAUSE=1` waits for Enter between the parts.
 
-1. **0:00** A shop is jammed by one order. 37 orders are in its memory and in no file. A restart would lose them.
-2. **0:25** Three copies of the running machine, at once: the same process, the same orders.
-3. **0:45** Another fix in each. One forgets everyone, one would charge people twice, one is right. The log is still empty.
-4. **1:20** Keep the right one. While its payments go out, kill the gateway. The log goes from 0 to exactly 37.
-5. **2:00** An agent that never stops asking, undone 12 times and killed 9 times: every step once, in order.
+1. **0:00** A shop knows nothing of us. It charges cards at a website, is told "paid" at once, and sends parcels. One order jams it. 16 orders
+   are in its memory and in no file: a restart would lose them. The payment company has heard nothing.
+2. **0:30** Three copies of the running machine, at once: the same process, the same orders. An AI agent works in each, each a different model. It
+   is told the goal and has to find out what is wrong. The same check judges every copy, and one that is right is kept. (The script
+   says yes in the person's place, here and in 5. Enter only sets the pace.)
+3. **1:15** While its payments go out, kill the gateway. Another one finishes the work.
+4. **1:40** One card is really declined, long after the shop sent that parcel. Nobody runs a command: the machine goes back to the moment it
+   asked, the same process hears "declined", and serves the others again. What it had asked for since never left.
+5. **2:10** A second look, and the rest is released. The log is exact: 15 payments, 1 declined, no parcel for that order.
 6. **2:30** What it does not promise, and how to run it.
 
-Guess and rewind is our entry, so step 5 becomes a card that is really declined after the commit: the machine goes back to that
-moment by itself, as in kill-test 9, and the shop deals with it ([doc 15](15-guess-and-rewind.md#the-demo-we-want)).
-
-The fixes are scripted for now, and we say so. A small read-only screen may replace the terminal; it adds nothing else.
+If the AI is away on the day, the same command without `AGENT=yes` shows the same with three fixes of ours, and we say so. **No real model has
+run it yet:** so far a stand-in that costs nothing has answered in its place (`killtests/model.ts`). The screen only reads, and adds nothing else.

@@ -20,6 +20,14 @@ sudo "$(command -v node)" demo/screen.ts "$RESULTS/paid.jsonl" 8090 &
 screen=$!
 trap 'sudo kill $screen 2>/dev/null || true; wait $screen 2>/dev/null || true' EXIT
 
+# An older screen on this port would show another run.
+until curl -fs http://127.0.0.1:8090/state >/dev/null; do
+    sudo kill -0 "$screen" 2>/dev/null || { echo "rehearse: the screen did not start" >&2; exit 1; }
+    sleep 0.2
+done
+sleep 2
+sudo kill -0 "$screen" 2>/dev/null || { echo "rehearse: the screen did not start: is port 8090 taken?" >&2; exit 1; }
+
 killtests/09-declined.sh
 
 # What the audience has seen last must be true as well.
