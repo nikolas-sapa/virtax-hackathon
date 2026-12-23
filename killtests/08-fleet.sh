@@ -82,19 +82,14 @@ for id in "${ten[@]}"; do
 done
 for fix in "${fixes[@]}"; do wait "$fix"; done
 check "the payment company has heard nothing at all" 0 "$(payments)"
-# The person reviews one copy, and says yes to it: its charges alone go out, each customer once.
-sealed=$(undo checkpoint "${ten[0]}" chose 2>/dev/null)
-manifest=$(undo review "$sealed" --json | jq -r .manifest)
-undo commit "$sealed" "$manifest" >/dev/null
-for _ in $(seq 1200); do [ "$(payments)" -ge 37 ] && break; sleep 0.1; done
-check "the payment company made 37 payments" 37 "$(payments)"
-check "each customer paid once, and the right amount" right "$(node demo/verdict.ts "$orders" "$paid")"
-
-say "the others are gone"
-undo clean >/dev/null
-left=$(vx machine list --json | jq -r --argjson ours "$(jq -nc '$ARGS.positional' --args "$machine" "${ten[@]}")" '.machines[].id | select(IN($ours[]))')
-check "of the shop and its ten copies, the copy the person chose is left" "${ten[0]}" "$left"
-check "the shop still runs, the same process with every order" "$pid 37 0" "$(shop "${ten[0]}" | jq -r '"\(.pid) \(.orders) \(.waiting)"')"
+# A fleet changes nothing about what a person must approve: ten copies asked their fixes, and the world
+# heard nothing until a person commits. The release itself is kill-test 4's story.
+say "the person gives up the fleet"
+for id in "${ten[@]}"; do
+    vx machine stop "$id" --force --wait >/dev/null
+    vx machine remove "$id" --disks all >/dev/null
+done
+check "the shop still runs, the same process with every order" "$pid 37 0" "$(shop "$machine" | jq -r '"\(.pid) \(.orders) \(.waiting)"')"
 
 finish "$(jq -n --argjson cold "$cold_ms" \
     --argjson one "${fleet_ms[1]}" --argjson three "${fleet_ms[3]}" --argjson ten "${fleet_ms[10]}" \
