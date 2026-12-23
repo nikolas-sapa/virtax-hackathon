@@ -50,24 +50,28 @@ eff_7  held  api.payments.example
 
 ## Try it
 
-**On any computer** with Node 24 or later. This needs no virtax, and runs our tests, random crashes included:
+**On a Mac or Linux computer** with Node 24 or later. This needs no virtax, and runs our tests, random crashes included:
 
 ```sh
 npm ci --ignore-scripts && npm run check && npm test
 ```
 
-**The whole demo**, on a Linux server that you can spare: x86-64 with KVM, kernel 6.17 or later (Ubuntu 26.04 has it), 100 GB of disk, Docker,
-Node 24, and `sudo` without a password. It installs virtax on that server. The screen is at `http://127.0.0.1:8090` while it runs.
+The tests also use `openssl`, `curl` and `python3`.
+
+**The whole demo**, on a Linux server that you can spare: x86-64 with KVM, kernel 6.17 or later (Ubuntu 26.04 has it), 100 GB of disk,
+Docker that your user may use (be in the `docker` group), Node 24, `jq`, `curl`, and `sudo` without a password. It installs virtax on that server. The screen is at `http://127.0.0.1:8090` while it runs.
 
 ```sh
 npm ci --ignore-scripts
 demo/rehearse.sh                      # REHEARSE_PAUSE=1 demo/rehearse.sh waits for Enter between the parts
 ```
 
-**By hand**, once that has run. `undo` is short for `sudo -E node src/cli.ts`:
+**By hand**, once that has run:
 
 ```sh
 source .virtax/env
+undo() { sudo env VIRTAX_API="$VIRTAX_API" VIRTAX_API_KEY="$VIRTAX_API_KEY" "$(command -v node)" src/cli.ts "$@"; }
+
 undo start NAME IMAGE        # a machine that can reach nothing but the gateway
 undo checkpoint MACHINE      # save it, memory and disks
 undo fork CHECKPOINT         # a copy that goes on from there; as many as you like
@@ -76,7 +80,8 @@ undo commit CHECKPOINT …     # send exactly that. Every other copy is given up
 undo back MACHINE CHECKPOINT # or put the machine back, and forget what it asked for since
 ```
 
-**Every test and every number again:** `./bench.sh`. There is no website to visit: it is a system that you run. The proof is
+**All kill-tests again**, and the 100,000 random histories: `infra/up.sh && ./bench.sh`. It measures each number once on your server, and removes
+every machine that was made while it ran. The ten runs in a row were [a workflow](.github/workflows/ten-times.yml) with ten servers. There is no website to visit: it is a system that you run. The proof is
 [the workflow](.github/workflows/virtax.yml) that installs virtax from nothing and runs it all on every pull request.
 
 ## Numbers
@@ -89,7 +94,8 @@ On GitHub's servers, with 4 virtual CPUs. [All of them, with the command that me
 | Random histories of saves, undos, copies and crashes, checked after every step | 100,000 histories, 518,163 crashes, 0 broken promises |
 | Faults that we put in on purpose, to test those checks | 12 of 12 noticed |
 | Putting a machine back after a wrong guess | median 316 ms, slowest 426 ms, 10 runs |
-| Saving a running machine | median 79 ms, slowest 192 ms, 12 runs |
+| Saving a small running machine | median 79 ms, slowest 192 ms, 12 runs |
+| Saving the shop of the demo for each guess | median 188 ms. The slowest one of a run took 0.7 to 2.3 seconds, 10 runs |
 | A copy of a running machine, until it can be used | 204 ms. A new machine from nothing takes 1,271 ms |
 
 ## How it uses virtax
@@ -114,7 +120,7 @@ The hard part is that the machine and the outside world must always agree, also 
 | Ordinary programs' connections | `curl`, `wget`, Python and Node send no key, so a checkpoint must never fall between a request and its answer. | [`src/lines.ts`](src/lines.ts) | While a machine's gate is closed, new requests wait; the gate counts as closed only once every request taken has its answer read. |
 | The sender | Releases committed effects to the outside, one at a time, in order. | [`src/sender.ts`](src/sender.ts) | An effect is on disk as `sending` before the first byte leaves. |
 | The dead-connection closer | After an undo or a fork, closes the connections a copy brought along, whose address it no longer has. | [`guest/cut.c`](guest/cut.c) | Takes each stale socket from the process that holds it (`pidfd_getfd`) and shuts it down; the program sees what it sees when any server breaks off. |
-| The command line | The operator's commands: `start`, `checkpoint`, `ls`, `fork`, `review`, `commit`, `back`, `settle`, `pass`, `told`, `clean`. | [`src/cli.ts`](src/cli.ts) | `undo` is `sudo -E node src/cli.ts`: only root may open the gateway's socket. |
+| The command line | The operator's commands: `start`, `checkpoint`, `ls`, `fork`, `review`, `commit`, `back`, `settle`, `pass`, `told`, `clean`. | [`src/cli.ts`](src/cli.ts) | Only root may open the gateway's socket. A refusal is said in one line. |
 | The tests | Random histories, kills at every step that matters, faults planted on purpose. | [`test/`](test) | The world below keeps its own books and never reads the ledger's opinion. |
 | The kill-tests | The same promises on a real virtax, with the gateway and the undo killed at every step, and the numbers recorded. | [`killtests/`](killtests) | Each run writes its raw numbers to `.results/`; the committed copies live in [`docs/bench`](docs/bench). |
 
