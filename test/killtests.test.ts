@@ -29,12 +29,12 @@ test("a kill-test that is cut short says so, and names the command", () => {
 
 test("a failure inside a function is told as well, and one that the test allows for is not", () => {
   assert.match(run("save() { false; }\nsave").stderr, /^STOPPED .*: false \(status 1\)$/m);
-  const allowed = run('no() { false; }\nno || true\nif no; then :; fi\nuntil ! no; do :; done\nx=$(no; echo fine)\n[ "$x" = fine ]');
+  const allowed = run('no() { false; }\nno || true\nif no; then :; fi\nuntil ! no; do :; done\nno 2>&1 &\nwait $! || true\nx=$(no; echo fine)\n[ "$x" = fine ]');
   assert.equal(allowed.status, 0);
   assert.equal(allowed.stderr, "");
   assert.match(allowed.stdout, /the end/);
 });
 
 test("the start of a machine has time to fetch its image, and nothing else may take that long", () => {
-  assert.match(run('echo "$(limit start) $(limit back)"').stdout, /^600 60$/m);
+  assert.match(run('echo "$(limit start) $(limit back)"').stdout, /^240 60$/m);
 });

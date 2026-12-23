@@ -5,8 +5,8 @@ Measured on two kinds of server, each with 4 CPUs that are themselves virtual:
 - **GitHub's**, with virtax 0.1.18. They are single runs, unless it says ten: then each was on a server of its own, by
   [this workflow](../.github/workflows/ten-times.yml). The same twenty runs passed again on virtax 0.1.19, and we did not take their numbers.
 - **Our own**, an `n2-standard-4` on Google Cloud with virtax 0.1.19: one run of `./bench.sh` on 23 December, in which every test passed.
-  [All it measured](bench/README.md). It is slower than GitHub's, by two to four times where a machine is saved or an effect is held. We have not
-  looked into why.
+  [All it measured](bench/README.md). It is slower than GitHub's: at the median by two to four times where a machine is saved or an effect is held,
+  and the slowest save of kill-test 3 by almost six. We do not know why yet.
 
 Kill-tests 6 and 9 need [routes of their own](../killtests/routes.sh), and `./bench.sh` runs them all with the routes they need.
 
@@ -43,4 +43,4 @@ vx machine stop ID --force --wait; vx machine remove ID --disks all
 ```
 
 A test that ends before its time says `STOPPED`, the line, and the command. The first test on a new server is slower, for the images of its machines
-are fetched from the internet: 10 minutes are allowed for that.
+are fetched from the internet: four minutes are allowed for that.
