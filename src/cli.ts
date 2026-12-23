@@ -2,8 +2,8 @@
 // The operator's command line. Runs on the server, as a user who may open the gateway's socket.
 import { GiB, connect } from "virtax";
 import { Controller } from "./controller.ts";
-import { type Effect } from "./ledger.ts";
 import { operator } from "./operator.ts";
+import { leftAccount, line, shown } from "./show.ts";
 
 const USAGE = `undo start NAME IMAGE [-- ARGS…]     start an agent's machine that can reach nothing but the gateway;
                                      run programs that call websites in it once this has returned
@@ -18,32 +18,6 @@ undo told EFFECT                      say the program that asked has the true an
                                       effects a wrong guess stopped may go on
 undo pass EFFECT                     let the effects after a rejected one go on without it
 undo clean                           remove machines whose history is over`;
-
-/** Agents write these texts, and could try to look like part of our own output. Control, direction and odd space
- *  characters are spelled out, long runs of spaces counted, and every row of a long text is marked as the agent's. */
-const shown = (text: string): string =>
-  text
-    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u00a0\u2000-\u200a\u3000]/gu, (character) => `\\u{${character.codePointAt(0)!.toString(16)}}`)
-    .replace(/ {4,}/g, (spaces) => `<${spaces.length} spaces>`);
-/** Rows that no terminal of 80 columns wraps: a row it wrapped would go on without its mark. */
-const rows = (text: string): string[] => text.match(/[\u1100-\u{10ffff}]/u.test(text) ? /.{1,35}/gu : /.{1,70}/gu) ?? [];
-const line = ({ id, state, passed, route, repeats, like, guess, ignored, verdict, made, truth, web, body }: Effect): string =>
-  [
-    `  ${id}  ${state}${passed ? ", passed over" : ""}  ${route}`,
-    ...(repeats ? [`    REPEATS ${repeats}, which already left`] : []),
-    ...(like ? [`    SAME AS ${like}: meant twice, or the program lost the answer and asked again`] : []),
-    ...(verdict !== undefined ? [`    THE GUESS WAS ${verdict.toUpperCase()}: the true answer ${verdict === "right" ? "was what was guessed" : "was not what was guessed"}`] : []),
-    ...(guess !== undefined ? [...rows(shown(`the program was given this guess while it waited: ${guess}`)).map((row) => `    = ${row}`)] : []),
-    ...(ignored?.length ? [`    THESE FIELDS OF THE TRUE ANSWER DO NOT MATTER, and are left out of the comparison: ${ignored.join(", ")}`] : []),
-    ...(made?.length ? [
-      `    THESE IDS WE MADE UP, and what is sent carries the true one in their place:`,
-      ...made.map((id, at) => `    - ${id} becomes ${truth?.[at] ?? "the true id, not known yet"}`),
-    ] : []),
-    ...(web?.without ? ["    WITHOUT these credentials of the program's own:", ...web.without.flatMap(rows).map((row) => `    - ${row}`)] : []),
-    ...(web ? [`${web.method} ${web.path}`, ...Object.entries(web.headers).map(([name, value]) => `${name}: ${value}`)] : []).flatMap((text) => rows(shown(text)).map((row) => `    > ${row}`)),
-    ...(web?.binary ? ["    not text, here in base64:"] : []),
-    ...rows(shown(body)).map((row) => `    | ${row}`),
-  ].join("\n");
 
 const [verb, ...rest] = process.argv.slice(2);
 const need = (at: number): string => rest[at] ?? (console.error(USAGE), process.exit(2));
@@ -105,7 +79,7 @@ switch (verb) {
     const { machine, left, ms } = await withMachines((c) => c.undo(need(0), need(1)));
     console.log(machine.id);
     console.error(`running again after ${ms.toFixed(0)} ms`);
-    if (left.length) console.error(`This could NOT be taken back, it left before the undo:\n${left.map(line).join("\n")}`);
+    if (left.length) console.error(leftAccount(left));
     break;
   }
   case "fork":
