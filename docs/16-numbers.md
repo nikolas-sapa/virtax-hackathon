@@ -2,7 +2,8 @@
 
 All of these were measured on our own runs, on GitHub runners with 4 CPUs, themselves virtual machines, with virtax 0.1.18. They are single
 runs, unless it says ten: then each was on a server of its own, by [this workflow](../.github/workflows/ten-times.yml). Kill-tests 6 and 9
-need [routes of their own](../killtests/routes.sh), and `./bench.sh` runs them all with the routes they need.
+need [routes of their own](../killtests/routes.sh), and `./bench.sh` runs them all with the routes they need. We have since moved to virtax 0.1.19, where
+every test passes; the numbers below are still those of 0.1.18.
 
 Where the baseline is `—`, we measured no alternative and give the number as it is. The agent and the fixes are scripts, not a model.
 Raw results: [docs/bench](bench).

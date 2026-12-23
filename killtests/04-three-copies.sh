@@ -18,7 +18,7 @@ company=$!
 trap 'kill $company 2>/dev/null || true' EXIT
 stop() { echo "$*" >&2; exit 1; }
 
-undo() { sudo env "VIRTAX_API=$VIRTAX_API" "VIRTAX_API_KEY=$VIRTAX_API_KEY" "$(command -v node)" src/cli.ts "$@"; }
+undo() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY "$(command -v node)" src/cli.ts "$@"; }
 gateway_pid() { pgrep -u virtax-undo | sort | tr '\n' ' '; }
 payments() { wc -l <"$paid" | tr -d ' '; }
 # An agent can leave a shop that takes a call and never answers it.

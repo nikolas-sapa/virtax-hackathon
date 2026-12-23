@@ -21,7 +21,7 @@ company=$!
 trap 'kill $company 2>/dev/null || true' EXIT
 stop() { echo "$*" >&2; exit 1; }
 
-undo() { sudo env "VIRTAX_API=$VIRTAX_API" "VIRTAX_API_KEY=$VIRTAX_API_KEY" "$(command -v node)" src/cli.ts "$@"; }
+undo() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY "$(command -v node)" src/cli.ts "$@"; }
 save() { # MACHINE LABEL: again when the watcher was saving it too, but not for ever: an agent may have broken its copy
     for _ in $(seq 20); do
         undo checkpoint "$1" "$2" 2>"$RESULTS/$2.save" && return

@@ -70,7 +70,7 @@ demo/rehearse.sh                      # REHEARSE_PAUSE=1 demo/rehearse.sh waits 
 
 ```sh
 source .virtax/env
-undo() { sudo env VIRTAX_API="$VIRTAX_API" VIRTAX_API_KEY="$VIRTAX_API_KEY" "$(command -v node)" src/cli.ts "$@"; }
+undo() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY "$(command -v node)" src/cli.ts "$@"; }
 
 undo start NAME IMAGE        # a machine that can reach nothing but the gateway
 undo checkpoint MACHINE      # save it, memory and disks
@@ -159,4 +159,4 @@ branch that won. Our part is to join these at the edge of a whole running machin
 ## Read more
 
 [Guess and rewind](docs/15-guess-and-rewind.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) ·
-[How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Contributing](CONTRIBUTING.md)
+[How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [Contributing](CONTRIBUTING.md)

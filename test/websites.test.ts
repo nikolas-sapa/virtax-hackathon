@@ -58,10 +58,10 @@ async function setUp(t: TestContext, guess?: string, said: (at: number, body: st
       sent.once("error", failed).end(body);
     });
   /** A program that reads its answer when it likes, and closes when it likes. */
-  const open = async (machine: string, body: string): Promise<TLSSocket> => {
+  const open = async (machine: string, body: string, length = `content-length: ${body.length}`): Promise<TLSSocket> => {
     const socket = connect({ host: "127.0.0.1", port, servername: SITE, ca, cert, key });
     await new Promise((done) => socket.once("secureConnect", done));
-    socket.write(`POST / HTTP/1.1\r\nhost: ${SITE}\r\nx-test-machine: ${machine}\r\ncontent-length: ${body.length}\r\n\r\n${body}`);
+    socket.write(`POST / HTTP/1.1\r\nhost: ${SITE}\r\nx-test-machine: ${machine}\r\n${length}\r\n\r\n${body}`);
     return socket;
   };
   const closeGate = async (machine: string): Promise<string> => {
@@ -183,6 +183,48 @@ test("what is not held is refused", async (t) => {
   assert.equal((await call("a", { body: Buffer.alloc(300_000), headers: { "content-length": "300000" } })).status, 413);
   assert.equal((await call("a", { body: Buffer.alloc(20_000_000), headers: { "content-length": "20000000" } })).status, 413, "and hears it while it still sends");
   assert.equal((await operate.ledger()).effects.length, 0);
+});
+
+test("a program that sends too much reads its refusal, however slowly it sends and whether or not it says how much", async (t) => {
+  const { open, operate } = await setUp(t);
+  await operate.run({ do: "begin", machine: "a" });
+  const piece = Buffer.alloc(50_000);
+  const slowly = async (head: string, framed: (piece: Buffer) => Buffer, end: string): Promise<void> => {
+    const socket = await open("a", "", head);
+    let said = "";
+    socket.on("data", (data) => (said += String(data)));
+    const closed = new Promise((done, failed) => socket.once("error", failed).once("close", done));
+    for (let sent = 0; sent < 20; sent++) {
+      assert.ok(!socket.destroyed && !socket.readableEnded, "the gateway must not hang up on a program that still sends");
+      socket.write(framed(piece));
+      await soon(20);
+    }
+    assert.match(said, /^HTTP\/1\.1 413 [^]*too-large/, "and hears it while it still sends");
+    socket.end(end);
+    await closed;
+  };
+  await slowly("content-length: 1000000", (body) => body, "");
+  await slowly("transfer-encoding: chunked", (body) => Buffer.concat([Buffer.from(`${body.length.toString(16)}\r\n`), body, Buffer.from("\r\n")]), "0\r\n\r\n");
+  assert.equal((await operate.ledger()).effects.length, 0);
+});
+
+test("a program that never stops sending is hung up on", async (t) => {
+  const { open } = await setUp(t);
+  const socket = await open("a", "", "content-length: 900000000000");
+  const began = Date.now();
+  const closed = new Promise((done) => socket.once("close", done));
+  socket.on("error", () => {}).resume();
+  const piece = Buffer.alloc(1_000_000);
+  let sent = 0;
+  const pour = (): void => {
+    while (!socket.destroyed && socket.write(piece)) sent += piece.length;
+    sent += piece.length;
+    if (!socket.destroyed) socket.once("drain", pour);
+  };
+  pour();
+  await closed;
+  assert.ok(sent < 100_000_000, `it could send ${sent} bytes`);
+  assert.ok(Date.now() - began < 5_000, "long before its time was up");
 });
 
 test("a guessed site is answered at the checkpoint, and the truth when the same key asks again", async (t) => {
