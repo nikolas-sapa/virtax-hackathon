@@ -16,15 +16,16 @@ import type { Effect } from "../src/ledger.ts";
 const SITE = "api.payments.example";
 interface Arrived { method: string; path: string; headers: IncomingHttpHeaders; body: Buffer }
 
-async function setUp(t: TestContext, guess?: string) {
+async function setUp(t: TestContext, guess?: string, said: (at: number, body: string) => string = () => "ok") {
   const home = mkdtempSync(join(tmpdir(), "undo-"));
   execFileSync(join(import.meta.dirname, "../infra/certificates.sh"), [home, SITE]);
   const arrived: Arrived[] = [];
   const website = createServer(async (asked, response) => {
     const chunks: Buffer[] = [];
     for await (const chunk of asked) chunks.push(chunk as Buffer);
-    arrived.push({ method: asked.method!, path: asked.url!, headers: asked.headers, body: Buffer.concat(chunks) });
-    response.end("ok");
+    const body = Buffer.concat(chunks);
+    arrived.push({ method: asked.method!, path: asked.url!, headers: asked.headers, body });
+    response.end(said(arrived.length - 1, String(body)));
   });
   await new Promise<void>((done) => website.listen(0, "127.0.0.1", done));
   const url = `http://127.0.0.1:${(website.address() as AddressInfo).port}`;
@@ -264,4 +265,45 @@ test("the true answer is kept whole for a route that names a guess", async (t) =
   assert.equal(verdict({ url: `http://127.0.0.1:${port}/`, ignore: ["log"] }, { ...effect, guess: '{"status":"paid"}' }, whole.as, whole.answer), "right");
   const cut = await deliver({ url: `http://127.0.0.1:${port}/` }, effect);
   assert.ok(cut.answer.startsWith("200 {") && cut.answer.length <= 2_004, "and without a guess, only the first 2,000 characters are kept");
+});
+
+test("a later request uses the id of an earlier payment, and the machine never learns the difference", async (t) => {
+  // The company says paid, with its true id, and names that id again in the answer to what comes after.
+  const answers = [JSON.stringify({ status: "paid", id: "pay_true_9" }), JSON.stringify({ status: "declined", id: "pay_true_9" })];
+  const { call, operate, seal, arrived } = await setUp(t, JSON.stringify({ status: "paid", id: "@id" }), () => answers.shift() ?? "{}");
+  await operate.run({ do: "begin", machine: "a" });
+  const charge = call("a", { path: "/v1/charges", headers: { "idempotency-key": "k1" }, body: "euros=9" });
+  while ((await operate.ledger()).effects.length === 0) await soon(10);
+  const checkpoint = await seal("a");
+  const given = await charge;
+  const madeUp = given.body.id!;
+  assert.match(madeUp, /^undoid[0-9a-f]{32}$/, "the guess holds an id we made up: long, random, and unlike anything else");
+  // The commit releases the charge, and the true id is learned with the true answer, in the same step as the settle.
+  const { manifest } = await operate.checkpoint(checkpoint);
+  await operate.run({ do: "commit", checkpoint, manifest });
+  while ((await operate.ledger()).effects[0]!.state !== "sent") await soon(20);
+  const [chargeEffect] = (await operate.ledger()).effects;
+  assert.deepEqual(chargeEffect!.made, [madeUp], "the reviewer sees the made-up id");
+  assert.deepEqual(chargeEffect!.truth, ["pay_true_9"], "the true id is on disk, in the same place");
+  assert.equal(chargeEffect!.verdict, "right", "the true answer, with the true id mapped back, was what was guessed");
+  // The machine runs on, and a later request uses the id of the earlier payment.
+  const refund = call("a", { path: "/v1/refunds", headers: { "idempotency-key": "k2" }, body: `charge=${madeUp}` });
+  while ((await operate.ledger()).effects.length < 2) await soon(10);
+  const after = await seal("a");
+  // The manifest says which bytes will be replaced by true ones.
+  const { manifest: reviewed } = await operate.checkpoint(after);
+  assert.match(reviewed, new RegExp(`${madeUp}=pay_true_9`), "the reviewer sees which bytes will be replaced");
+  await operate.run({ do: "commit", checkpoint: after, manifest: reviewed });
+  while ((await operate.ledger()).effects[1]!.state !== "sent") await soon(20);
+  // On the way out, the made-up id was replaced by the true one, and never left as it was.
+  const refundArrived = arrived.find(({ path }) => path === "/v1/refunds")!;
+  assert.match(String(refundArrived.body), /pay_true_9/, "the true id went out in its place");
+  assert.doesNotMatch(String(refundArrived.body), /undoid/, "the made-up id never left");
+  // The refund's guess was wrong: the machine is rewound, and the copy's program is told the true answer, with the
+  // true id mapped back to the made-up one it stands for.
+  assert.equal((await operate.ledger()).effects[1]!.verdict, "wrong");
+  await operate.run({ do: "bind", checkpoint: after, machine: "b" });
+  const told = await call("b", { path: "/v1/refunds", headers: { "idempotency-key": "k2" }, body: `charge=${madeUp}` });
+  const answer = told.body.answer!;
+  assert.deepEqual(JSON.parse(answer.slice(answer.indexOf(" ") + 1)), { status: "declined", id: madeUp }, "the truth, with the true id mapped back");
 });

@@ -44,6 +44,12 @@ export interface Effect {
   verdict?: "right" | "wrong";
   /** The program was given the true answer, after a rewind: this request no longer blocks the ones after it. */
   told?: true;
+  /** The ids we made up and put in the guess, in the places the route's guess names. Written down before the guess
+   *  is served, so a crash cannot lose what the machine was given. */
+  made?: readonly string[];
+  /** The true ids, learned when the true answer came, in the same places. Written in the same durable step as the
+   *  settle, so a crash cannot lose what was sent in their place. */
+  truth?: readonly string[];
   state: EffectState;
   answer?: string;
   /** Rejected, and a person said that the ones after it may go on. */
@@ -85,11 +91,13 @@ export type Command =
   | { do: "send"; effect: string }
   /** Sends one in doubt again. Only for a receiver that honours the key, so that twice does it once. */
   | { do: "retry"; effect: string }
-  | { do: "settle"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string; verdict?: "right" | "wrong" }
+  | { do: "settle"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string; verdict?: "right" | "wrong"; truth?: readonly string[] }
   /** Lets the effects after a rejected one go on without it. */
   | { do: "pass"; effect: string }
   /** The program that asked was given the true answer, after a rewind. The gateway says so; no person must. */
   | { do: "told"; effect: string }
+  /** The gateway made ids up for the places in the route's guess, and writes them down before the guess is served. */
+  | { do: "made"; effect: string; ids: readonly string[] }
   | { do: "recover" };
 
 export type Event =
@@ -102,9 +110,10 @@ export type Event =
   | { is: "undone"; machine: string; checkpoint: string; void: string[] }
   | { is: "committed"; checkpoint: string; void: string[] }
   | { is: "sending"; effect: string }
-  | { is: "settled"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string; verdict?: "right" | "wrong" }
+  | { is: "settled"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string; verdict?: "right" | "wrong"; truth?: readonly string[] }
   | { is: "passed"; effect: string }
   | { is: "told"; effect: string }
+  | { is: "made"; effect: string; ids: readonly string[] }
   | { is: "recovered" };
 
 export type Code =
@@ -175,7 +184,56 @@ export const toRelease = (ledger: Ledger, checkpoint: string): Effect[] =>
 
 /** Names exactly what was reviewed; a commit is refused if it would release anything else. */
 export const manifestOf = (ledger: Ledger, checkpoint: string): string =>
-  toRelease(ledger, checkpoint).map((effect) => effect.id).join(",") || "nothing";
+  toRelease(ledger, checkpoint)
+    .map((effect) => {
+      // The manifest says which bytes will be replaced by true ones: what is sent is what was reviewed, except
+      // that each listed made-up id is replaced by the true one (promise 1).
+      const said = [...ledger.effects.values()]
+        .flatMap(({ made, truth }): (readonly [string, string | undefined])[] => (made ? made.map((id, at) => [id, truth?.[at]] as const) : []))
+        .filter(([id]) => effect.body.includes(id))
+        .map(([id, trueId]) => `${id}=${trueId ?? "the true id, not known yet"}`);
+      return said.length ? `${effect.id}(${said.join(",")})` : effect.id;
+    })
+    .join(",") || "nothing";
+
+/** Made-up ids look like this: long, random, and unlike anything else. A token that does not match this shape is
+ *  never taken for one, and only ids the gateway itself made up and wrote down are replaced: a false positive would
+ *  put a true id where the program made something up, and the machine must never learn the difference the other way
+ *  round. A hashed, shortened or encoded id is not found; the id must be passed on as it is. */
+const MADE_UP = /^undoid[0-9a-f]{32}$/;
+
+export const looksMadeUp = (id: string): boolean => MADE_UP.test(id);
+
+/** What leaves for the world: every made-up id the gateway wrote down, and whose true id is known, is replaced by
+ *  the true one. Nothing else may change. */
+export const forTheWorld = (ledger: Ledger, text: string): string => {
+  let out = text;
+  for (const { made, truth } of ledger.effects.values()) {
+    if (!made || !truth) continue;
+    for (let at = 0; at < made.length; at++) out = out.split(made[at]!).join(truth[at]!);
+  }
+  return out;
+};
+
+/** What the machine receives: every true id the gateway wrote down is mapped back to the made-up one it stands for,
+ *  in whole strings only, so a shorter id inside a longer one is never touched. The machine never learns the
+ *  difference. */
+export const forTheMachine = (ledger: Ledger, text: string): string => {
+  let out = text;
+  for (const { made, truth } of ledger.effects.values()) {
+    if (!made || !truth) continue;
+    for (let at = 0; at < made.length; at++) out = out.split(JSON.stringify(truth[at]!)).join(JSON.stringify(made[at]!));
+  }
+  return out;
+};
+
+/** An effect that holds a made-up id whose true one nobody knows yet does not go out: sending it would send the
+ *  machine's fantasy. It waits until the true id is known, or a person decides. A body that is not text is not
+ *  searched: its bytes are sent as they were reviewed. */
+const unreplaced = (ledger: Ledger, effect: Effect): string | undefined =>
+  effect.web?.binary
+    ? undefined
+    : [...ledger.effects.values()].flatMap(({ made, truth }) => (made && !truth ? made : [])).find((id) => effect.body.includes(id));
 
 /** The effect to send next: the oldest approved one whose history has none on its way, refused, in doubt, or
  *  guessed wrong and not yet told to the program. A wrong guess stops the ones after it whatever its status,
@@ -183,6 +241,7 @@ export const manifestOf = (ledger: Ledger, checkpoint: string): string =>
  *  no longer — what comes after a rewind needs a new review, and that is this effect's own history going on. */
 export function nextToSend(ledger: Ledger): Effect | undefined {
   const stuck = (effect: Effect): boolean =>
+    unreplaced(ledger, effect) !== undefined ||
     effectsOn(ledger, effect.segment).some(({ state, passed, verdict, told }) =>
       state === "sending" || state === "unknown" || (state === "rejected" && !passed) || (verdict === "wrong" && !told));
   return [...ledger.effects.values()].find((effect) => effect.state === "approved" && !stuck(effect));
@@ -281,7 +340,12 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       const effect = effectOf(ledger, command.effect);
       const byHand = effect.state === "unknown" && command.as !== "unknown";
       if (effect.state !== "sending" && !byHand) throw new Refused("wrong-state", `${effect.id} is ${effect.state}`);
-      return { is: "settled", effect: effect.id, as: command.as, answer: command.answer, ...(command.verdict === undefined ? {} : { verdict: command.verdict }) };
+      if (command.truth !== undefined && (effect.made === undefined || effect.made.length !== command.truth.length))
+        throw new Refused("wrong-state", `the true ids do not sit in the same places as the ones made up for ${effect.id}`);
+      return {
+        is: "settled", effect: effect.id, as: command.as, answer: command.answer,
+        ...(command.verdict === undefined ? {} : { verdict: command.verdict }), ...(command.truth === undefined ? {} : { truth: command.truth }),
+      };
     }
     case "pass": {
       const effect = effectOf(ledger, command.effect);
@@ -293,6 +357,14 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       // Only a wrong guess is ever told twice: the true answer, after a rewind. Said again, it is the same.
       if (effect.verdict !== "wrong" || effect.told) return undefined;
       return { is: "told", effect: effect.id };
+    }
+    case "made": {
+      const effect = effectOf(ledger, command.effect);
+      if (effect.guess === undefined) throw new Refused("wrong-state", `no guess was served for ${effect.id}`);
+      if (effect.made) throw new Refused("wrong-state", `the made-up ids for ${effect.id} were written down already`);
+      if (effect.state !== "held") throw new Refused("wrong-state", `${effect.id} is ${effect.state}, not held`);
+      for (const id of command.ids) if (!MADE_UP.test(id)) throw new Refused("wrong-state", `${id} does not look like an id we made up`);
+      return { is: "made", effect: effect.id, ids: command.ids };
     }
     case "recover":
       return [...ledger.effects.values()].some((effect) => effect.state === "sending") ? { is: "recovered" } : undefined;
@@ -357,6 +429,7 @@ export function evolve(ledger: Ledger, event: Event): void {
       effect.state = event.as;
       effect.answer = event.answer;
       if (event.verdict !== undefined) effect.verdict = event.verdict;
+      if (event.truth !== undefined) effect.truth = event.truth;
       return;
     }
     case "passed":
@@ -364,6 +437,9 @@ export function evolve(ledger: Ledger, event: Event): void {
       return;
     case "told":
       ledger.effects.get(event.effect)!.told = true;
+      return;
+    case "made":
+      ledger.effects.get(event.effect)!.made = event.ids;
       return;
     case "recovered":
       // We stopped between saying "sending" and learning the outcome. Nobody can tell, so we say so.

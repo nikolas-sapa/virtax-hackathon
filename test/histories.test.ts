@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Command, type Event, type Ledger, Refused, decide, effectsOn, empty, evolve, leftBehind, manifestOf, nextToSend, path } from "../src/ledger.ts";
+import { verdict } from "../src/sender.ts";
 
 /** A small seeded generator (mulberry32), so that a failing history can be run again from its seed. */
 function dice(seed: number): (below: number) => number {
@@ -35,11 +36,13 @@ interface Asked {
 interface Guest { readonly id: string; memory: Asked[] }
 /** A fault put in on purpose: the checks must notice each of them. */
 type Fault = "none" | "no-gate" | "send-before-write" | "undo-keeps-held" | "commit-keeps-branches" | "forget-what-left" | "half-read"
-  | "guess-unsaid" | "wrong-guess-kept";
+  | "guess-unsaid" | "wrong-guess-kept" | "mapping-lost";
 
-/** The route that names a guess: a fixed answer, made by nobody. The receiver declines what says bad. */
-const GUESS = "paid";
-const said = (body: string): string => (body.includes("bad") ? "declined" : "paid");
+/** The route that names a guess: a fixed answer, made by nobody, with a place for an id nobody can guess. The
+ *  receiver declines what says bad. The true id is derived from the body, so it is the same on every look. */
+const GUESS = JSON.stringify({ status: "paid", id: "@id" });
+const trueAnswer = (body: string): string =>
+  JSON.stringify({ status: body.includes("bad") ? "declined" : "paid", id: `pay_true_${body.replace(/\W/g, "")}` });
 
 function history(seed: number, steps: number, fault: Fault): { refused: number; crashes: number; delivered: number } {
   const roll = dice(seed);
@@ -210,7 +213,12 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
       guest.memory = guest.memory.map((asked) => {
         if (asked.said !== undefined || asked.id !== undefined || asked.route !== "shop") return asked;
         const effect = effectsOn(ledger, sealed).find((each) => each.key === asked.key && each.segment === sealed);
-        return effect ? { ...asked, id: effect.id, said: "guess" } : asked;
+        if (!effect) return asked;
+        // The ids we made up are written down before the guess is served, so a crash cannot lose what the machine
+        // was given.
+        const madeUp = `undoid${Array.from({ length: 32 }, () => "0123456789abcdef"[roll(16)]).join("")}`;
+        run({ do: "made", effect: effect.id, ids: [madeUp] });
+        return { ...asked, id: effect.id, said: "guess" };
       });
       opened(guest);
     },
@@ -261,11 +269,21 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
       }
       const got = arrivals.has(effect.id);
       if (effect.guess !== undefined) {
-        // The receiver always answers when it got the request, and the answer is compared with the guess.
+        // The receiver always answers when it got the request, and the answer is compared with the guess the way
+        // the sender compares it: the true ids mapped back to the made-up ones.
         const as = got ? "sent" : "unknown";
-        const verdict = as === "sent" ? (said(effect.body) === effect.guess ? "right" : "wrong") : undefined;
-        attempt({ do: "settle", effect: effect.id, as, answer: as === "sent" ? said(effect.body) : "", ...(verdict === undefined ? {} : { verdict }) });
-        if (verdict === "wrong") {
+        const answer = as === "sent" ? `200 ${trueAnswer(effect.body)}` : "";
+        const said = verdict({ url: "", guess: GUESS }, effect, as, answer);
+        // The true ids, in the same places as the made-up ones, written in the same durable step as the settle.
+        const trueId = as === "sent" ? (JSON.parse(trueAnswer(effect.body)).id as string) : undefined;
+        const truth = as === "sent" && effect.made && fault !== "mapping-lost" ? [trueId!] : undefined;
+        const made = effect.made;
+        attempt({
+          do: "settle", effect: effect.id, as, answer,
+          ...(said === undefined ? {} : { verdict: said }),
+          ...(truth && made && made.length === truth.length ? { truth } : {}),
+        });
+        if (said === "wrong") {
           wrongAt.set(effect.id, now);
           if (fault !== "wrong-guess-kept") {
             // The guess was wrong: the machine goes back to the moment it asked, and the program is told the truth.
@@ -283,7 +301,7 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
           for (const waited of guest.memory) {
             if (waited.route !== "shop" || waited.said === "truth" || waited.key !== effect.key) continue;
             if (waited.said === "guess" && !waited.retrying) continue;
-            if (verdict === "wrong") run({ do: "told", effect: effect.id });
+            if (said === "wrong") run({ do: "told", effect: effect.id });
             guest.memory = guest.memory.map((asked) => (asked === waited ? { ...asked, id: effect.id, said: "truth" } : asked));
           }
         }
@@ -293,7 +311,17 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
     },
     () => {
       const unknown = [...ledger.effects.values()].find((effect) => effect.state === "unknown");
-      if (unknown) attempt({ do: "settle", effect: unknown.id, as: arrivals.has(unknown.id) ? "sent" : "rejected", answer: "by hand" });
+      if (unknown) {
+        // A person settles by hand, and looks the true answer up: for a guess, the true ids are learned here too.
+        const answer = unknown.guess !== undefined ? `200 ${trueAnswer(unknown.body)}` : "by hand";
+        const trueId = unknown.guess !== undefined ? (JSON.parse(trueAnswer(unknown.body)).id as string) : undefined;
+        const truth = unknown.guess !== undefined && unknown.made && trueId !== undefined ? [trueId] : undefined;
+        const made = unknown.made;
+        attempt({
+          do: "settle", effect: unknown.id, as: arrivals.has(unknown.id) ? "sent" : "rejected", answer,
+          ...(truth && made && made.length === truth.length ? { truth } : {}),
+        });
+      }
       const rejected = [...ledger.effects.values()].find((effect) => effect.state === "rejected" && !effect.passed);
       if (rejected && roll(2)) run({ do: "pass", effect: rejected.id });
     },
@@ -326,13 +354,23 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
       const held = new Set(effectsOn(ledger, checkpoint).map((effect) => effect.id));
       for (const { id } of memory) assert.ok(id === undefined || held.has(id), `${checkpoint}'s machine was told of ${id}, which is not before it`);
     }
-    // Promise 6: a program gets a guess only where a route says so, and the reviewer sees each guess.
+    // Promise 6: a program gets a guess only where a route says so, and the reviewer sees each guess; and every id
+    // we made up for a guess the program holds, the reviewer sees too.
     for (const effect of ledger.effects.values())
       assert.ok(effect.route !== "shop" || effect.guess === GUESS, `${effect.id} is on a route that names a guess, and the reviewer is not shown it`);
-    for (const guest of guests.values())
+    for (const guest of guests.values()) {
+      if (!ledger.open.has(guest.id)) continue;
       for (const asked of guest.memory)
-        if (asked.said === "guess")
-          assert.ok([...ledger.effects.values()].find((effect) => effect.key === asked.key)?.guess === GUESS, `the program was given the guess, and the reviewer is not shown it`);
+        if (asked.said === "guess") {
+          const effect = effectsOn(ledger, ledger.open.get(guest.id)!).find((effect) => effect.key === asked.key);
+          assert.ok(effect?.guess === GUESS && effect.made?.length === 1, `the program was given the guess, and the reviewer is not shown it or its made-up id`);
+        }
+    }
+    // What was sent carries the true ids in the places of the made-up ones, and they are on disk: a crash cannot
+    // lose what was sent in their place.
+    for (const effect of ledger.effects.values())
+      if (effect.made && effect.state === "sent")
+        assert.ok(effect.truth?.length === effect.made.length, `${effect.id} was sent with ids we made up, and the true ones are not on disk`);
     // Promise 7: once a guess is known wrong, nothing that was asked for after the save leaves, and the program is
     // told the truth once the machine has gone back. What arrived before the guess was known wrong went on its way
     // while the answer was still to come, and is honest.
@@ -388,7 +426,7 @@ test(`${HISTORIES} random histories keep every promise`, () => {
   assert.ok(total.crashes > HISTORIES && total.delivered > HISTORIES, "the histories must do enough to mean something");
 });
 
-for (const fault of ["no-gate", "send-before-write", "undo-keeps-held", "commit-keeps-branches", "forget-what-left", "half-read", "guess-unsaid", "wrong-guess-kept"] as const) {
+for (const fault of ["no-gate", "send-before-write", "undo-keeps-held", "commit-keeps-branches", "forget-what-left", "half-read", "guess-unsaid", "wrong-guess-kept", "mapping-lost"] as const) {
   test(`the checks notice a ledger with the fault ${fault}`, () => {
     let caught = 0;
     for (let seed = 1; seed <= 300; seed++) {

@@ -1,8 +1,7 @@
 // Sends approved effects to the outside, one at a time and in order.
 import http from "node:http";
 import https from "node:https";
-import type { Effect } from "./ledger.ts";
-import { nextToSend } from "./ledger.ts";
+import { type Effect, forTheWorld, nextToSend } from "./ledger.ts";
 import type { Store } from "./store.ts";
 
 export interface Route {
@@ -22,6 +21,60 @@ export interface Route {
 }
 export type Routes = Readonly<Record<string, Route>>;
 export type Outcome = { as: "sent" | "rejected" | "unknown"; answer: string };
+
+/** The places for made-up ids in a guess: the path of every string value that is `"@id"`. A guess that is not JSON
+ *  holds no places. */
+export const idPlaces = (guess: string): string[][] => {
+  const places: string[][] = [];
+  const walk = (value: unknown, path: string[]): void => {
+    if (value === "@id") return void places.push(path);
+    if (value && typeof value === "object") for (const [name, inside] of Object.entries(value)) walk(inside, [...path, name]);
+  };
+  try {
+    walk(JSON.parse(guess) as unknown, []);
+  } catch { /* not JSON: no places */ }
+  return places;
+};
+
+/** The value at a path in JSON, when it is a string. */
+const at = (json: unknown, path: string[]): string | undefined => {
+  let here: unknown = json;
+  for (const step of path) {
+    if (!here || typeof here !== "object" || !(step in (here as Record<string, unknown>))) return undefined;
+    here = (here as Record<string, unknown>)[step];
+  }
+  return typeof here === "string" ? here : undefined;
+};
+
+/** The guess with the made-up ids filled in: what the program was given. */
+export const filled = (guess: string, effect: Effect): string => {
+  const made = effect.made ?? [];
+  let at = 0;
+  const walk = (value: unknown): unknown =>
+    value === "@id" ? made[at++] ?? "@id" : value && typeof value === "object"
+      ? Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([name, inside]) => [name, walk(inside)]))
+      : value;
+  try {
+    return JSON.stringify(walk(JSON.parse(guess) as unknown));
+  } catch { /* not JSON: nothing to fill */ }
+  return guess;
+};
+
+/** The true ids in the true answer, in the same places as the made-up ones. */
+export const trueIds = (guess: string, answer: string): string[] => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(answer) as unknown;
+  } catch { /* not JSON: no ids in it */ }
+  return parsed === undefined ? [] : idPlaces(guess).map((path) => at(parsed, path)).filter((id): id is string => id !== undefined);
+};
+
+/** The true answer as the machine sees it: every true id mapped back to the made-up one it stands for. */
+const asTheMachineSees = (answer: string, made: readonly string[], truth: readonly string[]): string => {
+  let out = answer;
+  for (let at = 0; at < Math.min(made.length, truth.length); at++) out = out.split(JSON.stringify(truth[at]!)).join(JSON.stringify(made[at]!));
+  return out;
+};
 
 /** For crash tests: `UNDO_CRASH_AT=before-send` ends the process, as a power cut would, when it gets there. */
 export function crashPoint(name: string): void {
@@ -75,13 +128,16 @@ export async function deliver(route: Route, { id, web, body }: Effect, timeout =
 
 /** The true answer against the guess the program was given: the same in every field that matters, and nothing
  *  else. The fields the route lists as not mattering, such as a time or a request number, are left out of the
- *  comparison. A body that is not JSON has no fields, and is compared as it came. Only an effect that was
- *  served a guess has a verdict; when nobody can tell, such as after a timeout, a person decides. */
+ *  comparison, and so are the places for made-up ids: the true answer is compared as the machine sees it, with
+ *  every true id mapped back to the made-up one, against the guess with its made-up ids filled in. A body that is
+ *  not JSON has no fields, and is compared as it came. Only an effect that was served a guess has a verdict; when
+ *  nobody can tell, such as after a timeout, a person decides. */
 export function verdict(route: Route | undefined, effect: Effect, as: Outcome["as"], answer: string): "right" | "wrong" | undefined {
   if (effect.guess === undefined || as === "unknown") return undefined;
   const where = answer.indexOf(" ");
-  const came = answer.slice(where + 1).trim();
-  const gave = effect.guess.trim();
+  const body = answer.slice(where + 1).trim();
+  const came = asTheMachineSees(body, effect.made ?? [], trueIds(effect.guess, body));
+  const gave = filled(effect.guess, effect);
   const without = route?.ignore ?? [];
   if (without.length && came.startsWith("{") && gave.startsWith("{")) {
     try {
@@ -123,12 +179,23 @@ export class Sender {
   async #attempt(effect: Effect, again: boolean): Promise<void> {
     const route = this.#routes[effect.route];
     crashPoint("before-send");
-    let outcome: Outcome = route ? await deliver(route, effect) : { as: "rejected", answer: "there is no such route any more" };
+    // Promise 1: what is sent is what was reviewed, except that each listed made-up id is replaced by the true one.
+    // Nothing else may change. A hashed, shortened or encoded id is not found, for only ids the gateway itself made
+    // up and wrote down are replaced.
+    const out: Effect = { ...effect, body: forTheWorld(this.#store.ledger, effect.body) };
+    let outcome: Outcome = route ? await deliver(route, out) : { as: "rejected", answer: "there is no such route any more" };
     // A refusal now says nothing of the attempt before, which may have gone through.
     if (again && outcome.as === "rejected") outcome = { as: "unknown", answer: `an earlier attempt is in doubt, a later one was refused: ${outcome.answer}` };
     crashPoint("after-send");
     const said = verdict(route, effect, outcome.as, outcome.answer);
-    this.#store.run({ do: "settle", effect: effect.id, ...outcome, ...(said === undefined ? {} : { verdict: said }) });
+    // The true ids, in the same places as the made-up ones, written in the same durable step as the settle.
+    const body = outcome.answer.slice(outcome.answer.indexOf(" ") + 1);
+    const truth = effect.made && outcome.as === "sent" ? trueIds(route?.guess ?? "", body) : undefined;
+    this.#store.run({
+      do: "settle", effect: effect.id, ...outcome,
+      ...(said === undefined ? {} : { verdict: said }),
+      ...(truth && effect.made && truth.length === effect.made.length ? { truth } : {}),
+    });
   }
 
   async #retry(effect: Effect, times: number): Promise<void> {

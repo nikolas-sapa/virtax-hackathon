@@ -17,7 +17,9 @@ and we kill it at every step to try to prove otherwise.*
 
 ## The promise
 
-1. Nothing leaves that was not committed, and a commit releases exactly what was reviewed.
+1. Nothing leaves that was not committed, and a commit releases exactly what was reviewed. What is sent is what was
+   reviewed, except that each listed made-up id is replaced by the true one. A hashed, shortened or encoded id is not
+   found; the id must be passed on as it is.
 2. An effect discarded by an undo never leaves. One that already left is named by the undo.
 3. At most one branch is committed at a time. Only an undo, which names what has left, can give up a committed one.
 4. The effects before a checkpoint are exactly those the machine remembers there: none missing, none extra.

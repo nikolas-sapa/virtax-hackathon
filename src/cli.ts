@@ -25,7 +25,7 @@ const shown = (text: string): string =>
     .replace(/ {4,}/g, (spaces) => `<${spaces.length} spaces>`);
 /** Rows that no terminal of 80 columns wraps: a row it wrapped would go on without its mark. */
 const rows = (text: string): string[] => text.match(/[\u1100-\u{10ffff}]/u.test(text) ? /.{1,35}/gu : /.{1,70}/gu) ?? [];
-const line = ({ id, state, passed, route, repeats, like, guess, ignored, verdict, web, body }: Effect): string =>
+const line = ({ id, state, passed, route, repeats, like, guess, ignored, verdict, made, truth, web, body }: Effect): string =>
   [
     `  ${id}  ${state}${passed ? ", passed over" : ""}  ${route}`,
     ...(repeats ? [`    REPEATS ${repeats}, which already left`] : []),
@@ -33,6 +33,10 @@ const line = ({ id, state, passed, route, repeats, like, guess, ignored, verdict
     ...(verdict !== undefined ? [`    THE GUESS WAS ${verdict.toUpperCase()}: the true answer ${verdict === "right" ? "was what was guessed" : "was not what was guessed"}`] : []),
     ...(guess !== undefined ? [...rows(shown(`the program was given this guess while it waited: ${guess}`)).map((row) => `    = ${row}`)] : []),
     ...(ignored?.length ? [`    THESE FIELDS OF THE TRUE ANSWER DO NOT MATTER, and are left out of the comparison: ${ignored.join(", ")}`] : []),
+    ...(made?.length ? [
+      `    THESE IDS WE MADE UP, and what is sent carries the true one in their place:`,
+      ...made.map((id, at) => `    - ${id} becomes ${truth?.[at] ?? "the true id, not known yet"}`),
+    ] : []),
     ...(web?.without ? ["    WITHOUT these credentials of the program's own:", ...web.without.flatMap(rows).map((row) => `    - ${row}`)] : []),
     ...(web ? [`${web.method} ${web.path}`, ...Object.entries(web.headers).map(([name, value]) => `${name}: ${value}`)] : []).flatMap((text) => rows(shown(text)).map((row) => `    > ${row}`)),
     ...(web?.binary ? ["    not text, here in base64:"] : []),

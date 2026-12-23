@@ -244,14 +244,14 @@ test("a refusal stops the ones after it", async (t) => {
 });
 
 /** Asks as a program in the machine does, through a website's name: the relay holds the key. */
-const siteAsk = (gateway: Gateway, machine: string, key: string): Promise<{ status: number; text: string; undo: string | undefined }> =>
+const siteAsk = (gateway: Gateway, machine: string, key: string, body = "{}"): Promise<{ status: number; text: string; undo: string | undefined }> =>
   new Promise((done, failed) => {
     const sent = request({ port: gateway.port, host: "127.0.0.1", path: "/v1/charges", method: "POST", headers: { host: "api.payments.example", "idempotency-key": key, "x-test-machine": machine, "content-type": "application/json" } }, async (response) => {
       let text = "";
       for await (const chunk of response) text += String(chunk);
       done({ status: response.statusCode!, text, undo: response.headers["x-undo"] as string | undefined });
     });
-    sent.once("error", failed).end("{}");
+    sent.once("error", failed).end(body);
   });
 const soon = (): Promise<void> => new Promise((done) => setTimeout(done, 20));
 const effectOf = async (operate: Operator, key: string): Promise<Effect> =>
@@ -339,4 +339,61 @@ test("killed after the truth was told and before the program got it", async (t) 
   assert.equal(told.undo, "answer", "the truth, asked again with the same key");
   assert.match(told.text, /"answer":"200 ok"/);
   assert.equal((await effectOf(operate, "k1")).told, true, "told once, and said again without harm");
+});
+
+test("killed after the made-up ids were written down and before the guess was served", async (t) => {
+  const { start, operate } = await setUp(t, { guess: JSON.stringify({ status: "paid", id: "@id" }) });
+  const doomed = await start("after-made", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const taken = siteAsk(doomed, "a", "k1");
+  const died = assert.rejects(taken, "the program's connection dies with the gateway");
+  await soon();
+  await seal(operate, "a");
+  await died;
+  await doomed.ended;
+  const gateway = await start("", "api.payments.example");
+  // The made-up ids are on the disk, so a crash cannot lose what the machine was given.
+  const [effect] = (await operate.ledger()).effects;
+  const madeUp = effect!.made?.[0] ?? "";
+  assert.match(madeUp, /^undoid[0-9a-f]{32}$/, "long, random, and unlike anything else");
+  // The same key asks again: held, as ever, until a person commits.
+  assert.equal((await siteAsk(gateway, "a", "k1")).undo, "held");
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+  while ((await operate.ledger()).effects[0]!.state !== "sent") await soon();
+  const told = await siteAsk(gateway, "a", "k1");
+  assert.equal(told.undo, "answer", "the truth, which was kept whole");
+});
+
+test("an effect that holds a made-up id whose true one nobody knows does not go out", async (t) => {
+  const answers = [500, 200]; // the charge is in doubt: nobody can tell what happened to it
+  const { start, operate, arrived } = await setUp(t, { guess: JSON.stringify({ status: "paid", id: "@id" }), answer: () => answers.shift() ?? 200 });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const charge = siteAsk(gateway, "a", "k1");
+  while ((await operate.ledger()).effects.length === 0) await soon();
+  await seal(operate, "a");
+  const given = await charge;
+  const madeUp = JSON.parse(given.text).id as string;
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+  while ((await operate.ledger()).effects[0]!.state !== "unknown") await soon();
+  // The machine runs on, and a later request uses the id of the earlier payment.
+  const refund = siteAsk(gateway, "a", "k2", JSON.stringify({ charge: madeUp }));
+  while ((await operate.ledger()).effects.length < 2) await soon();
+  await seal(operate, "a");
+  await refund;
+  const second = (await operate.ledger()).segments.findLast((segment) => segment.state === "sealed")!.id;
+  await operate.run({ do: "commit", checkpoint: second, manifest: (await operate.checkpoint(second)).manifest });
+  await soon();
+  // Sending it would send the machine's fantasy: it waits until the true id is known, or a person decides.
+  assert.equal((await operate.ledger()).effects[1]!.state, "approved", "held back, not sent");
+  assert.equal(arrived.size, 1, "the payment company has heard only the charge, whose outcome nobody knows");
+  // A person settles the charge by hand, with the true answer and the true id in the same places.
+  await operate.run({ do: "settle", effect: (await operate.ledger()).effects[0]!.id, as: "sent", answer: `200 ${JSON.stringify({ status: "paid", id: "pay_true_9" })}`, truth: ["pay_true_9"] });
+  while ((await operate.ledger()).effects[1]!.state !== "sent") await soon();
+  // The gateway's own key for the receiver is the effect's id.
+  const refundArrived = arrived.get((await operate.ledger()).effects[1]!.id)?.[0] ?? "";
+  assert.match(refundArrived, /pay_true_9/, "the true id went out in its place");
+  assert.doesNotMatch(refundArrived, /undoid/, "the made-up id never left");
 });

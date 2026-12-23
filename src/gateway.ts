@@ -7,15 +7,16 @@
 // The operator's door is a Unix socket on the server: machines reach every port of this address, so nothing that
 // commits or undoes may listen on one.
 import { isUtf8 } from "node:buffer";
+import { randomUUID } from "node:crypto";
 import { chmodSync, readFileSync, rmSync } from "node:fs";
 import { type IncomingMessage, type RequestListener, type Server, type ServerResponse, createServer } from "node:http";
 import { createServer as createTlsServer } from "node:https";
 import type { Socket } from "node:net";
 import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
-import { type Code, type Command, type Effect, Refused, type Web, effectsOn, leftBehind, manifestOf, path, toRelease } from "./ledger.ts";
+import { type Code, type Command, type Effect, Refused, type Web, effectsOn, forTheMachine, leftBehind, manifestOf, path, toRelease } from "./ledger.ts";
 import { Lines, hungUp } from "./lines.ts";
-import { type Routes, Sender, crashPoint } from "./sender.ts";
+import { type Routes, Sender, crashPoint, filled, idPlaces, trueIds } from "./sender.ts";
 import { Store } from "./store.ts";
 
 const LARGEST = 256 * 1024;
@@ -136,12 +137,13 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
     const mine = (): Effect | undefined =>
       effectsOn(ledger, ledger.open.get(machine)!).findLast((effect) => (key ? effect.key === key : effect.key === undefined));
     const answer = (effect: Effect): void => {
-      // The program has the true answer: this request no longer blocks the ones after it.
+      // The program has the true answer: this request no longer blocks the ones after it. The true ids in it are
+      // mapped back to the made-up ones they stand for: the machine never learns the difference.
       if (effect.verdict === "wrong") {
         store.run({ do: "told", effect: effect.id });
         crashPoint("after-told");
       }
-      reply(response, 200, { status: effect.state, effect_id: effect.id, answer: effect.answer }, { "x-undo": "answer" });
+      reply(response, 200, { status: effect.state, effect_id: effect.id, answer: forTheMachine(ledger, effect.answer ?? "") }, { "x-undo": "answer" });
     };
 
     if (event?.is !== "asked") {
@@ -160,9 +162,17 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
     if (effect.answer !== undefined) return answer(effect);
     if (!waited || ledger.segments.get(effect.segment)!.state !== "sealed")
       return reply(response, 503, { error: "gate-closed", message: "no checkpoint was sealed while this waited; ask again" });
+    // The guess may hold places for ids nobody can guess. The gateway makes ids up for them, long, random, and
+    // unlike anything else, and writes them down before the guess is served, so a crash cannot lose what the
+    // machine was given. From then on the true id goes out in its place, and the made-up one comes back in.
+    if (!effect.made) {
+      const ids = idPlaces(effect.guess!).map(() => `undoid${randomUUID().replaceAll("-", "").slice(0, 32)}`);
+      if (ids.length) store.run({ do: "made", effect: effect.id, ids });
+      crashPoint("after-made");
+    }
     // The machine was saved at that instant, and the program is given the guess. What it asks for afterwards,
     // if the guess was wrong, is discarded by the undo, and the program is told the truth instead.
-    response.writeHead(200, { "content-type": "application/json", connection: "close", "x-undo": "guess" }).end(`${guess}\n`);
+    response.writeHead(200, { "content-type": "application/json", connection: "close", "x-undo": "guess" }).end(`${filled(effect.guess!, effect)}\n`);
   };
 
   return async (request, response) => {
@@ -228,6 +238,15 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
 
       const command = JSON.parse(body) as Command;
       if (!OPERATORS.has(command.do)) throw new Refused("wrong-state", `an operator cannot ${command.do}`);
+      // A person settles by hand: the true ids are learned here too, in the same durable step as the settle, so a
+      // crash cannot lose what was sent in their place.
+      if (command.do === "settle" && command.as === "sent" && command.truth === undefined) {
+        const effect = ledger.effects.get(command.effect);
+        if (effect?.made && effect.guess) {
+          const truth = trueIds(effect.guess, command.answer);
+          if (truth.length === effect.made.length) command.truth = truth;
+        }
+      }
       const event = store.run(command);
       lines.changed();
       crashPoint(`after-${command.do}`);
