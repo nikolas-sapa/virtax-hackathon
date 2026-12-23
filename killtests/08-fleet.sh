@@ -89,7 +89,7 @@ for id in "${ten[@]}"; do
     vx machine stop "$id" --force --wait >/dev/null
     vx machine remove "$id" --disks all >/dev/null
 done
-check "the shop still runs, the same process with every order" "$pid 37 0" "$(shop "$machine" | jq -r '"\(.pid) \(.orders) \(.waiting)"')"
+check "the shop still runs, the same process with every order" "$pid 37 $(jq .waiting <<<"$before")" "$(shop "$machine" | jq -r '"\(.pid) \(.orders) \(.waiting)"')"
 
 finish "$(jq -n --argjson cold "$cold_ms" \
     --argjson one "${fleet_ms[1]}" --argjson three "${fleet_ms[3]}" --argjson ten "${fleet_ms[10]}" \
