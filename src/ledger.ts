@@ -42,6 +42,8 @@ export interface Effect {
   readonly ignored?: readonly string[] | undefined;
   /** The true answer against the guess. Missing when nobody can tell, such as after a timeout: a person decides. */
   verdict?: "right" | "wrong";
+  /** The program was given the true answer, after a rewind: this request no longer blocks the ones after it. */
+  told?: true;
   state: EffectState;
   answer?: string;
   /** Rejected, and a person said that the ones after it may go on. */
@@ -86,6 +88,8 @@ export type Command =
   | { do: "settle"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string; verdict?: "right" | "wrong" }
   /** Lets the effects after a rejected one go on without it. */
   | { do: "pass"; effect: string }
+  /** The program that asked was given the true answer, after a rewind. The gateway says so; no person must. */
+  | { do: "told"; effect: string }
   | { do: "recover" };
 
 export type Event =
@@ -100,6 +104,7 @@ export type Event =
   | { is: "sending"; effect: string }
   | { is: "settled"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string; verdict?: "right" | "wrong" }
   | { is: "passed"; effect: string }
+  | { is: "told"; effect: string }
   | { is: "recovered" };
 
 export type Code =
@@ -172,10 +177,14 @@ export const toRelease = (ledger: Ledger, checkpoint: string): Effect[] =>
 export const manifestOf = (ledger: Ledger, checkpoint: string): string =>
   toRelease(ledger, checkpoint).map((effect) => effect.id).join(",") || "nothing";
 
-/** The effect to send next: the oldest approved one whose history has none on its way, refused or in doubt. */
+/** The effect to send next: the oldest approved one whose history has none on its way, refused, in doubt, or
+ *  guessed wrong and not yet told to the program. A wrong guess stops the ones after it whatever its status,
+ *  even a "200": they were approved on a false belief. Once the program has the true answer, it blocks them
+ *  no longer — what comes after a rewind needs a new review, and that is this effect's own history going on. */
 export function nextToSend(ledger: Ledger): Effect | undefined {
   const stuck = (effect: Effect): boolean =>
-    effectsOn(ledger, effect.segment).some(({ state, passed }) => state === "sending" || state === "unknown" || (state === "rejected" && !passed));
+    effectsOn(ledger, effect.segment).some(({ state, passed, verdict, told }) =>
+      state === "sending" || state === "unknown" || (state === "rejected" && !passed) || (verdict === "wrong" && !told));
   return [...ledger.effects.values()].find((effect) => effect.state === "approved" && !stuck(effect));
 }
 
@@ -279,6 +288,12 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       if (effect.state !== "rejected" || effect.passed) throw new Refused("wrong-state", `${effect.id} is ${effect.state}, only a rejected effect can be passed over`);
       return { is: "passed", effect: effect.id };
     }
+    case "told": {
+      const effect = effectOf(ledger, command.effect);
+      // Only a wrong guess is ever told twice: the true answer, after a rewind. Said again, it is the same.
+      if (effect.verdict !== "wrong" || effect.told) return undefined;
+      return { is: "told", effect: effect.id };
+    }
     case "recover":
       return [...ledger.effects.values()].some((effect) => effect.state === "sending") ? { is: "recovered" } : undefined;
   }
@@ -346,6 +361,9 @@ export function evolve(ledger: Ledger, event: Event): void {
     }
     case "passed":
       ledger.effects.get(event.effect)!.passed = true;
+      return;
+    case "told":
+      ledger.effects.get(event.effect)!.told = true;
       return;
     case "recovered":
       // We stopped between saying "sending" and learning the outcome. Nobody can tell, so we say so.

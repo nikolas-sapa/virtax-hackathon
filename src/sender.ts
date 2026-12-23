@@ -73,16 +73,16 @@ export async function deliver(route: Route, { id, web, body }: Effect, timeout =
   }
 }
 
-/** The true answer against the guess: the same in every field that matters, and nothing else. The fields the
- *  route lists as not mattering, such as a time or a request number, are left out of the comparison. A body
- *  that is not JSON has no fields, and is compared as it came. When nobody can tell, such as after a timeout,
- *  there is no verdict: a person decides. */
-export function verdict(route: Route | undefined, as: Outcome["as"], answer: string): "right" | "wrong" | undefined {
-  if (route?.guess === undefined || as === "unknown") return undefined;
+/** The true answer against the guess the program was given: the same in every field that matters, and nothing
+ *  else. The fields the route lists as not mattering, such as a time or a request number, are left out of the
+ *  comparison. A body that is not JSON has no fields, and is compared as it came. Only an effect that was
+ *  served a guess has a verdict; when nobody can tell, such as after a timeout, a person decides. */
+export function verdict(route: Route | undefined, effect: Effect, as: Outcome["as"], answer: string): "right" | "wrong" | undefined {
+  if (effect.guess === undefined || as === "unknown") return undefined;
   const where = answer.indexOf(" ");
   const came = answer.slice(where + 1).trim();
-  const gave = route.guess.trim();
-  const without = route.ignore ?? [];
+  const gave = effect.guess.trim();
+  const without = route?.ignore ?? [];
   if (without.length && came.startsWith("{") && gave.startsWith("{")) {
     try {
       const fields = (text: string): [string, unknown][] =>
@@ -127,7 +127,7 @@ export class Sender {
     // A refusal now says nothing of the attempt before, which may have gone through.
     if (again && outcome.as === "rejected") outcome = { as: "unknown", answer: `an earlier attempt is in doubt, a later one was refused: ${outcome.answer}` };
     crashPoint("after-send");
-    const said = verdict(route, outcome.as, outcome.answer);
+    const said = verdict(route, effect, outcome.as, outcome.answer);
     this.#store.run({ do: "settle", effect: effect.id, ...outcome, ...(said === undefined ? {} : { verdict: said }) });
   }
 

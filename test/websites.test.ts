@@ -240,12 +240,15 @@ test("a rewound machine has a new id, and asking again with the same key is stil
 
 test("the true answer is compared field by field, with the route's ignored list left out", () => {
   const route: Route = { url: "http://x/", guess: '{"status":"paid"}', ignore: ["time", "request_number"] };
-  assert.equal(verdict(route, "sent", '200 {"status":"paid","time":"now","request_number":"req_9"}'), "right", "the fields that matter are the same");
-  assert.equal(verdict(route, "sent", '200 {"status":"declined","time":"now","request_number":"req_9"}'), "wrong", "the status differs");
-  assert.equal(verdict(route, "sent", '200 {"status":"paid","card":"stolen"}'), "wrong", "a field the guess does not know of counts");
-  assert.equal(verdict(route, "unknown", "500 whatever"), undefined, "in doubt: a person decides");
-  assert.equal(verdict({ url: "http://x/", guess: "plain" }, "sent", "200 plain"), "right", "a body that is not JSON is compared as it came");
-  assert.equal(verdict({ url: "http://x/" }, "sent", "200 anything"), undefined, "no guess, no verdict");
+  const served = (guess?: string): Effect =>
+    ({ id: "eff_1", segment: "cp_1", machine: "a", key: "k", route: "site", body: "{}", state: "approved", ...(guess === undefined ? {} : { guess }) }) as Effect;
+  assert.equal(verdict(route, served('{"status":"paid"}'), "sent", '200 {"status":"paid","time":"now","request_number":"req_9"}'), "right", "the fields that matter are the same");
+  assert.equal(verdict(route, served('{"status":"paid"}'), "sent", '200 {"status":"declined","time":"now","request_number":"req_9"}'), "wrong", "the status differs");
+  assert.equal(verdict(route, served('{"status":"paid"}'), "sent", '200 {"status":"paid","card":"stolen"}'), "wrong", "a field the guess does not know of counts");
+  assert.equal(verdict(route, served('{"status":"paid"}'), "unknown", "500 whatever"), undefined, "in doubt: a person decides");
+  assert.equal(verdict(route, served("plain"), "sent", "200 plain"), "right", "a body that is not JSON is compared as it came");
+  assert.equal(verdict({ url: "http://x/" }, served(undefined), "sent", "200 anything"), undefined, "an effect served no guess has no verdict");
+  assert.equal(verdict({ url: "http://x/", guess: '{"status":"paid"}' }, served(undefined), "sent", "200 anything"), undefined, "a route's guess alone serves nobody");
 });
 
 test("the true answer is kept whole for a route that names a guess", async (t) => {
@@ -255,10 +258,10 @@ test("the true answer is kept whole for a route that names a guess", async (t) =
   t.after(() => server.close());
   const { port } = server.address() as AddressInfo;
   const effect = { id: "eff_1", segment: "cp_1", machine: "a", key: "k", route: "site", body: "{}", state: "approved" } as Effect;
-  const whole = await deliver({ url: `http://127.0.0.1:${port}/`, guess: '{"status":"paid"}', ignore: ["log"] }, effect);
+  const whole = await deliver({ url: `http://127.0.0.1:${port}/`, guess: '{"status":"paid"}', ignore: ["log"] }, { ...effect, guess: '{"status":"paid"}' });
   assert.equal(whole.as, "sent");
   assert.ok(whole.answer.length > 2_000, "the cap of 2,000 characters is gone for a guessed route");
-  assert.equal(verdict({ url: `http://127.0.0.1:${port}/`, guess: '{"status":"paid"}', ignore: ["log"] }, whole.as, whole.answer), "right");
+  assert.equal(verdict({ url: `http://127.0.0.1:${port}/`, ignore: ["log"] }, { ...effect, guess: '{"status":"paid"}' }, whole.as, whole.answer), "right");
   const cut = await deliver({ url: `http://127.0.0.1:${port}/` }, effect);
   assert.ok(cut.answer.startsWith("200 {") && cut.answer.length <= 2_004, "and without a guess, only the first 2,000 characters are kept");
 });

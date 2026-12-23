@@ -134,8 +134,11 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
     // for: a rewound machine has a new id, and the key is what carries the request over.
     const mine = (): Effect | undefined =>
       effectsOn(ledger, ledger.open.get(machine)!).findLast((effect) => (key ? effect.key === key : effect.key === undefined));
-    const answer = (effect: Effect): void =>
+    const answer = (effect: Effect): void => {
+      // The program has the true answer: this request no longer blocks the ones after it.
+      if (effect.verdict === "wrong") store.run({ do: "told", effect: effect.id });
       reply(response, 200, { status: effect.state, effect_id: effect.id, answer: effect.answer }, { "x-undo": "answer" });
+    };
 
     if (event?.is !== "asked") {
       // Asked before on this same history: the relay of a rewound machine, with the key it kept in its memory.
