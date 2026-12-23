@@ -208,15 +208,30 @@ export class Controller {
     return (await this.#client.machine.list({ labels: { [INSTEAD_OF]: machine } })).length > 0;
   }
 
-  /** Removes the machines whose history is over: undone, or on a branch that lost. */
-  async clean(): Promise<string[]> {
+  /** Removes the machines whose history is over, undone or on a branch that lost, and then the saves of such
+   *  histories. The ledger never lets anyone start from those again. Machines and disks made from a removed point keep
+   *  all they share with it. Answers with what was removed; what could not be is said, and the next time gets it. */
+  async clean(): Promise<{ machines: string[]; checkpoints: string[] }> {
     const { segments } = await this.#gateway.ledger();
     const alive = new Set(segments.filter((segment) => segment.state === "open").map((segment) => segment.machine));
     const over = [...new Set(segments.map((segment) => segment.machine))].filter((machine) => !alive.has(machine));
     const there = new Set((await this.#client.machine.list({ labels: { [LABEL]: "machine" } })).map((machine): string => machine.id));
     const gone = over.filter((machine) => there.has(machine));
     for (const machine of gone) await this.#discard(machine);
-    return gone;
+
+    const points = new Map((await this.#client.point.list({ labels: { [LABEL]: "point" } })).map((point) => [point.id as string, point]));
+    const checkpoints: string[] = [];
+    for (const { id, state, point } of segments) {
+      const save = state === "void" && point !== undefined ? points.get(point) : undefined;
+      if (!save) continue;
+      try {
+        await this.#soon(`removing the save of ${id}`, () => this.#client.point.remove(save));
+        checkpoints.push(id);
+      } catch (error) {
+        console.error(`the save of ${id} was not removed: ${(error as Error).message}`);
+      }
+    }
+    return { machines: gone, checkpoints };
   }
 
   #sealed(segments: Segment[], checkpoint: string): Segment & { point: string } {

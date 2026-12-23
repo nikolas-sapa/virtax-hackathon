@@ -131,9 +131,15 @@ check "one was in doubt at the kill, and was asked for again with its own key" 1
 check "each customer paid once, and the right amount" right "$(node demo/verdict.ts "$orders" "$paid")"
 
 say "the others are gone"
-undo clean >/dev/null
+points() { vx point list --json | jq '.points | length'; }
+before=$(points)
+undo clean >"$RESULTS/clean.said"
 ours=$(jq -nc '$ARGS.positional' --args "$machine" "${copy[@]}")
 check "of the shop and its three copies, one is left" "${copy[$right]}" "$(vx machine list --json | jq -r --argjson ours "$ours" '.machines[].id | select(IN($ours[]))')"
+losers=$(for fix in "${fixes[@]}"; do [ "$fix" = "$right" ] || echo "${sealed[$fix]}"; done | sort)
+check "the saves of the copies that lost are removed, and not the ones we can still go back to" "$losers" \
+    "$(printf '%s\n' "$checkpoint" "${sealed[@]}" | grep -xFf "$RESULTS/clean.said" | sort)"
+check "virtax has as many fewer" "$(grep -c '^cp_' "$RESULTS/clean.said" || true)" "$((before - $(points)))"
 check "the shop still runs, the same process with every order" "$pid 37 0" "$(shop "${copy[$right]}" | jq -r '"\(.pid) \(.orders) \(.waiting)"')"
 
 finish "$(jq -n --argjson c "$copies_ms" --argjson k "$at_kill" --argjson a "$again" --argjson r "$rights" --argjson f "$fixes_ms" --arg agent "$AGENT" '{three_copies_running_ms:$c,payments_before_the_kill:$k,asked_again_after_it:$a,payments:37}
