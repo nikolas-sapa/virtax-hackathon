@@ -11,9 +11,20 @@ paid=$RESULTS/paid.jsonl orders=$RESULTS/orders.json
 # It answers 200 ms after it was paid, so that a kill right after a payment finds that payment in doubt.
 node demo/payments.ts 9200 "$paid" 200 &
 company=$!
-trap 'kill $company 2>/dev/null || true' EXIT
-
 undo() { sudo env "VIRTAX_API=$VIRTAX_API" "VIRTAX_API_KEY=$VIRTAX_API_KEY" "$(command -v node)" src/cli.ts "$@"; }
+payments() { wc -l <"$paid" | tr -d ' '; }
+shop() { inside "$1" 'wget -q -O - http://127.0.0.1:8080/'; }
+# until_shop MACHINE JQ-CONDITION: waits until the shop's status fits, and prints it.
+until_shop() {
+    local now
+    for _ in $(seq 200); do
+        now=$(shop "$1" 2>/dev/null || true)
+        if [ -n "$now" ] && jq -e "$2" >/dev/null <<<"$now"; then echo "$now"; return; fi
+        sleep 0.1
+    done
+    echo "the shop in $1 never got to: $2. It says: $now" >&2
+    return 1
+}
 
 say "a shop, and 37 customers"
 node demo/customers.ts >"$orders"
