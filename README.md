@@ -81,22 +81,23 @@ undo back MACHINE CHECKPOINT # or put the machine back, and forget what it asked
 ```
 
 **All kill-tests again**, and the 100,000 random histories: `infra/up.sh && ./bench.sh`. It measures each number once on your server, and removes
-every machine that was made while it ran. The ten runs in a row were [a workflow](.github/workflows/ten-times.yml) with ten servers. There is no website to visit: it is a system that you run. The proof is
+every machine that was made while it ran. If you cut it short, [remove what it left](docs/16-numbers.md#when-a-run-is-cut-short) first. The ten runs in a row were [a workflow](.github/workflows/ten-times.yml) with ten servers. There is no website to visit: it is a system that you run. The proof is
 [the workflow](.github/workflows/virtax.yml) that installs virtax from nothing and runs it all on every pull request.
 
 ## Numbers
 
-On GitHub's servers, with 4 virtual CPUs. [All of them, with the command that measures each](docs/16-numbers.md).
+Measured on GitHub's servers, and on our own on Google Cloud, which is slower. Both have 4 virtual CPUs.
+[All of them, with the command that measures each](docs/16-numbers.md).
 
-| What | Measured |
-|---|---|
-| The demo above, with a killed gateway and a declined card | right in 10 of 10 runs |
-| Random histories of saves, undos, copies and crashes, checked after every step | 100,000 histories, 518,163 crashes, 0 broken promises |
-| Faults that we put in on purpose, to test those checks | 12 of 12 noticed |
-| Putting a machine back after a wrong guess | median 316 ms, slowest 426 ms, 10 runs |
-| Saving a small running machine | median 79 ms, slowest 192 ms, 12 runs |
-| Saving the shop of the demo for each guess | median 188 ms. The slowest one of a run took 0.7 to 2.3 seconds, 10 runs |
-| A copy of a running machine, until it can be used | 204 ms. A new machine from nothing takes 1,271 ms |
+| What | GitHub's servers | Our server |
+|---|---|---|
+| The demo above, with a killed gateway and a declined card | right in 10 of 10 runs | right in the one run we measured |
+| Random histories of saves, undos, copies and crashes, checked after every step | 100,000 histories, 518,163 crashes, 0 broken promises | the same |
+| Faults that we put in on purpose, to test those checks | 12 of 12 noticed | the same |
+| Putting a machine back after a wrong guess | median 316 ms, slowest 426 ms, 10 runs | 526 ms, 1 run |
+| Saving a small running machine, 12 times | median 79 ms, slowest 192 ms | median 233 ms, slowest 1,103 ms |
+| Saving the shop of the demo for each guess | median 188 ms. The slowest one of a run took 0.7 to 2.3 seconds, 10 runs | median 428 ms, slowest 2.7 seconds, 1 run |
+| A copy of a running machine, until it can be used | 204 ms. A new machine from nothing takes 1,271 ms | 290 ms, and 1,617 ms |
 
 ## How it uses virtax
 

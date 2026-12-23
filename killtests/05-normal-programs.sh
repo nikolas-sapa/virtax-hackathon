@@ -11,7 +11,7 @@ world=$RESULTS/website.jsonl
 node killtests/world.ts 9300 "$world" &
 trap 'kill %1' EXIT
 
-undo() { UNDO_CRASH_AT=${CRASH:-} timeout 60 sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,UNDO_CRASH_AT "$(command -v node)" src/cli.ts "$@"; }
+undo() { UNDO_CRASH_AT=${CRASH:-} timeout "$(limit "$1")" sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,UNDO_CRASH_AT "$(command -v node)" src/cli.ts "$@"; }
 commit() { # MACHINE LABEL: checkpoints it and releases everything
     local checkpoint; checkpoint=$(save "$1" "$2")
     undo review "$checkpoint" --json >"$RESULTS/$2.json"

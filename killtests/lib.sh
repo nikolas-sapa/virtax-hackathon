@@ -7,6 +7,21 @@ mkdir -p "$RESULTS"
 failed=0
 STARTED=$(date '+%F %T')
 
+# `set -e` ends a test without a word. This says where, and on what. Only the test itself: what it runs in a $(…) or in the
+# background may fail on purpose.
+stopped() { # STATUS LINE COMMAND
+    [ "$BASH_SUBSHELL" = 0 ] || return 0
+    local why="status $1"
+    [ "$1" != 124 ] || why="it took longer than it may"
+    echo "STOPPED  $TEST, line $2 of $(basename "${BASH_SOURCE[1]}"): $3 ($why)" >&2
+}
+set -E
+trap 'stopped $? $LINENO "$BASH_COMMAND"' ERR
+
+# How many seconds an `undo` may take. The start of a machine may have to fetch its image first, from the internet. Less than
+# the five minutes that our workflows give a test, or nobody would hear what took so long.
+limit() { if [ "$1" = start ]; then echo 240; else echo 60; fi; }
+
 say() { printf '\n== %s\n' "$*"; }
 now_ms() { echo $(($(date +%s%N) / 1000000)); }
 

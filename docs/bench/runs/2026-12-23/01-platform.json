@@ -1,0 +1,38 @@
+{
+  "test": "01-platform",
+  "at": "2026-12-23T22:04:58Z",
+  "run": "local",
+  "host": {
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.80GHz",
+    "cpus": 4,
+    "kernel": "7.0.0-1022-gcp",
+    "virtualization": "google"
+  },
+  "virtax": "0.1.19",
+  "pass": true,
+  "checks": [
+    {
+      "name": "a machine answers exec",
+      "wanted": "kt1",
+      "got": "kt1",
+      "pass": true
+    },
+    {
+      "name": "the fork has the original's file",
+      "wanted": "from-the-original",
+      "got": "from-the-original",
+      "pass": true
+    },
+    {
+      "name": "the fork's server still runs",
+      "wanted": "from-the-original",
+      "got": "from-the-original",
+      "pass": true
+    }
+  ],
+  "numbers": {
+    "cold_boot_ms": 1617,
+    "capture_ready_ms": 1028,
+    "fork_usable_ms": 290
+  }
+}

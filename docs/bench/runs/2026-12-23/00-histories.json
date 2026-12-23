@@ -1,0 +1,51 @@
+{
+  "test": "00-histories",
+  "at": "2026-12-23T22:04:38Z",
+  "run": "local",
+  "host": {
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.80GHz",
+    "cpus": 4,
+    "kernel": "7.0.0-1022-gcp",
+    "virtualization": "google"
+  },
+  "virtax": "0.1.19",
+  "pass": true,
+  "checks": [
+    {
+      "name": "25,000 histories from seed 1000000, and every planted fault noticed",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "25,000 histories from seed 2000000, and every planted fault noticed",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "25,000 histories from seed 3000000, and every planted fault noticed",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "25,000 histories from seed 4000000, and every planted fault noticed",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "all of them were counted",
+      "wanted": "100000",
+      "got": "100000",
+      "pass": true
+    }
+  ],
+  "numbers": {
+    "histories": 100000,
+    "crashes": 518163,
+    "effects_delivered": 143459,
+    "planted_faults_noticed": 12
+  }
+}

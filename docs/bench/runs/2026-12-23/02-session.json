@@ -1,0 +1,73 @@
+{
+  "test": "02-session",
+  "at": "2026-12-23T22:05:25Z",
+  "run": "local",
+  "host": {
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.80GHz",
+    "cpus": 4,
+    "kernel": "7.0.0-1022-gcp",
+    "virtualization": "google"
+  },
+  "virtax": "0.1.19",
+  "pass": true,
+  "checks": [
+    {
+      "name": "the damage is real",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the file is back",
+      "wanted": "v1",
+      "got": "v1",
+      "pass": true
+    },
+    {
+      "name": "the agent is the same process",
+      "wanted": "201",
+      "got": "201",
+      "pass": true
+    },
+    {
+      "name": "its scrollback is back",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "it carries on counting from memory",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "what the damage left behind is gone",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the thought was never in a file",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    }
+  ],
+  "numbers": {
+    "undo_to_readable_session_ms": {
+      "median": 322,
+      "runs": [
+        296,
+        322,
+        335,
+        314,
+        339
+      ]
+    },
+    "address": {
+      "before": "10.64.0.2",
+      "after": "10.64.0.3"
+    }
+  }
+}

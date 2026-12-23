@@ -15,7 +15,7 @@ import type { Socket } from "node:net";
 import type { TLSSocket } from "node:tls";
 import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
-import { type Code, type Command, type Effect, Refused, type Web, canStandIn, effectsOn, forTheMachine, leftBehind, manifestOf, path, sameRequest, toFinish, toRelease, toRewind, toSave, truthOf } from "./ledger.ts";
+import { type Code, type Command, type Effect, Refused, type Web, canStandIn, effectsOn, forTheMachine, leftBehind, manifestOf, path, toFinish, toRelease, toRewind, toSave, truthOf } from "./ledger.ts";
 import { Lines, hungUp } from "./lines.ts";
 import { type Routes, Sender, crashPoint, filled, idPlaces, trueIds } from "./sender.ts";
 import { Store } from "./store.ts";
@@ -156,13 +156,6 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
     // Nothing is taken in `lines` for this request, so the checkpoint may fall. The guess is served once the
     // checkpoint that holds this request is sealed. Whoever asks again with the same key — the relay of a machine
     // that was rewound after a wrong guess — is given the true answer instead, on a connection of its own.
-    // The effect is found on the history the caller stands on now, not under the machine id it was first asked
-    // for: a rewound machine has a new id, and the key is what carries the request over. A key names one effect on
-    // a history; a keyless effect is matched by what it asked for, the oldest first — never the newest, for two
-    // requests of one machine must never take each other's effects.
-    const mine = (): Effect | undefined =>
-      effectsOn(ledger, ledger.open.get(machine)!).findLast((effect) =>
-        key ? effect.key === key : effect.key === undefined && sameRequest(effect, { route: site, body: text ?? body.toString("base64"), web }));
     const answer = (effect: Effect): void => {
       // The program has the true answer: this request no longer blocks the ones after it. The true ids in it are
       // mapped back to the made-up ones they stand for: the machine never learns the difference.
@@ -174,10 +167,10 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
       reply(response, 200, { status: effect.state, effect_id: effect.id, answer: forTheMachine(ledger, truthOf(effect)!) }, { "x-undo": "answer" });
     };
 
-    // This handler's own effect: no other handler's, and no later one's. Two requests of one machine, keyed or not,
-    // never share what they are given. Asked before, it is the relay's, with the key it kept in its memory: a keyless
-    // ask always makes an effect of its own.
-    const effect = event?.is === "asked" ? ledger.effects.get(event.effect)! : mine()!;
+    // This handler's own effect, never another's: a request without a key always makes a new one. Only one with a key can
+    // have been asked before. It is then looked for by that key on the history the caller stands on now, and not under
+    // the machine it was first asked by: a machine that was put back has a new id, and its relay kept the key in memory.
+    const effect = event?.is === "asked" ? ledger.effects.get(event.effect)! : effectsOn(ledger, ledger.open.get(machine)!).find((each) => each.key === key)!;
     if (truthOf(effect) !== undefined) return answer(effect);
     // A copy of the machine that asked: held, as ever, until a person commits. The relay asks again. The machine that
     // asked itself waits for its guess below, also when the gateway died before it was served.

@@ -16,7 +16,7 @@ world=$RESULTS/receiver.jsonl
 node killtests/receiver.ts 9300 "$world" &
 trap 'kill %1' EXIT
 
-undo() { timeout 60 sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY "$(command -v node)" src/cli.ts "$@"; }
+undo() { timeout "$(limit "$1")" sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY "$(command -v node)" src/cli.ts "$@"; }
 undo ls >"$RESULTS/already"
 new_here() { # what `undo ls` says of the effects that this test added, on a server that has been used
     undo ls | awk 'FILENAME != "-" { if ($1 ~ /^eff_/) old[$1]; next } /^[^ ]/ { new = 0 } /^  [^ ]/ { new = !($1 in old) } new' "$RESULTS/already" -
