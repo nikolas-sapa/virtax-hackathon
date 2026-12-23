@@ -7,6 +7,19 @@ mkdir -p "$RESULTS"
 failed=0
 STARTED=$(date '+%F %T')
 
+# `set -e` ends a test without a word. This says where, and on what. In a $(…) nothing ends, so nothing is said there.
+stopped() { # STATUS LINE COMMAND
+    [[ $- == *e* ]] || return 0
+    local why="status $1"
+    [ "$1" != 124 ] || why="it took longer than it may"
+    echo "STOPPED  $TEST, line $2 of $(basename "${BASH_SOURCE[1]}"): $3 ($why)" >&2
+}
+set -E
+trap 'stopped $? $LINENO "$BASH_COMMAND"' ERR
+
+# How many seconds an `undo` may take. The start of a machine may have to fetch its image first, from the internet.
+limit() { if [ "$1" = start ]; then echo 600; else echo 60; fi; }
+
 say() { printf '\n== %s\n' "$*"; }
 now_ms() { echo $(($(date +%s%N) / 1000000)); }
 
