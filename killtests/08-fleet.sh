@@ -30,7 +30,7 @@ say "a shop, and 37 customers"
 node demo/customers.ts >"$orders"
 machine=$(undo start shop docker.io/library/node:24-alpine -- sleep infinity)
 inside "$machine" 'mkdir -p /shop/fixes'
-files=(shop.ts live.ts start.sh)
+files=(shop.ts live.ts start.sh fixes/charge-again.sh)
 for file in "${files[@]}"; do
     vx machine fs write "$machine" "/shop/$file" <"demo/$file" >/dev/null
 done
