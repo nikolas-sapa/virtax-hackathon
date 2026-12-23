@@ -21,6 +21,8 @@ import { type Routes, Sender, crashPoint, filled, idPlaces, trueIds } from "./se
 import { Store } from "./store.ts";
 
 const LARGEST = 256 * 1024;
+/** What we read of a request that is refused for its size, so that an honest program hears why and a hostile one costs little. */
+const THROWN_AWAY = 32 * 1024 * 1024;
 /** Connections one address may have at once: enough for a program that asks in parallel. */
 export const CONNECTIONS = 128;
 /** How long an ordinary program waits for a checkpoint to end, a checkpoint for programs to read their answers, and we
@@ -36,7 +38,16 @@ const STATUS: Record<Code, number> = {
 const reply = (response: ServerResponse, status: number, body: unknown, more?: Readonly<Record<string, string>>): void => {
   // One request per connection: an address can pass to another machine, a connection must not outlive that.
   const headers = { "content-type": "application/json", connection: "close", ...(status === 503 ? { "retry-after": "1" } : {}), ...more };
-  response.writeHead(status, headers).end(`${JSON.stringify(body)}\n`);
+  const text = `${JSON.stringify(body)}\n`;
+  const { req: request } = response;
+  if (request.complete) return void response.writeHead(status, headers).end(text);
+  // It still sends. Were we to hang up now, its connection could break before it has read this. So it is told at once,
+  // and we hang up when it is done. What it sends is thrown away: up to `THROWN_AWAY`, and for `requestTimeout` at most.
+  response.writeHead(status, { ...headers, "content-length": Buffer.byteLength(text) }).write(text);
+  const over = (): void => void response.end();
+  let left = THROWN_AWAY;
+  request.on("data", (chunk: Buffer) => void ((left -= chunk.length) < 0 && over()));
+  request.once("end", over).once("close", over).resume();
 };
 const refuse = (response: ServerResponse, error: unknown): void => {
   if (error instanceof SyntaxError) return reply(response, 400, { error: "not-json" });
@@ -51,7 +62,8 @@ async function read(request: IncomingMessage): Promise<Buffer> {
   };
   within(Number(request.headers["content-length"] ?? 0));
   let size = 0;
-  for await (const chunk of request as AsyncIterable<Buffer>) {
+  // A refusal leaves the connection open, for the answer.
+  for await (const chunk of request.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
     within((size += chunk.length));
     chunks.push(chunk);
   }
