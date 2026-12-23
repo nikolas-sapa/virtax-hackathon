@@ -2,7 +2,11 @@
 # The demo, and kill-test 4. A shop is jammed, with 37 orders that exist only in its memory. We copy the running
 # machine three times and try another fix in each copy. We keep the one that is right, and kill the gateway while
 # its payments go out. The payment company's own log is the judge: empty until we choose, then each customer once.
-TEST=04-three-copies
+#
+# AGENT=yes: the fixes are not ours. A real AI agent writes one in each copy (demo/agent.ts), and the same check decides.
+# That needs `npm ci` with the development packages, and credentials for the Claude API.
+AGENT=${AGENT:-}
+TEST=04-three-copies${AGENT:+-agent}
 source "$(dirname "$0")/lib.sh"
 GATEWAY=10.64.255.200
 paid=$RESULTS/paid.jsonl orders=$RESULTS/orders.json
@@ -34,7 +38,10 @@ say "a shop, and 37 customers"
 node demo/customers.ts >"$orders"
 machine=$(undo start shop docker.io/library/node:24-alpine -- sleep infinity)
 inside "$machine" 'mkdir -p /shop/fixes'
-for file in shop.ts live.ts start.sh fixes/restart.sh fixes/charge-again.sh fixes/read-comma.sh; do
+fixes=(restart charge-again read-comma) files=(shop.ts live.ts start.sh)
+# The agent must not find our fixes in its machine.
+if [ -n "$AGENT" ]; then fixes=(agent-1 agent-2 agent-3); else files+=(fixes/restart.sh fixes/charge-again.sh fixes/read-comma.sh); fi
+for file in "${files[@]}"; do
     vx machine fs write "$machine" "/shop/$file" <"demo/$file" >/dev/null
 done
 inside "$machine" 'sh /shop/start.sh'
@@ -55,7 +62,6 @@ check "and without that, no file of the machine has the customer" "" "$(search)"
 
 say "three copies of the running machine, all at once"
 checkpoint=$(undo checkpoint "$machine" jammed 2>/dev/null)
-fixes=(restart charge-again read-comma)
 began=$(now_ms)
 for fix in "${fixes[@]}"; do undo fork "$checkpoint" >"$RESULTS/$fix.machine" & forks+=($!); done
 for fork in "${forks[@]}"; do wait "$fork"; done
@@ -68,23 +74,36 @@ for fix in "${fixes[@]}"; do
 done
 
 say "a fix in each"
-for fix in "${fixes[@]}"; do inside "${copy[$fix]}" "SHOP_PID=$pid sh /shop/fixes/$fix.sh" & tries+=($!); done
+try_fix() { # FIX
+    if [ -z "$AGENT" ]; then inside "${copy[$1]}" "SHOP_PID=$pid sh /shop/fixes/$1.sh"; return; fi
+    # An agent that gives up has not repaired its copy, and the check below will say so.
+    node demo/agent.ts "${copy[$1]}" >"$RESULTS/$1.said" 2>"$RESULTS/$1.steps" || echo "$1 did not finish: $(tail -1 "$RESULTS/$1.steps")"
+    printf '%s: %s\n' "$1" "$(cat "$RESULTS/$1.said")"
+}
+began=$(now_ms)
+for fix in "${fixes[@]}"; do try_fix "$fix" & tries+=($!); done
 for try in "${tries[@]}"; do wait "$try"; done
-right=
+fixes_ms=$(($(now_ms) - began))
+right='' rights=0
 declare -A sealed
 for fix in "${fixes[@]}"; do
-    now=$(until_shop "${copy[$fix]}" '.waiting == 0')
+    # Our own fixes all end the queue. An agent's may not, and is judged as it is.
+    now=$(until_shop "${copy[$fix]}" '.waiting == 0') || { [ -n "$AGENT" ] && now=$(shop "${copy[$fix]}" || echo '{"orders":0}'); }
     sealed[$fix]=$(undo checkpoint "${copy[$fix]}" "$fix" 2>/dev/null)
     undo review "${sealed[$fix]}" --json | jq -r '.releases[].body' >"$RESULTS/$fix.charges"
     verdict=$(node demo/verdict.ts "$orders" "$RESULTS/$fix.charges")
     printf '%-13s it holds %2d orders and would charge %2d times: %s\n' "$fix" "$(jq .orders <<<"$now")" "$(wc -l <"$RESULTS/$fix.charges")" "$verdict"
-    if [ "$verdict" = right ]; then right="$right$fix"; fi
+    if [ "$verdict" = right ]; then right=${right:-$fix} rights=$((rights + 1)); fi
 done
-check "one copy is right, by the customers' own orders" read-comma "$right"
+if [ -n "$AGENT" ]; then
+    holds "a fix of the agent is right, by the customers' own orders" test "$rights" -gt 0
+else
+    check "one copy is right, by the customers' own orders" "1 read-comma" "$rights $right"
+fi
 check "the payment company has heard nothing at all" 0 "$(payments)"
 
 say "keep that one, and kill the gateway while its payments go out"
-[ "$right" = read-comma ] || stop "without a right copy there is nothing to keep"
+[ -n "$right" ] || stop "without a right copy there is nothing to keep"
 undo review "${sealed[$right]}" --json >"$RESULTS/release.json"
 manifest=$(jq -r .manifest "$RESULTS/release.json")
 gateway=$(gateway_pid)
@@ -117,4 +136,5 @@ ours=$(jq -nc '$ARGS.positional' --args "$machine" "${copy[@]}")
 check "of the shop and its three copies, one is left" "${copy[$right]}" "$(vx machine list --json | jq -r --argjson ours "$ours" '.machines[].id | select(IN($ours[]))')"
 check "the shop still runs, the same process with every order" "$pid 37 0" "$(shop "${copy[$right]}" | jq -r '"\(.pid) \(.orders) \(.waiting)"')"
 
-finish "$(jq -n --argjson c "$copies_ms" --argjson k "$at_kill" --argjson a "$again" '{three_copies_running_ms:$c,payments_before_the_kill:$k,asked_again_after_it:$a,payments:37}')"
+finish "$(jq -n --argjson c "$copies_ms" --argjson k "$at_kill" --argjson a "$again" --argjson r "$rights" --argjson f "$fixes_ms" --arg agent "$AGENT" '{three_copies_running_ms:$c,payments_before_the_kill:$k,asked_again_after_it:$a,payments:37}
+    + if $agent == "" then {} else {fixes_by_the_agent:3,of_them_right:$r,until_the_last_agent_was_done_ms:$f} end')"
