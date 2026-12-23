@@ -16,6 +16,9 @@ export interface Route {
    *  answer differs, the machine is rewound to that moment and the program is told the truth instead. No model
    *  makes a guess; a route without one says "held", as before. */
   readonly guess?: string;
+  /** Fields of the true answer that no guess can match, such as a time or a request number. The reviewer sees
+   *  the list, and the comparison leaves them out. */
+  readonly ignore?: readonly string[];
 }
 export type Routes = Readonly<Record<string, Route>>;
 export type Outcome = { as: "sent" | "rejected" | "unknown"; answer: string };
@@ -25,16 +28,19 @@ export function crashPoint(name: string): void {
   if (process.env["UNDO_CRASH_AT"] === name) process.kill(process.pid, "SIGKILL");
 }
 
-/** Sends exactly this, with nothing added but what HTTP itself needs, and gives the status and the start of the answer. */
-function post(url: URL, method: string, headers: Record<string, string>, body: Buffer, timeout: number): Promise<{ status: number; text: string }> {
+/** Sends exactly this, with nothing added but what HTTP itself needs, and gives the status and the answer.
+ *  `keep` cuts the answer short when it is set: 2,000 characters for a route without a guess, for the ledger
+ *  is not a log of the world's answers. For a route that names a guess the answer is kept whole, for the
+ *  comparison and the program need all of it. */
+function post(url: URL, method: string, headers: Record<string, string>, body: Buffer, timeout: number, keep: number): Promise<{ status: number; text: string }> {
   return new Promise((done, failed) => {
     let answered = false;
     const sent = (url.protocol === "https:" ? https : http).request(url, { method, headers: { ...headers, "content-length": body.length }, agent: false, signal: AbortSignal.timeout(timeout) }, async (response) => {
       answered = true;
       try {
         let text = "";
-        for await (const chunk of response.setEncoding("utf8")) if (text.length < 2000) text += String(chunk);
-        done({ status: response.statusCode!, text: text.slice(0, 2000) });
+        for await (const chunk of response.setEncoding("utf8")) if (text.length < keep) text += String(chunk);
+        done({ status: response.statusCode!, text: text.slice(0, keep) });
       } catch (error) {
         failed(error);
       }
@@ -47,6 +53,7 @@ function post(url: URL, method: string, headers: Record<string, string>, body: B
 
 export async function deliver(route: Route, { id, web, body }: Effect, timeout = 10_000): Promise<Outcome> {
   const token = route.token ? process.env[route.token] : undefined;
+  const keep = route.guess === undefined ? 2_000 : Number.POSITIVE_INFINITY;
   try {
     const { status, text } = await post(
       web ? new URL(new URL(route.url).origin + web.path) : new URL(route.url),
@@ -54,6 +61,7 @@ export async function deliver(route: Route, { id, web, body }: Effect, timeout =
       { ...(web?.headers ?? { "content-type": "application/json" }), "idempotency-key": id, ...(token ? { authorization: `Bearer ${token}` } : {}) },
       Buffer.from(body, web?.binary ? "base64" : "utf8"),
       timeout,
+      keep,
     );
     const answer = `${status} ${text}`;
     if (status >= 200 && status < 300) return { as: "sent", answer };
@@ -65,13 +73,24 @@ export async function deliver(route: Route, { id, web, body }: Effect, timeout =
   }
 }
 
-/** The true answer against the guess. The spike compares the body's text as it came, and nothing else: a real
- *  receiver's times and request numbers, which no guess can match, would need the route's list of the fields
- *  that do not matter. When nobody can tell, such as after a timeout, there is no verdict: a person decides. */
+/** The true answer against the guess: the same in every field that matters, and nothing else. The fields the
+ *  route lists as not mattering, such as a time or a request number, are left out of the comparison. A body
+ *  that is not JSON has no fields, and is compared as it came. When nobody can tell, such as after a timeout,
+ *  there is no verdict: a person decides. */
 export function verdict(route: Route | undefined, as: Outcome["as"], answer: string): "right" | "wrong" | undefined {
   if (route?.guess === undefined || as === "unknown") return undefined;
   const where = answer.indexOf(" ");
-  return answer.slice(where + 1).trim() === route.guess.trim() ? "right" : "wrong";
+  const came = answer.slice(where + 1).trim();
+  const gave = route.guess.trim();
+  const without = route.ignore ?? [];
+  if (without.length && came.startsWith("{") && gave.startsWith("{")) {
+    try {
+      const fields = (text: string): [string, unknown][] =>
+        Object.entries(JSON.parse(text) as Record<string, unknown>).filter(([name]) => !without.includes(name)).sort(([a], [b]) => (a < b ? -1 : 1));
+      return JSON.stringify(fields(came)) === JSON.stringify(fields(gave)) ? "right" : "wrong";
+    } catch { /* not JSON after all: the whole text counts */ }
+  }
+  return came === gave ? "right" : "wrong";
 }
 
 export class Sender {

@@ -116,7 +116,10 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
     if (hungUp(socket)) return;
 
     // `repeat`: it could not say that it knows this has left before. The reviewer is told instead.
-    const event = store.run({ do: "ask", machine, ...(typeof key === "string" && key ? { key } : {}), route: site, body: text ?? body.toString("base64"), web, repeat: true, ...(guess === undefined ? {} : { guess }) });
+    const event = store.run({
+      do: "ask", machine, ...(typeof key === "string" && key ? { key } : {}), route: site, body: text ?? body.toString("base64"), web, repeat: true,
+      ...(guess === undefined ? {} : { guess, ignored: routes[site]?.ignore }),
+    });
 
     if (guess === undefined) {
       lines.took(machine, socket);
