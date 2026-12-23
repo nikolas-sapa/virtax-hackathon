@@ -120,18 +120,20 @@ print(call.getresponse().read().decode(), flush=True)
         }),
     };
   };
-  return { operate, up, die: () => gateway?.kill("SIGKILL"), said, arrived, program, relayPort, ca: join(home, "ca.pem") };
+  return { operate, up, die: () => gateway?.kill("SIGKILL"), said, arrived, program, relay, relayPort, ca: join(home, "ca.pem") };
 }
 
 const soon = (ms = 20): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
 test("the relay hands the truth to a program that asked once, after the gateway died", { skip: python === undefined ? "no python3 here" : false }, async (t) => {
-  const { operate, up, die, said, arrived, program } = await setUp(t);
+  const { operate, up, die, said, arrived, program, relay } = await setUp(t);
   const one = program("a", BAD);
   await operate.run({ do: "begin", machine: "a" });
   while ((await operate.ledger()).effects.length === 0) await soon();
 
-  // The gateway dies as a power cut would, before any checkpoint: the relay asks again, with the same key.
+  // The relay stands still from here, as in a machine that was saved, until everything has happened. Meanwhile the
+  // gateway dies as a power cut would, and its connection with it: the relay asks again, with the same key.
+  relay.kill("SIGSTOP");
   die();
   await up();
   const closed = await operate.run({ do: "close-gate", machine: "a" });
@@ -140,6 +142,7 @@ test("the relay hands the truth to a program that asked once, after the gateway 
   const checkpoint = (await operate.ledger()).segments.findLast((segment) => segment.state === "sealed")!.id;
   const { manifest } = await operate.checkpoint(checkpoint);
   await operate.run({ do: "commit", checkpoint, manifest });
+  relay.kill("SIGCONT");
 
   const wanted = await one.answer();
   assert.equal(wanted.trim(), DECLINED, "the same program printed the true answer, without an error");
