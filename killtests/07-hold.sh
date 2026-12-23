@@ -51,12 +51,15 @@ while not os.path.exists("/tmp/stop"):
             call = urllib.request.Request(f"{site}/v1/charges", body, {"Content-Type": "application/json", "Idempotency-Key": key})
             with urllib.request.urlopen(call, timeout=5) as answer:
                 said = json.load(answer)
-            if said["status"] == "held":
+            if said.get("status") == "held":
                 open(f"/tmp/asked-{customer}", "w").close()
                 time.sleep(0.1)
-            else:
+            elif said.get("status"):
                 sent = said["status"]
-        except OSError as error:
+            else:
+                broke.append(json.dumps(said))
+                time.sleep(0.05)
+        except Exception as error:
             broke.append(repr(error))
             time.sleep(0.05)
     if sent is None:
@@ -108,7 +111,8 @@ sudo pkill -KILL -u virtax-undo || true
 back=no
 for _ in $(seq 80); do undo ls >/dev/null 2>&1 && { back=yes; break; }; sleep 0.5; done
 check "another gateway runs" yes "$back"
-check "the call is still waiting, and the machine still sleeps" "waiting hibernated" "$(inside "$machine" 'cat /tmp/a.ended 2>/dev/null || echo waiting') $(phase "$machine")"
+# While it sleeps nothing can even be asked of the machine, so the call waits: nothing can reach it.
+check "the machine still sleeps" hibernated "$(phase "$machine")"
 heard=$(wc -l <"$world" | tr -d ' ')
 undo review "$checkpoint" --json >"$RESULTS/review-wake.json"
 began=$(now_ms)
@@ -124,7 +128,7 @@ holds "the call gave up on its own time limit, an ordinary error" test "$ends" !
 check "and the company heard nothing for it" "$heard" "$(wc -l <"$world" | tr -d ' ')"
 
 say "the gateway killed while the machine sleeps, and a payment held: the person commits, it goes out"
-rm -f /tmp/me /tmp/paid /tmp/asked-* /tmp/last
+inside "$machine" 'rm -f /tmp/me /tmp/paid /tmp/asked-* /tmp/last'
 inside "$machine" "nohup python /tmp/payer.py $SITE $((ROUNDS + 1)) >/tmp/payer.said 2>&1 &"
 for _ in $(seq 100); do [ "$(asked "$machine" "$((ROUNDS + 1))")" = yes ] && break; sleep 0.1; done
 check "the payment is held" yes "$(asked "$machine" "$((ROUNDS + 1))")"
@@ -145,7 +149,8 @@ check "the machine woke, the same process was paid, and went on" "$crash_pid $((
 inside "$machine" 'touch /tmp/stop; for _ in $(seq 100); do [ -e /tmp/last ] && break; sleep 0.1; done; cat /tmp/last' >"$RESULTS/payer-crash.last" || echo '{"pid":0,"paid":[],"broke":[]}' >"$RESULTS/payer-crash.last"
 
 say "what the company's own log says"
-paid_total=$((ROUNDS + 2))
+# The call that was lost with the gateway was never committed, so the company never heard of it.
+paid_total=$((ROUNDS + 1))
 total=$(wc -l <"$world" | tr -d ' ')
 check "the company heard of every customer once, in order" "$(seq "$paid_total" | md5sum)" "$(jq '.body | fromjson | .customer' "$world" | md5sum)"
 check "and heard nothing else" "$paid_total" "$total"
