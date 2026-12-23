@@ -572,3 +572,30 @@ test("a copy that waits while a request is in doubt is told to wait, and then so
   assert.equal(told.undo, "answer");
   assert.equal((JSON.parse(told.text) as { answer: string }).answer, `200 ${given}`, "it went through, so it is what was guessed");
 });
+
+test("a person who names a true id that cannot stand in for ours puts the machine back, and leaves nothing stuck", async (t) => {
+  const { start, operate, arrived } = await setUp(t, { guess: JSON.stringify({ status: "paid", id: "@id" }), answer: () => 500 });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const charge = siteAsk(gateway, "a", "k1");
+  while ((await operate.ledger()).effects.length === 0) await soon();
+  await seal(operate, "a");
+  const madeUp = (JSON.parse((await charge).text) as { id: string }).id;
+  void siteAsk(gateway, "a", "k2", JSON.stringify({ charge: madeUp })).catch(() => {});
+  while ((await operate.ledger()).effects.length < 2) await soon();
+  await seal(operate, "a");
+  const [first, second] = (await operate.ledger()).segments.map(({ id }) => id) as [string, string];
+  await operate.run({ do: "commit", checkpoint: second, manifest: (await operate.checkpoint(second)).manifest }).catch(() => {});
+  while ((await operate.ledger()).effects[0]!.state !== "unknown") await soon();
+  const effect = (await operate.ledger()).effects[0]!.id;
+
+  // `undo settle EFFECT sent 7`
+  await operate.run({ do: "settle", effect, as: "sent", answer: "settled by hand", truth: ["7"] });
+  assert.equal((await operate.ledger()).effects[0]!.verdict, "wrong");
+  assert.deepEqual((await operate.guesses()).rewind.map(({ checkpoint, machines }) => [checkpoint, machines]), [[first, ["a"]]], "the watcher is asked to put the machine back");
+  await operate.run({ do: "undo", machine: "a", checkpoint: first });
+  await operate.run({ do: "bind", checkpoint: first, machine: "b", insteadOf: "a" });
+  assert.equal((JSON.parse((await siteAsk(gateway, "b", "k1")).text) as { answer: string }).answer, '200 {"status":"paid","id":"7"}');
+  assert.equal(arrived.get((await operate.ledger()).effects[1]!.id), undefined, "what was asked for with our id never left");
+  assert.deepEqual((await operate.guesses()).rewind, []);
+});

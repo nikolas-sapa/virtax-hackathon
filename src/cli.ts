@@ -113,6 +113,9 @@ switch (verb) {
       do: "settle", effect: need(0), as: as as "sent" | "rejected", answer: (as === "rejected" && rest[2]) || "settled by hand",
       ...(as === "sent" && truth.length ? { truth } : {}),
     });
+    const settled = (await gateway.ledger()).effects.find(({ id }) => id === need(0));
+    if (settled?.made?.length && !settled.truth && settled.verdict !== "wrong")
+      console.error(`The program was given an id that we made up, and nobody has named the true one. What it asks for with ours can never be sent. If it needs it, put the machine back with \`undo back\`.`);
     break;
   }
   case "pass":
