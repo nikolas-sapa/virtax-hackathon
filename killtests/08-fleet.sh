@@ -78,10 +78,11 @@ done
 
 say "ten copies, each asking its own fix, all held until the person says so"
 readarray -t ten <<<"$(undo fleet "$checkpoint" 10)"
+fixes=()
 for id in "${ten[@]}"; do
-    inside "$id" "SHOP_PID=$pid sh /shop/fixes/charge-again.sh" &
+    inside "$id" "SHOP_PID=$pid sh /shop/fixes/charge-again.sh" & fixes+=($!)
 done
-wait
+for fix in "${fixes[@]}"; do wait "$fix"; done
 check "the payment company has heard nothing at all" 0 "$(payments)"
 # The person reviews one copy, and says yes to it: its charges alone go out, each customer once.
 sealed=$(undo checkpoint "${ten[0]}" chose 2>/dev/null)
