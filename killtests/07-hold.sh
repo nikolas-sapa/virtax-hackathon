@@ -21,6 +21,7 @@ asked() { inside "$1" "test -e /tmp/asked-$2 && echo yes || echo no"; }
 paid_step() { inside "$1" "cat /tmp/paid 2>/dev/null" | jq -r .customer 2>/dev/null || true; }
 wait_paid() { # MACHINE CUSTOMER: waits until the program has been paid for that customer
     for _ in $(seq 300); do [ "$(paid_step "$1")" = "$2" ] && return 0; sleep 0.05; done
+    inside "$1" 'cat /tmp/payer.said 2>/dev/null' >&2 || true
     echo "the program never got to customer $2: /tmp/paid says $(paid_step "$1" 2>/dev/null || echo nothing)" >&2
     return 1
 }
@@ -128,7 +129,10 @@ holds "the call gave up on its own time limit, an ordinary error" test "$ends" !
 check "and the company heard nothing for it" "$heard" "$(wc -l <"$world" | tr -d ' ')"
 
 say "the gateway killed while the machine sleeps, and a payment held: the person commits, it goes out"
-inside "$machine" 'rm -f /tmp/me /tmp/paid /tmp/asked-* /tmp/last'
+# The program asked once more the moment its last payment went out, and gave up when the test stopped it; that ask
+# is still held. It is given up here, never sent: the program pays that customer again, and the person decides once.
+machine=$(undo back "$machine" "$checkpoint" 2>"$RESULTS/said")
+inside "$machine" 'rm -f /tmp/me /tmp/paid /tmp/asked-* /tmp/last /tmp/stop'
 inside "$machine" "nohup python /tmp/payer.py $SITE $((ROUNDS + 1)) >/tmp/payer.said 2>&1 &"
 for _ in $(seq 100); do [ "$(asked "$machine" "$((ROUNDS + 1))")" = yes ] && break; sleep 0.1; done
 check "the payment is held" yes "$(asked "$machine" "$((ROUNDS + 1))")"
