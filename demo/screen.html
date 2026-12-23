@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Three copies and the payment log</title>
+<style>
+  :root { --ink: #16201b; --soft: #59655f; --line: #d5dbd7; --paper: #f7f9f8; --good: #0b6b3a; --bad: #9c2f1b; }
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; padding: 28px 32px; background: var(--paper); color: var(--ink); font: 16px/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 32px; margin-bottom: 24px; }
+  h1 { font-size: 24px; font-weight: 650; }
+  #trouble { color: var(--bad); font-weight: 600; }
+  main { display: grid; grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr)); gap: 0 28px; }
+  section { min-width: 0; border-top: 3px solid var(--line); padding-top: 12px; }
+  section.kept { border-color: var(--good); }
+  section.log { border-color: var(--ink); }
+  h2 { font-size: 20px; font-weight: 650; overflow-wrap: anywhere; }
+  .count { font-size: 56px; line-height: 1.1; font-weight: 650; }
+  .what { min-height: 3em; color: var(--soft); }
+  .kept .what { color: var(--good); }
+  ol { list-style: none; margin-top: 12px; padding: 0; border-top: 1px solid var(--line); }
+  li { padding: 1px 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  li i { font-style: normal; color: var(--soft); }
+  .gone li, .gone .count { color: var(--soft); text-decoration: line-through; }
+  @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr); gap: 28px; } .what { min-height: 0; } body { padding: 20px 16px; } }
+</style>
+<header>
+  <h1 id="title">Waiting for the gateway</h1>
+  <p id="trouble" role="status"></p>
+</header>
+<main id="main"></main>
+<script>
+  // Everything shown was written by an agent or a receiver, so it only ever enters the page as text.
+  const make = (tag, text = "", kind = "") => Object.assign(document.createElement(tag), { textContent: text, className: kind });
+
+  function row(body) {
+    const item = make("li");
+    let fields;
+    try { fields = Object.entries(JSON.parse(body)); } catch { fields = []; }
+    if (!fields.length) item.textContent = body;
+    for (const [name, value] of fields) item.append(make("i", `${name} `), `${typeof value === "string" ? value : JSON.stringify(value)}  `);
+    item.title = body;
+    return item;
+  }
+  function column(name, count, what, bodies, kind) {
+    const section = make("section", "", kind);
+    const list = make("ol");
+    list.append(...bodies.map(row));
+    section.append(make("h2", name), make("p", String(count), "count"), make("p", what, "what"), list);
+    return section;
+  }
+  function copy({ machine, label, fate, effects }) {
+    const name = label || machine;
+    const bodies = effects.map(({ body }) => body);
+    const before = effects.filter((effect) => effect.before).length;
+    if (fate === "waiting") return column(name, effects.length, `would be sent. ${before} of them asked for before the copy`, bodies, "");
+    const states = Object.entries(Object.groupBy(effects, ({ state }) => state)).map(([state, all]) => `${all.length} ${state}`);
+    return column(name, effects.length, `${fate}: ${states.join(", ") || "it had asked for nothing"}`, bodies, fate === "kept" ? "kept" : "gone");
+  }
+
+  let last = { view: null, at: "", paid: null }, shown = "";
+  async function look() {
+    let trouble = "";
+    try {
+      last = await (await fetch("/state")).json();
+      if (last.trouble) trouble = "The gateway does not answer.";
+    } catch { trouble = "This page's own server does not answer."; }
+    const { view, at, paid: log } = last;
+    const since = at ? `The copies are as of ${new Date(at).toLocaleTimeString("en-GB")}.` : "Nothing is known of the copies.";
+    document.getElementById("trouble").textContent = trouble && `${trouble} ${since}`;
+    const now = JSON.stringify([view, at !== "", log]);
+    if (now !== shown) {
+      shown = now;
+      const copies = view?.copies ?? [];
+      document.getElementById("title").textContent = view ? `${copies.length} ${copies.length === 1 ? "copy" : "copies"} of one running machine, made at “${view.label || view.checkpoint}”` : at ? "No machine has been copied yet" : "Waiting for the gateway";
+      const main = document.getElementById("main");
+      main.style.setProperty("--columns", copies.length + 1);
+      const paid = log ?? [];
+      main.replaceChildren(...copies.map(copy), column("The payment company’s log", paid.length, log === null ? "there is no such file" : paid.length ? `${paid.length === 1 ? "payment" : "payments"} made` : "it has heard nothing", paid, "log"));
+    }
+    setTimeout(look, 300);
+  }
+  look();
+</script>
+</html>
