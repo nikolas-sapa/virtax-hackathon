@@ -41,12 +41,16 @@ async function setUp(t: TestContext, guess?: string, said: (at: number, body: st
     gateway.once("exit", () => failed(new Error("the gateway ended before it listened")));
   });
   const ca = readFileSync(join(home, "ca.pem"));
+  // The tests ask as the relay does, with the site's own certificate as a client of ours — it is how the gateway
+  // knows a relay's connection from one that reaches it itself.
+  const cert = readFileSync(join(home, "site.pem"));
+  const key = readFileSync(join(home, "site.key"));
   const operate = operator(join(home, "operator.sock"));
 
-  const call = (machine: string, options: { method?: string; path?: string; headers?: Record<string, string>; body?: string | Buffer; signal?: AbortSignal } = {}): Promise<{ status: number; body: Record<string, string> }> =>
+  const call = (machine: string, options: { method?: string; path?: string; headers?: Record<string, string>; body?: string | Buffer; signal?: AbortSignal; relay?: boolean } = {}): Promise<{ status: number; body: Record<string, string> }> =>
     new Promise((done, failed) => {
-      const { method = "POST", path = "/", headers = {}, body = "", signal } = options;
-      const sent = request({ host: "127.0.0.1", port, servername: SITE, ca, method, path, agent: false, headers: { host: SITE, "x-test-machine": machine, ...headers }, ...(signal ? { signal } : {}) }, async (response) => {
+      const { method = "POST", path = "/", headers = {}, body = "", signal, relay = true } = options;
+      const sent = request({ host: "127.0.0.1", port, servername: SITE, ca, ...(relay ? { cert, key } : {}), method, path, agent: false, headers: { host: SITE, "x-test-machine": machine, ...headers }, ...(signal ? { signal } : {}) }, async (response) => {
         let text = "";
         for await (const chunk of response) text += String(chunk);
         done({ status: response.statusCode!, body: JSON.parse(text) as Record<string, string> });
@@ -55,7 +59,7 @@ async function setUp(t: TestContext, guess?: string, said: (at: number, body: st
     });
   /** A program that reads its answer when it likes, and closes when it likes. */
   const open = async (machine: string, body: string): Promise<TLSSocket> => {
-    const socket = connect({ host: "127.0.0.1", port, servername: SITE, ca });
+    const socket = connect({ host: "127.0.0.1", port, servername: SITE, ca, cert, key });
     await new Promise((done) => socket.once("secureConnect", done));
     socket.write(`POST / HTTP/1.1\r\nhost: ${SITE}\r\nx-test-machine: ${machine}\r\ncontent-length: ${body.length}\r\n\r\n${body}`);
     return socket;
@@ -306,4 +310,60 @@ test("a later request uses the id of an earlier payment, and the machine never l
   const told = await call("b", { path: "/v1/refunds", headers: { "idempotency-key": "k2" }, body: `charge=${madeUp}` });
   const answer = told.body.answer!;
   assert.deepEqual(JSON.parse(answer.slice(answer.indexOf(" ") + 1)), { status: "declined", id: madeUp }, "the truth, with the true id mapped back");
+});
+
+test("a made-up id in the path, the query and a header is replaced by the true one, and mapped back", async (t) => {
+  const answers = [JSON.stringify({ status: "paid", charge: "ch_true_9" }), JSON.stringify({ status: "paid", charge: "ch_true_9" })];
+  const { call, operate, seal, arrived } = await setUp(t, JSON.stringify({ status: "paid", charge: "@id" }), () => answers.shift() ?? "{}");
+  await operate.run({ do: "begin", machine: "a" });
+  const charge = call("a", { path: "/v1/charges", headers: { "idempotency-key": "k1" }, body: "euros=9" });
+  while ((await operate.ledger()).effects.length === 0) await soon(10);
+  await seal("a");
+  const madeUp = (await charge).body.charge!;
+  assert.match(madeUp, /^undoid[0-9a-f]{32}$/);
+  // The charge is committed and sent: the company says paid, with its true id, and the true id is on disk in the
+  // same step as the settle.
+  const first = await seal("a");
+  const { manifest: seen } = await operate.checkpoint(first);
+  await operate.run({ do: "commit", checkpoint: first, manifest: seen });
+  while ((await operate.ledger()).effects[0]!.state !== "sent") await soon(20);
+  assert.deepEqual((await operate.ledger()).effects[0]!.truth, ["ch_true_9"], "the true id is on disk");
+  // The guess was right, so the machine runs on and uses the made-up id everywhere a payment id goes:
+  // in the URL path, in the query string, and in a header of its own.
+  const capture = call("a", { path: `/v1/charges/${madeUp}/capture?charge=${madeUp}`, headers: { "idempotency-key": "k2", "x-charge-ref": madeUp }, body: "note=capture" });
+  while ((await operate.ledger()).effects.length < 2) await soon(10);
+  const checkpoint = await seal("a");
+  // The reviewer sees which bytes will be replaced by true ones.
+  const { manifest } = await operate.checkpoint(checkpoint);
+  assert.match(manifest, new RegExp(`${madeUp}=ch_true_9`), "the reviewer sees the made-up id and what becomes of it");
+  await operate.run({ do: "commit", checkpoint, manifest });
+  while ((await operate.ledger()).effects[1]!.state !== "sent") await soon(20);
+  const askedFor = arrived.find(({ path }) => path.startsWith("/v1/charges/") && path !== "/v1/charges")!;
+  assert.match(askedFor.path, /ch_true_9/, "the true id went out in its place");
+  assert.doesNotMatch(askedFor.path, /undoid/, "the made-up id never left");
+  assert.match(String(askedFor.headers["x-charge-ref"] ?? ""), /ch_true_9/, "the header carried the true id");
+  // And the answer coming back names the true id once more; the machine is never told it.
+  const copy = await operate.run({ do: "bind", checkpoint, machine: "b" });
+  const told = await call(String((copy as { event: { machine: string } }).event?.machine ?? "b"), { path: `/v1/charges/${madeUp}/capture?charge=${madeUp}`, headers: { "idempotency-key": "k2", "x-charge-ref": madeUp }, body: "note=capture" });
+  assert.doesNotMatch(told.body.answer ?? "", /ch_true_9/, "the true id never came back as it is");
+  assert.match(told.body.answer ?? "", new RegExp(madeUp), "the made-up id stands in the answer the machine sees");
+});
+
+test("a machine that reaches us itself, without the relay, is held the ordinary way and never given a guess", async (t) => {
+  const { call, operate, seal, arrived } = await setUp(t, JSON.stringify({ status: "paid" }));
+  await operate.run({ do: "begin", machine: "a" });
+  // Two ordinary programs of a machine without the relay ask the guessed site at the same time: no keys, and no
+  // certificate of ours, for none was given to that machine. Both are held, as ever; neither is given a guess.
+  const one = call("a", { path: "/v1/charges", body: "card=4000000000000002", relay: false });
+  const two = call("a", { path: "/v1/charges", body: "card=4242424242424242", relay: false });
+  while ((await operate.ledger()).effects.length < 2) await soon(10);
+  await seal("a");
+  for (const each of [one, two]) {
+    const answer = await each;
+    assert.equal(answer.status, 202, "held, as ever");
+    assert.equal(answer.body.status, "held", "no guess, for nothing would tell this machine the truth");
+  }
+  assert.equal(arrived.length, 0, "the website has heard nothing");
+  // And what was recorded holds no guess: the reviewer is not asked to approve one.
+  for (const effect of (await operate.ledger()).effects) assert.equal(effect.guess, undefined, "no guess was recorded for a machine without the relay");
 });

@@ -69,10 +69,14 @@ export const trueIds = (guess: string, answer: string): string[] => {
   return parsed === undefined ? [] : idPlaces(guess).map((path) => at(parsed, path)).filter((id): id is string => id !== undefined);
 };
 
-/** The true answer as the machine sees it: every true id mapped back to the made-up one it stands for. */
+/** The true answer as the machine sees it: every true id mapped back to the made-up one it stands for, wherever it
+ *  appears — an answer often names the id inside a longer string — longest first, so an id that is part of a longer
+ *  one is not missed. What replaces them can only be what the gateway itself made up. */
 const asTheMachineSees = (answer: string, made: readonly string[], truth: readonly string[]): string => {
+  const both = made.flatMap((id, at) => (truth[at] ? [{ id, trueId: truth[at]! }] : []));
+  const longestFirst = [...both].sort((one, other) => other.trueId.length - one.trueId.length);
   let out = answer;
-  for (let at = 0; at < Math.min(made.length, truth.length); at++) out = out.split(JSON.stringify(truth[at]!)).join(JSON.stringify(made[at]!));
+  for (const { id, trueId } of longestFirst) out = out.split(trueId).join(id);
   return out;
 };
 
@@ -181,8 +185,22 @@ export class Sender {
     crashPoint("before-send");
     // Promise 1: what is sent is what was reviewed, except that each listed made-up id is replaced by the true one.
     // Nothing else may change. A hashed, shortened or encoded id is not found, for only ids the gateway itself made
-    // up and wrote down are replaced.
-    const out: Effect = { ...effect, body: forTheWorld(this.#store.ledger, effect.body) };
+    // up and wrote down are replaced. The made-up id may sit in the body, in the website's path or query, or in a
+    // header of the program's own; all of it goes out with the true ids in their place.
+    const world = (text: string): string => forTheWorld(this.#store.ledger, text);
+    const out: Effect = {
+      ...effect,
+      body: world(effect.body),
+      ...(effect.web
+        ? {
+            web: {
+              ...effect.web,
+              path: world(effect.web.path),
+              headers: Object.fromEntries(Object.entries(effect.web.headers).map(([name, value]) => [name, world(value)])),
+            },
+          }
+        : {}),
+    };
     let outcome: Outcome = route ? await deliver(route, out) : { as: "rejected", answer: "there is no such route any more" };
     // A refusal now says nothing of the attempt before, which may have gone through.
     if (again && outcome.as === "rejected") outcome = { as: "unknown", answer: `an earlier attempt is in doubt, a later one was refused: ${outcome.answer}` };

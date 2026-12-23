@@ -187,10 +187,12 @@ export const manifestOf = (ledger: Ledger, checkpoint: string): string =>
   toRelease(ledger, checkpoint)
     .map((effect) => {
       // The manifest says which bytes will be replaced by true ones: what is sent is what was reviewed, except
-      // that each listed made-up id is replaced by the true one (promise 1).
+      // that each listed made-up id is replaced by the true one (promise 1). What is sent is the body, and where
+      // on the website's path, and the headers of its own.
+      const carrying = effect.web?.binary ? effect.body : [effect.body, effect.web?.path ?? "", ...Object.values(effect.web?.headers ?? {})].join(" ");
       const said = [...ledger.effects.values()]
         .flatMap(({ made, truth }): (readonly [string, string | undefined])[] => (made ? made.map((id, at) => [id, truth?.[at]] as const) : []))
-        .filter(([id]) => effect.body.includes(id))
+        .filter(([id]) => carrying.includes(id))
         .map(([id, trueId]) => `${id}=${trueId ?? "the true id, not known yet"}`);
       return said.length ? `${effect.id}(${said.join(",")})` : effect.id;
     })
@@ -216,24 +218,26 @@ export const forTheWorld = (ledger: Ledger, text: string): string => {
 };
 
 /** What the machine receives: every true id the gateway wrote down is mapped back to the made-up one it stands for,
- *  in whole strings only, so a shorter id inside a longer one is never touched. The machine never learns the
- *  difference. */
+ *  wherever it appears — an answer often names the id inside a longer string, such as an address — longest first, so
+ *  an id that is part of a longer one is not missed. What replaces them can only be what the gateway itself made up:
+ *  the machine never learns the difference. */
 export const forTheMachine = (ledger: Ledger, text: string): string => {
+  const both = [...ledger.effects.values()].flatMap(({ made, truth }) =>
+    !made || !truth ? [] : made.flatMap((id, at) => (truth[at] ? [{ id, trueId: truth[at]! }] : [])));
+  const longestFirst = [...both].sort((one, other) => other.trueId.length - one.trueId.length);
   let out = text;
-  for (const { made, truth } of ledger.effects.values()) {
-    if (!made || !truth) continue;
-    for (let at = 0; at < made.length; at++) out = out.split(JSON.stringify(truth[at]!)).join(JSON.stringify(made[at]!));
-  }
+  for (const { id, trueId } of longestFirst) out = out.split(trueId).join(id);
   return out;
 };
 
-/** An effect that holds a made-up id whose true one nobody knows yet does not go out: sending it would send the
- *  machine's fantasy. It waits until the true id is known, or a person decides. A body that is not text is not
- *  searched: its bytes are sent as they were reviewed. */
-const unreplaced = (ledger: Ledger, effect: Effect): string | undefined =>
-  effect.web?.binary
-    ? undefined
-    : [...ledger.effects.values()].flatMap(({ made, truth }) => (made && !truth ? made : [])).find((id) => effect.body.includes(id));
+/** A made-up id whose true one nobody knows yet, in what this effect would put on the wire: its body, or where on
+ *  the website's path, or in a header of its own. Sending it would send the machine's fantasy. A body that is not
+ *  text is not searched: its bytes are sent as they were reviewed. */
+export const unreplaced = (ledger: Ledger, effect: Effect): string | undefined => {
+  if (effect.web?.binary) return undefined;
+  const carrying = [effect.body, effect.web?.path ?? "", ...Object.values(effect.web?.headers ?? {})].join(" ");
+  return [...ledger.effects.values()].flatMap(({ made, truth }) => (made && !truth ? made : [])).find((id) => carrying.includes(id));
+};
 
 /** The effect to send next: the oldest approved one whose history has none on its way, refused, in doubt, or
  *  guessed wrong and not yet told to the program. A wrong guess stops the ones after it whatever its status,
@@ -248,7 +252,7 @@ export function nextToSend(ledger: Ledger): Effect | undefined {
 }
 
 /** Headers do not count: many programs put the time or a number of the attempt in one. */
-const sameRequest = (effect: Effect, { route, body, web }: { route: string; body: string; web?: Web }): boolean =>
+export const sameRequest = (effect: Effect, { route, body, web }: { route: string; body: string; web?: Web }): boolean =>
   effect.route === route && effect.body === body && effect.web?.method === web?.method && effect.web?.path === web?.path;
 const sizeOf = ({ key, body, web }: { key?: string; body: string; web?: Web }): number =>
   body.length + (key?.length ?? 0) + (web ? JSON.stringify(web).length : 0);
