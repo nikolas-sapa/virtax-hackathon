@@ -34,6 +34,7 @@ files=(shop.ts live.ts start.sh)
 for file in "${files[@]}"; do
     vx machine fs write "$machine" "/shop/$file" <"demo/$file" >/dev/null
 done
+vx machine fs write "$machine" "/shop/fixes/charge-again.sh" <"demo/fixes/charge-again.sh"
 inside "$machine" 'sh /shop/start.sh'
 until_shop "$machine" '.orders == 0' >/dev/null
 # On the command line, never in a file: the orders must exist in the shop's memory only.
