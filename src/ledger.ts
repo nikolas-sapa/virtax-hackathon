@@ -67,6 +67,8 @@ export interface Segment {
   /** The virtax point captured where this segment ends. */
   point?: string;
   label?: string;
+  /** This machine was put back instead of that one, after an undo: one copy, and no second one. */
+  insteadOf?: string;
 }
 
 export interface Ledger {
@@ -85,7 +87,7 @@ export type Command =
   | { do: "close-gate"; machine: string }
   | { do: "open-gate"; machine: string; ticket: string }
   | { do: "seal"; machine: string; ticket: string; point: string; label?: string }
-  | { do: "bind"; checkpoint: string; machine: string }
+  | { do: "bind"; checkpoint: string; machine: string; insteadOf?: string }
   | { do: "undo"; machine: string; checkpoint: string }
   | { do: "commit"; checkpoint: string; manifest: string }
   | { do: "send"; effect: string }
@@ -106,7 +108,7 @@ export type Event =
   | { is: "gate-closed"; machine: string; ticket: string }
   | { is: "gate-opened"; machine: string }
   | { is: "sealed"; machine: string; point: string; label?: string; next: string }
-  | { is: "bound"; checkpoint: string; machine: string; segment: string }
+  | { is: "bound"; checkpoint: string; machine: string; segment: string; insteadOf?: string }
   | { is: "undone"; machine: string; checkpoint: string; void: string[] }
   | { is: "committed"; checkpoint: string; void: string[] }
   | { is: "sending"; effect: string }
@@ -310,7 +312,13 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       // what has left, may give up a committed one.
       if (below(ledger, [command.checkpoint]).some((at) => at !== command.checkpoint && ledger.segments.get(at)!.committed && ledger.segments.get(at)!.state !== "void"))
         throw new Refused("below-commit", `a later checkpoint than ${command.checkpoint} was committed: go back to this one with an undo`);
-      return { is: "bound", checkpoint: command.checkpoint, machine: command.machine, segment: id("cp") };
+      // The bind is the fence against two copies of one checkpoint: the watcher and a person may race, and both
+      // look before either has made its copy. Whoever binds second is told there is one already.
+      if (command.insteadOf !== undefined) {
+        const there = [...ledger.segments.values()].find((segment) => segment.state !== "void" && segment.insteadOf === command.insteadOf);
+        if (there) throw new Refused("wrong-state", `a copy put back instead of ${command.insteadOf} runs already: ${there.machine} from ${there.id}`);
+      }
+      return { is: "bound", checkpoint: command.checkpoint, machine: command.machine, segment: id("cp"), ...(command.insteadOf === undefined ? {} : { insteadOf: command.insteadOf }) };
 
     case "undo": {
       const way = path(ledger, openOf(ledger, command.machine).id);
@@ -417,7 +425,9 @@ export function evolve(ledger: Ledger, event: Event): void {
       return start(event.next, segment.id, event.machine);
     }
     case "bound":
-      return start(event.segment, event.checkpoint, event.machine);
+      start(event.segment, event.checkpoint, event.machine);
+      if (event.insteadOf !== undefined) ledger.segments.get(event.segment)!.insteadOf = event.insteadOf;
+      return;
     case "undone":
       return giveUp(event.void);
     case "committed":

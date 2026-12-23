@@ -249,3 +249,41 @@ test("the watcher says what it could not take back, as undo back does", async (t
   assert.deepEqual(new Set((await client.machine.list()).map((each) => each.id)), new Set([copy.machine]));
   assert.deepEqual(await once(gateway, controller, new Set()), [], "and one pass does it once");
 });
+
+test("the watcher and a hand undo racing make one copy, and whoever binds second is told there is one", async (t) => {
+  const { client, controller, store, agent, gateway, said } = await setUp(t);
+  const guessed = store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: '{"status":"paid"}' });
+  assert.ok(guessed?.is === "asked");
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  store.run({ do: "commit", checkpoint, manifest: (await gateway.checkpoint(checkpoint)).manifest });
+  store.run({ do: "send", effect: guessed.effect });
+  store.run({ do: "settle", effect: guessed.effect, as: "sent", answer: "200 declined", verdict: "wrong" });
+
+  // Both look before either has made its copy: the race between a pass of the watcher and a hand undo.
+  const real = client.machine.list.bind(client.machine);
+  let looks = 0;
+  t.mock.method(client.machine, "list", async (options?: { labels?: Record<string, string> }) => {
+    if (options?.labels?.[INSTEAD_OF] !== undefined && looks++ < 3) return [];
+    return real(options as never);
+  });
+
+  const [byHand, byWatcher] = await Promise.allSettled([controller.undo(agent.id, checkpoint), once(gateway, controller, new Set())]);
+  assert.equal(looks, 3, "both looked, and each saw nothing");
+  // Whoever bound second is told there is one already: the hand undo in its error, the watcher in its log.
+  const told = [
+    ...(byHand.status === "rejected" ? [String(byHand.reason).replace(/^Error: /, "")] : []),
+    ...said,
+  ].find((text) => text.includes("already"));
+  assert.ok(told, "the loser was told there is a copy already");
+
+  // Exactly one copy runs, on a branch of its own, and the ledger itself says who was put back instead of whom.
+  const alive = (await client.machine.list()).map((each) => each.id);
+  assert.equal(alive.length, 1, "one copy, whoever won the race");
+  const { segments } = await gateway.ledger();
+  const copy = segments.findLast((segment) => segment.state === "open")!;
+  assert.equal(copy.parent, checkpoint);
+  assert.equal(copy.insteadOf, agent.id);
+  assert.deepEqual(alive, [copy.machine]);
+  assert.deepEqual(await once(gateway, controller, new Set()), [], "and no pass after the race makes another");
+  assert.deepEqual((await client.machine.list()).map((each) => each.id), alive);
+});
