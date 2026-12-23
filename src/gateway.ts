@@ -15,7 +15,7 @@ import type { Socket } from "node:net";
 import type { TLSSocket } from "node:tls";
 import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
-import { type Code, type Command, type Effect, Refused, type Web, effectsOn, forTheMachine, leftBehind, manifestOf, path, sameRequest, toRelease, toRewind, toSave } from "./ledger.ts";
+import { type Code, type Command, type Effect, Refused, type Web, effectsOn, forTheMachine, leftBehind, manifestOf, path, sameRequest, toFinish, toRelease, toRewind, toSave, truthOf } from "./ledger.ts";
 import { Lines, hungUp } from "./lines.ts";
 import { type Routes, Sender, crashPoint, filled, idPlaces, trueIds } from "./sender.ts";
 import { Store } from "./store.ts";
@@ -159,23 +159,23 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
         crashPoint("after-told");
         told();
       }
-      reply(response, 200, { status: effect.state, effect_id: effect.id, answer: forTheMachine(ledger, effect.answer ?? "") }, { "x-undo": "answer" });
+      reply(response, 200, { status: effect.state, effect_id: effect.id, answer: forTheMachine(ledger, truthOf(effect)!) }, { "x-undo": "answer" });
     };
 
     // This handler's own effect: no other handler's, and no later one's. Two requests of one machine, keyed or not,
     // never share what they are given. Asked before, it is the relay's, with the key it kept in its memory: a keyless
     // ask always makes an effect of its own.
     const effect = event?.is === "asked" ? ledger.effects.get(event.effect)! : mine()!;
-    if (effect.answer !== undefined) return answer(effect);
+    if (truthOf(effect) !== undefined) return answer(effect);
     // A copy of the machine that asked: held, as ever, until a person commits. The relay asks again. The machine that
     // asked itself waits for its guess below, also when the gateway died before it was served.
     if (effect.machine !== machine) return held(response, ledger.open.get(machine)!, (each) => each.id === effect.id);
     const waited = await lines.until(
-      () => hungUp(socket) || effect.answer !== undefined || ledger.segments.get(effect.segment)!.state !== "open",
+      () => hungUp(socket) || truthOf(effect) !== undefined || ledger.segments.get(effect.segment)!.state !== "open",
       MS.gate,
     );
     if (hungUp(socket)) return;
-    if (effect.answer !== undefined) return answer(effect);
+    if (truthOf(effect) !== undefined) return answer(effect);
     if (!waited || ledger.segments.get(effect.segment)!.state !== "sealed")
       return reply(response, 503, { error: "gate-closed", message: "no checkpoint was sealed while this waited; ask again" });
     // The guess may hold places for ids nobody can guess. The gateway makes ids up for them, long, random, and
@@ -234,7 +234,7 @@ export interface Guest {
 
 /** What the operator may ask for. `ask`, `send`, `retry` and `recover` are the gateway's own. `told` says the
  *  program has the truth in its hands: a person who has seen to that, or who accepts the loss, says so. */
-const OPERATORS: ReadonlySet<string> = new Set(["begin", "close-gate", "open-gate", "seal", "bind", "undo", "commit", "settle", "pass", "told"]);
+const OPERATORS: ReadonlySet<string> = new Set(["begin", "close-gate", "open-gate", "seal", "bind", "restored", "undo", "commit", "settle", "pass", "told"]);
 
 export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines = new Lines()): RequestListener {
   return async (request, response) => {
@@ -245,7 +245,7 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       if (request.method === "GET" && request.url === "/ledger") {
         return reply(response, 200, { segments: [...ledger.segments.values()], effects: [...ledger.effects.values()] });
       }
-      if (request.method === "GET" && request.url === "/guesses") return reply(response, 200, { save: toSave(ledger), rewind: toRewind(ledger) });
+      if (request.method === "GET" && request.url === "/guesses") return reply(response, 200, { save: toSave(ledger), rewind: toRewind(ledger), finish: toFinish(ledger) });
       const checkpoint = /^\/checkpoints\/(\w+)$/.exec(request.url ?? "")?.[1];
       if (request.method === "GET" && checkpoint) {
         return reply(response, 200, { path: path(ledger, checkpoint), releases: toRelease(ledger, checkpoint), manifest: manifestOf(ledger, checkpoint) });
@@ -264,6 +264,13 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
           const truth = trueIds(effect.guess, command.answer);
           if (truth.length === effect.made.length) command.truth = truth;
         }
+      }
+      // A program may still wait for this answer, and can read only one with a status. If a person has no more to say
+      // than what became of it, then what went through is what was guessed.
+      if (command.do === "settle" && !/^\d{3} /.test(command.answer)) {
+        const effect = ledger.effects.get(command.effect);
+        if (effect?.guess !== undefined)
+          command.answer = command.as === "sent" ? `200 ${filled(effect.guess, effect)}` : `402 ${JSON.stringify({ error: "it did not go through" })}`;
       }
       const event = store.run(command);
       lines.changed();

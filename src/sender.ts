@@ -208,7 +208,7 @@ export class Sender {
           }
         : {}),
     };
-    let outcome: Outcome = route ? await deliver(route, out) : { as: "rejected", answer: "there is no such route any more" };
+    let outcome: Outcome = route ? await deliver(route, out) : { as: "rejected", answer: '502 {"error":"there is no such route any more"}' };
     // A refusal now says nothing of the attempt before, which may have gone through.
     if (again && outcome.as === "rejected") outcome = { as: "unknown", answer: `an earlier attempt is in doubt, a later one was refused: ${outcome.answer}` };
     crashPoint("after-send");

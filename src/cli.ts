@@ -13,11 +13,12 @@ undo review CHECKPOINT [--json]      what a commit would release, in full
 undo commit CHECKPOINT MANIFEST      release exactly what was reviewed, and give up every other branch
 undo back MACHINE CHECKPOINT         put the machine back, and discard what it asked for since
 undo fork CHECKPOINT                 another machine from there, on a branch of its own
-undo settle EFFECT sent|rejected [TRUE_ID…]
+undo settle EFFECT sent|rejected [TRUE_ID…|ANSWER]
                                      say what became of an effect in doubt. For a guessed effect, name the true
                                      ids in the same places as the ones made up (undo ls shows the order), when
                                      the true answer puts them somewhere the gateway cannot find them: what the
-                                     made-up id held up then goes on, carrying the true id
+                                     made-up id held up then goes on, carrying the true id. For a rejected one,
+                                     ANSWER is what the program is told, such as '402 {"status":"declined"}'
 undo told EFFECT                      say the program that asked has the true answer in its hands, so the
                                       effects a wrong guess stopped may go on
 undo pass EFFECT                     let the effects after a rejected one go on without it
@@ -100,8 +101,8 @@ switch (verb) {
     // cannot find them. The ledger takes them only when they are as many as the ones made up.
     const truth = rest.slice(2);
     await gateway.run({
-      do: "settle", effect: need(0), as: as as "sent" | "rejected", answer: "settled by hand",
-      ...(truth.length ? { truth } : {}),
+      do: "settle", effect: need(0), as: as as "sent" | "rejected", answer: (as === "rejected" && rest[2]) || "settled by hand",
+      ...(as === "sent" && truth.length ? { truth } : {}),
     });
     break;
   }

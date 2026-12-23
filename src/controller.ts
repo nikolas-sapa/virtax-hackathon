@@ -22,7 +22,8 @@ const BUNDLES = ["/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem", "/et
 /** For programs that bring a list of their own. Each of these is the program's own, documented setting. */
 const TRUST = Object.fromEntries(["SSL_CERT_FILE", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "AWS_CA_BUNDLE"].map((name) => [name, CA]));
 
-const TAKE_OVER_MS = 3_000;
+/** Many times what the slowest checkpoint has taken us: one that still runs must not lose its gate. */
+const TAKE_OVER_MS = 15_000;
 
 /** For crash tests: `UNDO_CRASH_AT=undo-created` ends the process there. */
 const crashPoint = (name: string): void => {
@@ -34,9 +35,11 @@ export interface Undone { machine: Machine; left: Effect[]; ms: number }
 export class Controller {
   readonly #client: Client;
   readonly #gateway: Operator;
-  constructor(client: Client, gateway: Operator) {
+  readonly #takeOver: number;
+  constructor(client: Client, gateway: Operator, takeOver = TAKE_OVER_MS) {
     this.#client = client;
     this.#gateway = gateway;
+    this.#takeOver = takeOver;
   }
 
   /** An agent's machine: on a network of its own, with nothing let out. Only host services can be reached. */
@@ -126,7 +129,7 @@ export class Controller {
   /** The watcher and a person may save a machine at once: the second waits for the first. A gate that stays closed was
    *  left so by a checkpoint that was cut short, and is taken over. */
   async #close(machine: string): ReturnType<Operator["run"]> {
-    for (const over = performance.now() + TAKE_OVER_MS; performance.now() < over; await sleep(50)) {
+    for (const over = performance.now() + this.#takeOver; performance.now() < over; await sleep(50)) {
       try {
         return await this.#gateway.run({ do: "close-gate", machine, yield: true });
       } catch (error) {
@@ -151,6 +154,12 @@ export class Controller {
     crashPoint("undo-restored");
     await this.#discard(machine);
     return { machine: restored, left, ms };
+  }
+
+  /** Does what an undo that was cut short left undone for the machine it had made. */
+  async finish(machine: string, insteadOf: string): Promise<void> {
+    await this.#ready(machine as Machine["id"], true);
+    await this.#discard(insteadOf);
   }
 
   /** Another machine that goes on from `checkpoint`, on a branch of its own. Of all branches, one can be committed. */
@@ -217,8 +226,15 @@ export class Controller {
         }
       }
     }
-    const running = await machine.until(made, "running");
-    await this.#cut(made.id);
+    return this.#ready(made.id, labels[INSTEAD_OF] !== undefined);
+  }
+
+  /** Until it runs, and is rid of its dead connections. The ledger remembers it of a machine that took another's place. */
+  async #ready(id: Machine["id"], tell: boolean): Promise<Machine> {
+    const running = await this.#client.machine.until(id, "running");
+    await this.#cut(id);
+    crashPoint("undo-cut");
+    if (tell) await this.#gateway.run({ do: "restored", machine: id });
     return running;
   }
 
@@ -250,8 +266,13 @@ export class Controller {
     const { machine, network } = this.#client;
     const [found] = (await machine.list({ labels: { [LABEL]: "machine" } })).filter((each) => each.id === id);
     if (!found) return;
-    if (found.phase !== "stopped") await machine.stop(found, { force: true, wait: true });
-    await machine.remove(found, { disks: "all" });
-    for (const device of found.devices) if (device.kind === "net") await network.remove(device.network);
+    try {
+      if (found.phase !== "stopped") await machine.stop(found, { force: true, wait: true });
+      await machine.remove(found, { disks: "all" });
+      for (const device of found.devices) if (device.kind === "net") await network.remove(device.network);
+    } catch (error) {
+      // The watcher and a person may finish the same undo at once: what matters is that it is gone.
+      if ((await machine.list({ labels: { [LABEL]: "machine" } })).some((each) => each.id === id)) throw error;
+    }
   }
 }

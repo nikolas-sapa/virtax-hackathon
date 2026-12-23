@@ -522,3 +522,53 @@ test("a card that is declined with a status of its own no longer stops the ones 
   assert.equal((await effectOf(operate, "k1")).passed, undefined, "and no person had to say so");
   assert.deepEqual((await operate.guesses()).rewind, []);
 });
+
+test("a person who says that a guessed request was refused puts the program right too", async (t) => {
+  const { start, operate, arrived } = await setUp(t, { guess: JSON.stringify({ status: "paid" }), answer: () => 500 });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const charge = siteAsk(gateway, "a", "k1");
+  while ((await operate.ledger()).effects.length < 1) await soon();
+  await seal(operate, "a");
+  await charge;
+  const parcel = siteAsk(gateway, "a", "k2");
+  while ((await operate.ledger()).effects.length < 2) await soon();
+  await seal(operate, "a");
+  await parcel;
+  const [checkpoint, later] = (await operate.ledger()).segments.map(({ id }) => id) as [string, string];
+  await operate.run({ do: "commit", checkpoint: later, manifest: (await operate.checkpoint(later)).manifest });
+  const { id } = await effectOf(operate, "k1");
+  assert.equal((await effectOf(operate, "k1")).state, "unknown");
+  // Nobody can tell yet, and what we wrote down about it is not an answer: whoever asks is told to wait.
+  assert.deepEqual((await operate.guesses()).rewind, []);
+
+  await operate.run({ do: "settle", effect: id, as: "rejected", answer: '402 {"status":"declined"}' });
+  assert.deepEqual((await operate.guesses()).rewind, [{ effect: id, checkpoint, machines: ["a"] }]);
+  await operate.run({ do: "pass", effect: id });
+  await soon();
+  assert.equal(arrived.size, 1, "passing over it does not let go what was asked for on the wrong guess");
+  await operate.run({ do: "undo", machine: "a", checkpoint });
+  await operate.run({ do: "bind", checkpoint, machine: "b", insteadOf: "a" });
+  const told = JSON.parse((await siteAsk(gateway, "b", "k1")).text) as { answer: string };
+  assert.equal(told.answer, '402 {"status":"declined"}');
+  assert.equal((await effectOf(operate, "k2")).state, "discarded");
+});
+
+test("a copy that waits while a request is in doubt is told to wait, and then something that a program can read", async (t) => {
+  const { start, operate } = await setUp(t, { guess: JSON.stringify({ status: "paid", id: "@id" }), answer: () => 500 });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const charge = siteAsk(gateway, "a", "k1");
+  while ((await operate.ledger()).effects.length < 1) await soon();
+  await seal(operate, "a");
+  const given = (await charge).text.trim();
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "bind", checkpoint, machine: "copy" });
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+  assert.equal((await effectOf(operate, "k1")).state, "unknown");
+  assert.equal((await siteAsk(gateway, "copy", "k1")).undo, "held");
+  await operate.run({ do: "settle", effect: (await effectOf(operate, "k1")).id, as: "sent", answer: "settled by hand" });
+  const told = await siteAsk(gateway, "copy", "k1");
+  assert.equal(told.undo, "answer");
+  assert.equal((JSON.parse(told.text) as { answer: string }).answer, `200 ${given}`, "it went through, so it is what was guessed");
+});

@@ -11,7 +11,8 @@ import { Controller, INSTEAD_OF } from "../src/controller.ts";
 import { operatorsDoor } from "../src/gateway.ts";
 import { operator } from "../src/operator.ts";
 import { Sender } from "../src/sender.ts";
-import { once } from "../src/watcher.ts";
+import type { Operator } from "../src/operator.ts";
+import { Watcher } from "../src/watcher.ts";
 import { Store } from "../src/store.ts";
 
 async function setUp(t: TestContext, relay?: { script: string; cert: string; key: string }, exec?: { code?: number; errors?: string }) {
@@ -36,6 +37,12 @@ async function setUp(t: TestContext, relay?: { script: string; cert: string; key
   const controller = new Controller(client, operator(join(home, "operator.sock")));
   const agent = await controller.start({ name: "agent", image: "docker.io/library/busybox:1.37" });
   return { client, controller, store, agent, ran, said, answer: (next: typeof answered) => void (answered = next), files: (machine: string) => cluster.files(machine), gateway: operator(join(home, "operator.sock")) };
+}
+/** One look of a watcher that has just been started, and everything it begins. */
+async function once(gateway: Operator, controller: Controller, cutShort?: number): Promise<{ did: string[] }> {
+  const did: string[] = [];
+  await Promise.all(await new Watcher(gateway, controller, (line) => did.push(line), cutShort).look());
+  return { did };
 }
 const egressOf = (machine: { devices: readonly { kind: string; egress?: unknown }[] }): unknown[] => machine.devices.filter((device) => device.kind === "net").map((device) => device.egress);
 
@@ -353,12 +360,12 @@ test("a watcher killed in the middle of a rewind leaves nothing undone: the next
 });
 
 test("a person's checkpoint waits for the watcher's, and takes over a gate that one cut short left closed", async (t) => {
-  const { controller, store, agent } = await setUp(t);
+  const { client, controller, store, agent, gateway } = await setUp(t);
   const both = await Promise.all([controller.checkpoint(agent.id, "one"), controller.checkpoint(agent.id, "two")]);
   assert.equal(new Set(both.map(({ checkpoint }) => checkpoint)).size, 2, "both are saved, one after the other");
   store.run({ do: "close-gate", machine: agent.id });
-  const { ms } = await controller.checkpoint(agent.id, "after a crash");
-  assert.ok(ms >= 3_000, "it gives the other one time first");
+  const { ms } = await new Controller(client, gateway, 300).checkpoint(agent.id, "after a crash");
+  assert.ok(ms >= 300, "it gives the other one time first");
 });
 
 test("a machine that cannot be saved does not keep the watcher from the others", async (t) => {
@@ -367,9 +374,66 @@ test("a machine that cannot be saved does not keep the watcher from the others",
   for (const machine of [agent.id, other.id]) store.run({ do: "ask", machine, key: "k", route: "site", body: "{}", guess: "paid" });
   await client.machine.stop(agent, { force: true, wait: true });
   await client.machine.remove(agent.id as MachineId);
-  const { did, failed } = await once(gateway, controller);
-  assert.equal(failed, true);
+  const did: string[] = [];
+  const watcher = new Watcher(gateway, controller, (line) => did.push(line));
+  await Promise.all(await watcher.look());
   assert.equal(did.length, 1);
   assert.match(did[0]!, new RegExp(`^${other.id} was saved`));
   assert.ok(said.some((line) => line.startsWith(`machine ${agent.id} was not saved`)));
+  assert.deepEqual(await watcher.look(), [], "it is not tried again at once");
+});
+
+test("a watcher that waits for one machine goes on with the others", async (t) => {
+  const { controller, store, agent, gateway } = await setUp(t);
+  const other = await controller.start({ name: "other", image: "docker.io/library/busybox:1.37" });
+  store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: "paid" });
+  // Its gate is held by a checkpoint that takes long.
+  store.run({ do: "close-gate", machine: agent.id });
+  const did: string[] = [];
+  const patient = new Watcher(gateway, controller, (line) => did.push(line));
+  const [waits] = await patient.look();
+  assert.ok(waits);
+  store.run({ do: "ask", machine: other.id, key: "k", route: "site", body: "{}", guess: "paid" });
+  const [saves, ...more] = await patient.look();
+  assert.deepEqual(more, [], "and what is under way is not begun twice");
+  await saves;
+  assert.match(did[0]!, new RegExp(`^${other.id} was saved`));
+  store.run({ do: "open-gate", machine: agent.id, ticket: store.ledger.gated.get(agent.id)! });
+  await waits;
+  assert.equal(did.length, 2);
+});
+
+test("an undo that was cut short after its machine was bound is finished by the watcher", async (t) => {
+  const all = await setUp(t);
+  const { client, controller, store, agent, gateway, ran } = all;
+  const { checkpoint } = await guessedWrong(all);
+  // Cut short between the bind and the closing of the dead connections: the relay there would wait for ever.
+  const cut = t.mock.method(client.machine, "until", async () => { throw new Error("killed here"); });
+  assert.deepEqual((await once(gateway, controller)).did, []);
+  cut.mock.restore();
+  const copy = (await gateway.ledger()).segments.find(({ state }) => state === "open")!;
+  assert.equal(copy.insteadOf, agent.id);
+  assert.equal(copy.parent, checkpoint);
+  assert.ok(!ran.some((line) => line.startsWith(`${copy.machine} /etc/undo/cut`)));
+
+  assert.deepEqual((await once(gateway, controller)).did, [], "whoever makes it may still be at it");
+  assert.match((await once(gateway, controller, 0)).did[0]!, new RegExp(`^${copy.machine} took the place of ${agent.id}`));
+  assert.ok(ran.some((line) => line.startsWith(`${copy.machine} /etc/undo/cut`)), "its dead connections are closed");
+  assert.deepEqual((await client.machine.list()).map(({ id }) => id), [copy.machine], "and the old machine is gone");
+  assert.deepEqual((await gateway.guesses()).finish, []);
+  assert.equal(store.ledger.segments.get(copy.id)!.restored, true);
+});
+
+test("one line that was undone gets one machine, whichever of its copies the undo was begun for", async (t) => {
+  const { controller, store, agent } = await setUp(t);
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  const { checkpoint: later } = await controller.checkpoint(agent.id);
+  const copy = await controller.fork(later);
+  store.run({ do: "undo", machine: agent.id, checkpoint });
+  store.run({ do: "bind", checkpoint, machine: "one", insteadOf: copy.id });
+  assert.throws(() => store.run({ do: "bind", checkpoint, machine: "two", insteadOf: agent.id }), /runs already: one/);
+  // A copy from the checkpoint itself is a line of its own, and its undo is too.
+  const beside = await controller.fork(checkpoint);
+  store.run({ do: "undo", machine: beside.id, checkpoint });
+  store.run({ do: "bind", checkpoint, machine: "three", insteadOf: beside.id });
 });

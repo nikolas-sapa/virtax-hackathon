@@ -5,7 +5,7 @@
 // compare the ledger with those books after every step.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Command, type Effect, type Event, type Ledger, type Web, Refused, decide, effectsOn, empty, evolve, forTheWorld, leftBehind, manifestOf, nextToSend, path, toRewind, unreplaced } from "../src/ledger.ts";
+import { type Command, type Effect, type Event, type Ledger, type Web, Refused, decide, effectsOn, empty, evolve, forTheWorld, leftBehind, manifestOf, nextToSend, path, toRewind, truthOf, unreplaced } from "../src/ledger.ts";
 import { verdict } from "../src/sender.ts";
 
 /** A small seeded generator (mulberry32), so that a failing history can be run again from its seed. */
@@ -169,7 +169,7 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
     for (const waited of guest.memory) {
       if (waited.route !== "shop" || waited.said) continue;
       const effect = effectsOn(ledger, ledger.open.get(id)!).find((each) => each.key === waited.key);
-      if (effect?.answer === undefined) continue; // still no answer: the relay asks again when there is one
+      if (!effect || truthOf(effect) === undefined) continue; // still no answer: the relay asks again when there is one
       if (waited.id === undefined) attempt({ do: "ask", machine: id, key: waited.key!, route: waited.route, body: waited.body, guess: GUESS, repeat: true });
       if (effect.verdict === "wrong" && fault !== "wrong-guess-kept") tell(effect.id, id);
       if (fault !== "wrong-guess-kept") guest.memory = guest.memory.map((asked) => (asked === waited ? { ...asked, id: effect.id, said: "truth" } : asked));
@@ -177,6 +177,23 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
     guests.set(id, guest);
   };
   start(null);
+
+  /** Every program still waiting for this answer is told the truth: the first answer it gets is the true one. One that
+   *  was given the wrong guess is told only after the watcher has put its machine back. */
+  const tellWaiting = (effect: Effect): void => {
+    for (const guest of guests.values()) {
+      if (!ledger.open.has(guest.id)) continue;
+      for (const waited of guest.memory) {
+        if (waited.route !== "shop" || waited.said || waited.key !== effect.key) continue;
+        // Only the machine that holds this very effect is told: a program's answer comes from its own history,
+        // never from another branch's effect that carries the same key. A key sat in a guest's memory before
+        // its effect existed, and a fork carried it over: that guest is told when its own effect is settled.
+        if (!effectsOn(ledger, ledger.open.get(guest.id)!).some((each) => each.id === effect.id)) continue;
+        if (effect.verdict === "wrong" && fault !== "wrong-guess-kept") tell(effect.id, guest.id);
+        guest.memory = guest.memory.map((asked) => (asked === waited ? { ...asked, id: effect.id, said: "truth" } : asked));
+      }
+    }
+  };
 
   /** The watcher: puts back every machine that still believes a wrong guess. It may be killed half-way. */
   const watch = (killed = false): void => {
@@ -334,20 +351,7 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
           ...(truth && made && made.length === truth.length ? { truth } : {}),
         });
         if (said === "wrong") wrongAt.set(effect.id, now);
-        // Every program still waiting for this answer is told the truth: the first answer it gets is the true one.
-        // One that was given the wrong guess is told only after the watcher has put its machine back.
-        if (got) for (const guest of guests.values()) {
-          if (!ledger.open.has(guest.id)) continue;
-          for (const waited of guest.memory) {
-            if (waited.route !== "shop" || waited.said || waited.key !== effect.key) continue;
-            // Only the machine that holds this very effect is told: a program's answer comes from its own history,
-            // never from another branch's effect that carries the same key. A key sat in a guest's memory before
-            // its effect existed, and a fork carried it over: that guest is told when its own effect is settled.
-            if (!effectsOn(ledger, ledger.open.get(guest.id)!).some((each) => each.id === effect.id)) continue;
-            if (said === "wrong" && fault !== "wrong-guess-kept") tell(effect.id, guest.id);
-            guest.memory = guest.memory.map((asked) => (asked === waited ? { ...asked, id: effect.id, said: "truth" } : asked));
-          }
-        }
+        if (got) tellWaiting(effect);
         return;
       }
       attempt({ do: "settle", effect: effect.id, as: got ? (roll(5) ? "sent" : "unknown") : roll(2) ? "rejected" : "unknown", answer: "" });
@@ -364,6 +368,8 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
           do: "settle", effect: unknown.id, as: arrivals.has(unknown.id) ? "sent" : "rejected", answer,
           ...(truth && made && made.length === truth.length ? { truth } : {}),
         });
+        if (unknown.guess !== undefined && !arrivals.has(unknown.id)) wrongAt.set(unknown.id, now);
+        if (unknown.guess !== undefined) tellWaiting(unknown);
       }
       const rejected = [...ledger.effects.values()].find((effect) => effect.state === "rejected" && !effect.passed);
       if (rejected && roll(2)) run({ do: "pass", effect: rejected.id });

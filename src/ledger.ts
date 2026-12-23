@@ -72,6 +72,8 @@ export interface Segment {
   label?: string;
   /** This machine was put back instead of that one, after an undo: one copy, and no second one. */
   insteadOf?: string;
+  /** It runs, and is rid of its dead connections: nothing of the undo is left to do. */
+  restored?: true;
   /** The first of those that an undo gave up, and not a commit of another branch: a machine is owed in its place. */
   undone?: true;
 }
@@ -94,6 +96,7 @@ export type Command =
   | { do: "open-gate"; machine: string; ticket: string }
   | { do: "seal"; machine: string; ticket: string; point: string; label?: string }
   | { do: "bind"; checkpoint: string; machine: string; insteadOf?: string }
+  | { do: "restored"; machine: string }
   | { do: "undo"; machine: string; checkpoint: string }
   | { do: "commit"; checkpoint: string; manifest: string }
   | { do: "send"; effect: string }
@@ -115,6 +118,7 @@ export type Event =
   | { is: "gate-opened"; machine: string }
   | { is: "sealed"; machine: string; point: string; label?: string; next: string }
   | { is: "bound"; checkpoint: string; machine: string; segment: string; insteadOf?: string }
+  | { is: "restored"; machine: string }
   | { is: "undone"; machine: string; checkpoint: string; void: string[] }
   | { is: "committed"; checkpoint: string; void: string[] }
   | { is: "sending"; effect: string }
@@ -179,6 +183,16 @@ function below(ledger: Ledger, roots: Iterable<string>): string[] {
   for (const segment of ledger.segments.values()) if (segment.parent !== null && found.has(segment.parent)) found.add(segment.id);
   return [...found];
 }
+
+/** The true answer as the world gave it, with its status, once it is known. Not what we wrote down about a request in doubt. */
+export const truthOf = ({ state, answer }: Effect): string | undefined =>
+  (state === "sent" || state === "rejected") && answer !== undefined && /^\d{3} /.test(answer) ? answer : undefined;
+
+/** The first segment on `machine`'s way after `checkpoint`: an undo to there gives up all that is below it. */
+const lineOf = (ledger: Ledger, machine: string, checkpoint: string): Segment | undefined => {
+  const last = [...ledger.segments.values()].findLast((segment) => segment.machine === machine);
+  return last && path(ledger, last.id).find(({ parent }) => parent === checkpoint);
+};
 
 /** Whether a history that goes on from `checkpoint` was committed, and not undone since. */
 const committedAfter = (ledger: Ledger, checkpoint: string): boolean =>
@@ -279,6 +293,10 @@ export const toSave = (ledger: Ledger): string[] => [
   ...new Set([...ledger.effects.values()].filter((effect) => effect.guess !== undefined && ledger.segments.get(effect.segment)!.state === "open").map(({ machine }) => machine)),
 ];
 
+/** Machines that took another's place and may not be ready: an undo was cut short after it made them. */
+export const toFinish = (ledger: Ledger): { machine: string; insteadOf: string }[] =>
+  [...ledger.segments.values()].flatMap(({ state, machine, insteadOf, restored }) => (state === "open" && insteadOf !== undefined && !restored ? [{ machine, insteadOf }] : []));
+
 /** A wrong guess to put right: any one of `machines` goes back to `checkpoint`, and the undo of one gives up all. */
 export interface Rewind { readonly effect: string; readonly checkpoint: string; readonly machines: readonly string[] }
 
@@ -375,10 +393,17 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       // The bind is the fence against two copies of one checkpoint: the watcher and a person may race, and both
       // look before either has made its copy. Whoever binds second is told there is one already.
       if (command.insteadOf !== undefined) {
-        const there = [...ledger.segments.values()].find((segment) => segment.state !== "void" && segment.insteadOf === command.insteadOf);
+        // One undo gives up a whole line, copies that were made further down included, and one machine takes its place.
+        const line = lineOf(ledger, command.insteadOf, command.checkpoint);
+        const there = [...ledger.segments.values()].find(({ state, insteadOf, parent }) =>
+          state !== "void" && insteadOf !== undefined &&
+          (insteadOf === command.insteadOf || (line !== undefined && parent === command.checkpoint && lineOf(ledger, insteadOf, parent) === line)));
         if (there) throw new Refused("wrong-state", `a copy put back instead of ${command.insteadOf} runs already: ${there.machine} from ${there.id}`);
       }
       return { is: "bound", checkpoint: command.checkpoint, machine: command.machine, segment: id("cp"), ...(command.insteadOf === undefined ? {} : { insteadOf: command.insteadOf }) };
+
+    case "restored":
+      return openOf(ledger, command.machine).restored ? undefined : { is: "restored", machine: command.machine };
 
     case "undo": {
       const way = path(ledger, openOf(ledger, command.machine).id);
@@ -416,7 +441,8 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
         throw new Refused("wrong-state", `the true ids do not sit in the same places as the ones made up for ${effect.id}`);
       return {
         is: "settled", effect: effect.id, as: command.as, answer: command.answer,
-        ...(command.verdict === undefined ? {} : { verdict: command.verdict }), ...(command.truth === undefined ? {} : { truth: command.truth }),
+        // The program was told that it went through. A person who says that it did not says that the guess was wrong.
+        ...(command.verdict !== undefined ? { verdict: command.verdict } : effect.guess !== undefined && command.as === "rejected" ? { verdict: "wrong" as const } : {}), ...(command.truth === undefined ? {} : { truth: command.truth }),
       };
     }
     case "pass": {
@@ -488,6 +514,9 @@ export function evolve(ledger: Ledger, event: Event): void {
     case "bound":
       start(event.segment, event.checkpoint, event.machine);
       if (event.insteadOf !== undefined) ledger.segments.get(event.segment)!.insteadOf = event.insteadOf;
+      return;
+    case "restored":
+      ledger.segments.get(ledger.open.get(event.machine)!)!.restored = true;
       return;
     case "undone": {
       const way = path(ledger, ledger.open.get(event.machine)!);
