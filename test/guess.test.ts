@@ -5,12 +5,13 @@
 // Needs python3; without one the file says so and moves on.
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
+import { type AddressInfo, connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
+import { connect as tlsConnect } from "node:tls";
 import { operator } from "../src/operator.ts";
 
 const SITE = "api.payments.example";
@@ -209,4 +210,47 @@ test("a program that keeps its connection, and sends its request in pieces, lose
   }
   await ended;
   assert.equal(printed, `close ${PAID}\nclose ${PAID}\n`);
+});
+
+/** What a program gets that sends `size` bytes through the relay: the status, or that nothing came. */
+const sendMany = (port: number, ca: string, size: number, ms = 5_000): Promise<string> =>
+  new Promise((done) => {
+    const client = spawn("curl", ["-s", "-m", String(ms / 1_000), "-o", "/dev/null", "-w", "%{http_code}", "--cacert", ca, "--resolve", `${SITE}:${port}:127.0.0.1`, "-H", "x-test-machine: a", "--data-binary", "@-", `https://${SITE}:${port}/v1/charges`]);
+    let said = "";
+    client.stdout.on("data", (chunk: Buffer) => (said += String(chunk)));
+    client.once("close", () => done(said));
+    client.stdin.on("error", () => {}).end(Buffer.alloc(size, "x"));
+  });
+
+test("a request that is too large is refused, and the program does not wait for ever", { skip: python === undefined ? "no python3 here" : false }, async (t) => {
+  const { operate, relayPort, ca } = await setUp(t);
+  await operate.run({ do: "begin", machine: "a" });
+  for (const size of [300_000, 20_000_000]) assert.equal(await sendMany(relayPort, ca, size), "413", `${size} bytes`);
+  assert.equal((await operate.ledger()).effects.length, 0);
+});
+
+test("a program that connects and says nothing does not keep the others from the relay", { skip: python === undefined ? "no python3 here" : false }, async (t) => {
+  const { operate, relayPort, program } = await setUp(t);
+  await operate.run({ do: "begin", machine: "a" });
+  const silent = connect(relayPort, "127.0.0.1").on("error", () => {});
+  t.after(() => silent.destroy());
+  await new Promise((done) => silent.once("connect", done));
+  await soon(200);
+  program("a", GOOD);
+  const until = Date.now() + 3_000;
+  while ((await operate.ledger()).effects.length === 0 && Date.now() < until) await soon();
+  assert.equal((await operate.ledger()).effects.length, 1, "the other program's request is held");
+});
+
+test("half a request, from a program that died while it sent, is never held", { skip: python === undefined ? "no python3 here" : false }, async (t) => {
+  const { operate, relayPort, ca } = await setUp(t);
+  await operate.run({ do: "begin", machine: "a" });
+  for (const half of ["content-length: 100\r\n\r\neuros=5", "transfer-encoding: chunked\r\n\r\n64\r\neuros=5", "content-length: -1\r\n\r\neuros=5"])
+    for (let times = 0; times < 10; times++)
+      await new Promise<void>((done) => {
+        const socket = tlsConnect({ host: "127.0.0.1", port: relayPort, servername: SITE, ca: readFileSync(ca) }, () => socket.end(`POST /v1/charges HTTP/1.1\r\nhost: ${SITE}\r\nx-test-machine: a\r\n${half}`));
+        socket.on("error", () => {}).once("close", () => done()).resume();
+      });
+  await soon(500);
+  assert.deepEqual((await operate.ledger()).effects, []);
 });
