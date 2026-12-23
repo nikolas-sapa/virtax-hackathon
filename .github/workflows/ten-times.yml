@@ -1,4 +1,5 @@
-# Guess and rewind, ten times out of ten: each time on a server of its own, with virtax installed from nothing.
+# Guess and rewind, ten times out of ten: each time on a server of its own, with virtax installed from nothing. It is 20
+# servers, so it runs only by hand, or when this file changes.
 name: ten-times
 on:
   workflow_dispatch:

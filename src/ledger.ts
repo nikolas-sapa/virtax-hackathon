@@ -72,7 +72,7 @@ export interface Segment {
   label?: string;
   /** This machine was put back instead of that one, after an undo: one copy, and no second one. */
   insteadOf?: string;
-  /** It runs, and is rid of its dead connections: nothing of the undo is left to do. */
+  /** It runs, is rid of its dead connections, and the machine before it is gone: nothing of the undo is left to do. */
   restored?: true;
   /** The first of those that an undo gave up, and not a commit of another branch: a machine is owed in its place. */
   undone?: true;
@@ -293,9 +293,9 @@ export const toSave = (ledger: Ledger): string[] => [
   ...new Set([...ledger.effects.values()].filter((effect) => effect.guess !== undefined && ledger.segments.get(effect.segment)!.state === "open").map(({ machine }) => machine)),
 ];
 
-/** Machines that took another's place and may not be ready: an undo was cut short after it made them. */
+/** Machines that took another's place and may not be ready: an undo was cut short after it made them, or still runs. */
 export const toFinish = (ledger: Ledger): { machine: string; insteadOf: string }[] =>
-  [...ledger.segments.values()].flatMap(({ state, machine, insteadOf, restored }) => (state === "open" && insteadOf !== undefined && !restored ? [{ machine, insteadOf }] : []));
+  [...ledger.segments.values()].flatMap(({ state, machine, insteadOf, restored }) => (state !== "void" && insteadOf !== undefined && !restored ? [{ machine, insteadOf }] : []));
 
 /** A wrong guess to put right: any one of `machines` goes back to `checkpoint`, and the undo of one gives up all. */
 export interface Rewind { readonly effect: string; readonly checkpoint: string; readonly machines: readonly string[] }
@@ -403,7 +403,7 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       return { is: "bound", checkpoint: command.checkpoint, machine: command.machine, segment: id("cp"), ...(command.insteadOf === undefined ? {} : { insteadOf: command.insteadOf }) };
 
     case "restored":
-      return openOf(ledger, command.machine).restored ? undefined : { is: "restored", machine: command.machine };
+      return toFinish(ledger).some(({ machine }) => machine === command.machine) ? { is: "restored", machine: command.machine } : undefined;
 
     case "undo": {
       const way = path(ledger, openOf(ledger, command.machine).id);
@@ -516,7 +516,7 @@ export function evolve(ledger: Ledger, event: Event): void {
       if (event.insteadOf !== undefined) ledger.segments.get(event.segment)!.insteadOf = event.insteadOf;
       return;
     case "restored":
-      ledger.segments.get(ledger.open.get(event.machine)!)!.restored = true;
+      for (const segment of ledger.segments.values()) if (segment.machine === event.machine && segment.insteadOf !== undefined) segment.restored = true;
       return;
     case "undone": {
       const way = path(ledger, ledger.open.get(event.machine)!);

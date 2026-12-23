@@ -437,3 +437,21 @@ test("one line that was undone gets one machine, whichever of its copies the und
   store.run({ do: "undo", machine: beside.id, checkpoint });
   store.run({ do: "bind", checkpoint, machine: "three", insteadOf: beside.id });
 });
+
+test("an old machine that could not be removed is removed later, and nobody waits for it", async (t) => {
+  const all = await setUp(t);
+  const { client, controller, store, agent, gateway } = all;
+  await guessedWrong(all);
+  const stuck = t.mock.method(client.machine, "stop", async () => { throw new Error("not now"); });
+  assert.deepEqual((await once(gateway, controller)).did, []);
+  assert.equal((await client.machine.list()).length, 2, "both run");
+  const copy = store.ledger.segments.get([...store.ledger.open.values()].at(-1)!)!;
+  assert.deepEqual((await gateway.guesses()).finish, [{ machine: copy.machine, insteadOf: agent.id }]);
+  // Meanwhile a program in the new machine waits for a guess.
+  store.run({ do: "ask", machine: copy.machine, key: "next", route: "site", body: "{}", guess: "paid" });
+  assert.match((await once(gateway, controller)).did[0]!, new RegExp(`^${copy.machine} was saved`));
+  stuck.mock.restore();
+  await once(gateway, controller, 0);
+  assert.deepEqual((await client.machine.list()).map(({ id }) => id), [copy.machine]);
+  assert.deepEqual(await gateway.guesses(), { save: [], rewind: [], finish: [] });
+});

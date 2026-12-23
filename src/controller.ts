@@ -152,14 +152,20 @@ export class Controller {
     const restored = await this.#from(this.#sealed(segments, checkpoint), { [INSTEAD_OF]: machine });
     const ms = performance.now() - began;
     crashPoint("undo-restored");
-    await this.#discard(machine);
+    await this.#replaced(machine, restored.id);
     return { machine: restored, left, ms };
   }
 
   /** Does what an undo that was cut short left undone for the machine it had made. */
   async finish(machine: string, insteadOf: string): Promise<void> {
-    await this.#ready(machine as Machine["id"], true);
-    await this.#discard(insteadOf);
+    await this.#ready(machine as Machine["id"]);
+    await this.#replaced(insteadOf, machine);
+  }
+
+  /** The last of an undo. Only when the old machine is gone does the ledger hear that nothing is left to do. */
+  async #replaced(old: string, by: string): Promise<void> {
+    await this.#discard(old);
+    await this.#gateway.run({ do: "restored", machine: by });
   }
 
   /** Another machine that goes on from `checkpoint`, on a branch of its own. Of all branches, one can be committed. */
@@ -226,15 +232,13 @@ export class Controller {
         }
       }
     }
-    return this.#ready(made.id, labels[INSTEAD_OF] !== undefined);
+    return this.#ready(made.id);
   }
 
-  /** Until it runs, and is rid of its dead connections. The ledger remembers it of a machine that took another's place. */
-  async #ready(id: Machine["id"], tell: boolean): Promise<Machine> {
+  /** Until it runs, and is rid of its dead connections. */
+  async #ready(id: Machine["id"]): Promise<Machine> {
     const running = await this.#client.machine.until(id, "running");
     await this.#cut(id);
-    crashPoint("undo-cut");
-    if (tell) await this.#gateway.run({ do: "restored", machine: id });
     return running;
   }
 

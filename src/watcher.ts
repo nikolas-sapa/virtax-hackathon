@@ -53,13 +53,13 @@ export class Watcher {
     for (const { machine, insteadOf } of finish) {
       if (!this.#unfinished.has(machine)) this.#unfinished.set(machine, now);
       if (now - this.#unfinished.get(machine)! < this.#cutShort) continue;
-      begun.push(this.#begin(machine, `the undo that made ${machine} is not finished`, async () => {
+      begun.push(this.#begin(`the undo of ${insteadOf}`, `the undo that made ${machine} is not finished`, async () => {
         await this.#controller.finish(machine, insteadOf);
         this.#say(`${machine} took the place of ${insteadOf}, and an undo that was cut short is finished`);
       }));
     }
 
-    const going = new Set([...rewind.flatMap(({ machines }) => machines), ...finish.map(({ machine }) => machine)]);
+    const going = new Set(rewind.flatMap(({ machines }) => machines));
     for (const machine of save)
       if (!going.has(machine)) begun.push(this.#begin(machine, `machine ${machine} was not saved while a program waited`, async () => {
         const { checkpoint, ms } = await this.#controller.checkpoint(machine, "guess");
