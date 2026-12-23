@@ -24,11 +24,27 @@ const TRUST = Object.fromEntries(["SSL_CERT_FILE", "CURL_CA_BUNDLE", "REQUESTS_C
 
 /** Many times what the slowest checkpoint has taken us: one that still runs must not lose its gate. */
 const TAKE_OVER_MS = 15_000;
+/** virtax has no time limit of its own, and says nothing while it waits, as for room in its pool. */
+const PATIENCE_MS = 10_000;
+/** virtax saves a machine 63 times, the saves before it was copied included. The next one never ends, also when the
+ *  old ones were removed. The watcher leaves a few of them to the person, who needs one for each review. */
+const SAVES = { person: 63, watcher: 60 };
+/** The label of a save that the watcher makes. */
+export const GUESS = "guess";
 
 /** For crash tests: `UNDO_CRASH_AT=undo-created` ends the process there. */
 const crashPoint = (name: string): void => {
   if (process.env["UNDO_CRASH_AT"] === name) process.kill(process.pid, "SIGKILL");
 };
+
+/** How often `machine` was saved, with the saves of the machines that it was copied from. */
+function savesOf(segments: Segment[], machine: string): number {
+  const byId = new Map(segments.map((segment) => [segment.id, segment]));
+  let at = segments.find((segment) => segment.machine === machine && segment.state === "open");
+  let saves = 0;
+  while (at?.parent && (at = byId.get(at.parent))) saves++;
+  return saves;
+}
 
 export interface Undone { machine: Machine; left: Effect[]; ms: number }
 
@@ -36,10 +52,12 @@ export class Controller {
   readonly #client: Client;
   readonly #gateway: Operator;
   readonly #takeOver: number;
-  constructor(client: Client, gateway: Operator, takeOver = TAKE_OVER_MS) {
+  readonly #patience: number;
+  constructor(client: Client, gateway: Operator, { takeOver = TAKE_OVER_MS, patience = PATIENCE_MS } = {}) {
     this.#client = client;
     this.#gateway = gateway;
     this.#takeOver = takeOver;
+    this.#patience = patience;
   }
 
   /** An agent's machine: on a network of its own, with nothing let out. Only host services can be reached. */
@@ -108,13 +126,17 @@ export class Controller {
 
   async checkpoint(machine: string, label?: string): Promise<{ checkpoint: string; ms: number }> {
     const began = performance.now();
+    const saves = savesOf((await this.#gateway.ledger()).segments, machine);
+    const most = label === GUESS ? SAVES.watcher : SAVES.person;
+    if (saves >= most) throw new Error(`${machine} was saved ${saves} times, and virtax saves a machine ${SAVES.person} times at most${label === GUESS ? ": the rest is for a person. Its programs wait for the true answers now" : ""}`);
     const { event: closed } = await this.#close(machine);
     if (closed?.is !== "gate-closed") throw new Error("the gateway did not close the gate");
     const { ticket } = closed;
     let point: OciPoint;
     try {
       // Ready, not only taken: a point whose machine stops before it is ready is lost, and undo stops the machine.
-      point = (await this.#client.machine.capture(machine as Machine["id"], { labels: { [LABEL]: "point" }, ...(label ? { name: label } : {}) }, { wait: true })) as OciPoint;
+      point = await this.#soon(`saving ${machine}`, async (signal) =>
+        (await this.#client.machine.capture(machine as Machine["id"], { labels: { [LABEL]: "point" }, ...(label ? { name: label } : {}) }, { wait: true, signal })) as OciPoint);
     } catch (error) {
       await this.#gateway.run({ do: "open-gate", machine, ticket });
       throw error;
@@ -237,9 +259,22 @@ export class Controller {
 
   /** Until it runs, and is rid of its dead connections. */
   async #ready(id: Machine["id"]): Promise<Machine> {
-    const running = await this.#client.machine.until(id, "running");
+    const running = await this.#soon(`starting ${id}`, (signal) => this.#client.machine.until(id, "running", { signal }));
     await this.#cut(id);
     return running;
+  }
+
+  /** Waits for virtax, but not for ever: then it says for what, and how full the pool is, the usual reason. */
+  async #soon<Done>(what: string, wait: (signal: AbortSignal) => Promise<Done>): Promise<Done> {
+    const signal = AbortSignal.timeout(this.#patience);
+    try {
+      return await wait(signal);
+    } catch (error) {
+      if (!signal.aborted) throw error;
+      const { pool, poolUsed } = await this.#client.cluster.totals();
+      const full = pool ? `. Its storage pool is ${Math.round((Number(poolUsed) / Number(pool)) * 100)}% full` : "";
+      throw new Error(`virtax was not done with ${what} after ${this.#patience / 1000} s${full}`, { cause: error });
+    }
   }
 
   /** A program that waited for an answer when the point was taken would wait for ever: the copy has another address,
@@ -271,7 +306,7 @@ export class Controller {
     const [found] = (await machine.list({ labels: { [LABEL]: "machine" } })).filter((each) => each.id === id);
     if (!found) return;
     try {
-      if (found.phase !== "stopped") await machine.stop(found, { force: true, wait: true });
+      if (found.phase !== "stopped") await this.#soon(`stopping ${id}`, (signal) => machine.stop(found, { force: true, wait: true, signal }));
       await machine.remove(found, { disks: "all" });
       for (const device of found.devices) if (device.kind === "net") await network.remove(device.network);
     } catch (error) {

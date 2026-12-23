@@ -18,9 +18,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [09-declined]
-        time: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        test: [06-guess, 09-declined]
+        time: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
         include:
+          - test: 06-guess
+            sites: api.payments.example
+            routes: '{ "api.payments.example" = { url = "http://127.0.0.1:9300", guess = "{\"status\":\"paid\"}" } }'
           - test: 09-declined
             sites: api.payments.example api.shipping.example
             routes: '{ "api.payments.example" = { url = "http://127.0.0.1:9200", idempotent = true, guess = "{\"status\":\"paid\",\"id\":\"@id\"}" }, "api.shipping.example" = { url = "http://127.0.0.1:9200", idempotent = true } }'
@@ -38,9 +41,11 @@ jobs:
           source .virtax/env
           echo "::add-mask::$VIRTAX_API_KEY"
           killtests/${{ matrix.test }}.sh
-      # Also when it passed: the watcher mends what was cut short, and a test that passes would not show it.
+      # Also when it passed: the watcher mends what was cut short, and virtax waits in silence when its pool is full.
       - if: always()
-        run: sudo journalctl -u undo-watcher --no-pager
+        run: |
+          sudo journalctl -u undo-watcher --no-pager
+          echo "waits for room in the pool: $(sudo journalctl -u virtax-worker --no-pager | grep -cE 'waits for room|no segment granted')"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

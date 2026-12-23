@@ -7,7 +7,7 @@
 // finishes it. When nobody can tell what became of a request, it does nothing: a person decides.
 import { setTimeout as sleep } from "node:timers/promises";
 import { connect } from "virtax";
-import { Controller } from "./controller.ts";
+import { Controller, GUESS } from "./controller.ts";
 import { operator, type Operator } from "./operator.ts";
 import { leftAccount } from "./show.ts";
 
@@ -62,7 +62,7 @@ export class Watcher {
     const going = new Set(rewind.flatMap(({ machines }) => machines));
     for (const machine of save)
       if (!going.has(machine)) begun.push(this.#begin(machine, `machine ${machine} was not saved while a program waited`, async () => {
-        const { checkpoint, ms } = await this.#controller.checkpoint(machine, "guess");
+        const { checkpoint, ms } = await this.#controller.checkpoint(machine, GUESS);
         this.#say(`${machine} was saved as ${checkpoint} while a program waited, in ${ms.toFixed(0)} ms`);
       }));
     return begun.filter((each) => each !== undefined);

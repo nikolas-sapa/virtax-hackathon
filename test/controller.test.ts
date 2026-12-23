@@ -364,7 +364,7 @@ test("a person's checkpoint waits for the watcher's, and takes over a gate that 
   const both = await Promise.all([controller.checkpoint(agent.id, "one"), controller.checkpoint(agent.id, "two")]);
   assert.equal(new Set(both.map(({ checkpoint }) => checkpoint)).size, 2, "both are saved, one after the other");
   store.run({ do: "close-gate", machine: agent.id });
-  const { ms } = await new Controller(client, gateway, 300).checkpoint(agent.id, "after a crash");
+  const { ms } = await new Controller(client, gateway, { takeOver: 300 }).checkpoint(agent.id, "after a crash");
   assert.ok(ms >= 300, "it gives the other one time first");
 });
 
@@ -454,4 +454,33 @@ test("an old machine that could not be removed is removed later, and nobody wait
   await once(gateway, controller, 0);
   assert.deepEqual((await client.machine.list()).map(({ id }) => id), [copy.machine]);
   assert.deepEqual(await gateway.guesses(), { save: [], rewind: [], finish: [] });
+});
+
+test("the watcher leaves the last saves that virtax allows to a person, also in a copy", async (t) => {
+  const { controller, store, agent, gateway, said } = await setUp(t);
+  for (let n = 1; n < 60; n++) await controller.checkpoint(agent.id, "guess");
+  const { checkpoint } = await controller.checkpoint(agent.id, "guess");
+  const copy = await controller.fork(checkpoint);
+  store.run({ do: "ask", machine: copy.id, key: "k", route: "site", body: "{}", guess: "paid" });
+  assert.deepEqual((await once(gateway, controller)).did, []);
+  assert.match(said.join("\n"), new RegExp(`${copy.id} was saved 60 times, and virtax saves a machine 63 times at most: the rest is for a person`));
+  // What the program asked for can still be reviewed and sent, three times, and then it is said and not waited for.
+  for (let n = 0; n < 3; n++) await controller.checkpoint(copy.id);
+  await assert.rejects(controller.checkpoint(copy.id), /was saved 63 times/);
+  store.run({ do: "ask", machine: copy.id, key: "later", route: "site", body: "{}" });
+});
+
+test("virtax that does not answer is not waited for in silence, and the machine can go on", async (t) => {
+  const { client, store, agent, gateway } = await setUp(t);
+  const controller = new Controller(client, gateway, { patience: 50 });
+  const never = (_: unknown, __: unknown, options: { signal: AbortSignal }): Promise<never> =>
+    new Promise((_, reject) => options.signal.addEventListener("abort", () => reject(options.signal.reason as Error)));
+  const capture = t.mock.method(client.machine, "capture", never);
+  await assert.rejects(controller.checkpoint(agent.id), /virtax was not done with saving mch_\w+ after 0\.05 s/);
+  store.run({ do: "ask", machine: agent.id, key: "k", route: "pay", body: "{}" });
+  capture.mock.restore();
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  t.mock.method(client.machine, "stop", (machine: unknown, options: { signal: AbortSignal }) => never(machine, undefined, options));
+  await assert.rejects(controller.undo(agent.id, checkpoint), /virtax was not done with stopping mch_/);
+  assert.equal((await gateway.guesses()).finish.length, 1, "the watcher will finish it");
 });
