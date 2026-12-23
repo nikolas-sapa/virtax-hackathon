@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { type MachineId, connect } from "virtax";
 import { control } from "virtax/testing";
-import { Controller } from "../src/controller.ts";
+import { Controller, INSTEAD_OF } from "../src/controller.ts";
 import { operatorsDoor } from "../src/gateway.ts";
 import { operator } from "../src/operator.ts";
 import { Sender } from "../src/sender.ts";
@@ -216,4 +216,74 @@ test("what a machine asks for after a rewind waits for a new review", async (t) 
   const { effects } = await gateway.ledger();
   assert.equal(effects.find((effect) => effect.key === "again")!.state, "held", "it waits for a person to commit");
   assert.throws(() => store.run({ do: "send", effect: again.effect }), /or not the next to send/, "and the ledger refuses to send it: it is not approved");
+});
+
+test("the watcher says what it could not take back, as undo back does", async (t) => {
+  const { client, controller, store, agent, gateway } = await setUp(t);
+  // A wrong guess, committed: the payment company was asked, and said something else than the guess.
+  const guessed = store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: '{"status":"paid"}' });
+  assert.ok(guessed?.is === "asked");
+  const { checkpoint: waited } = await controller.checkpoint(agent.id, "waited");
+  store.run({ do: "commit", checkpoint: waited, manifest: (await gateway.checkpoint(waited)).manifest });
+  store.run({ do: "send", effect: guessed.effect });
+  store.run({ do: "settle", effect: guessed.effect, as: "sent", answer: "200 declined", verdict: "wrong" });
+  // The program believed the guess and asked again. The truth was given to it, as a rewind does, and then that
+  // request was committed and already left.
+  store.run({ do: "told", effect: guessed.effect });
+  const after = store.run({ do: "ask", machine: agent.id, key: "j", route: "pay", body: '{"euros":9}' });
+  assert.ok(after?.is === "asked");
+  const { checkpoint: later } = await controller.checkpoint(agent.id, "later");
+  store.run({ do: "commit", checkpoint: later, manifest: (await gateway.checkpoint(later)).manifest });
+  store.run({ do: "send", effect: after.effect });
+  store.run({ do: "settle", effect: after.effect, as: "sent", answer: "200 ok" });
+
+  const did = await once(gateway, controller, new Set());
+  assert.equal(did.length, 2, "the rewind, and then the account of what had left");
+  assert.match(did[0]!, new RegExp(`^${guessed.effect} was guessed wrong: ${agent.id} went back to ${waited} as`));
+  assert.match(did[1]!, new RegExp(`^This could NOT be taken back[\\s\\S]*${after.effect}[\\s\\S]*sent`), "the one that had already left is named, as undo back names it");
+  // The undo gave up a segment that had been committed: the account is exactly what makes that honest.
+  const { segments } = await gateway.ledger();
+  assert.equal(segments.find((segment) => segment.id === later)!.state, "void", "a committed segment was given up by the undo");
+  const copy = segments.findLast((segment) => segment.state === "open")!;
+  assert.equal(copy.parent, waited);
+  assert.deepEqual(new Set((await client.machine.list()).map((each) => each.id)), new Set([copy.machine]));
+  assert.deepEqual(await once(gateway, controller, new Set()), [], "and one pass does it once");
+});
+
+test("the watcher and a hand undo racing make one copy, and whoever binds second is told there is one", async (t) => {
+  const { client, controller, store, agent, gateway, said } = await setUp(t);
+  const guessed = store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: '{"status":"paid"}' });
+  assert.ok(guessed?.is === "asked");
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  store.run({ do: "commit", checkpoint, manifest: (await gateway.checkpoint(checkpoint)).manifest });
+  store.run({ do: "send", effect: guessed.effect });
+  store.run({ do: "settle", effect: guessed.effect, as: "sent", answer: "200 declined", verdict: "wrong" });
+
+  // Both look before either has made its copy: the race between a pass of the watcher and a hand undo.
+  const real = client.machine.list.bind(client.machine);
+  let looks = 0;
+  t.mock.method(client.machine, "list", async (options?: { labels?: Record<string, string> }) => {
+    if (options?.labels?.[INSTEAD_OF] !== undefined && looks++ < 3) return [];
+    return real(options as never);
+  });
+
+  const [byHand, byWatcher] = await Promise.allSettled([controller.undo(agent.id, checkpoint), once(gateway, controller, new Set())]);
+  assert.equal(looks, 3, "both looked, and each saw nothing");
+  // Whoever bound second is told there is one already: the hand undo in its error, the watcher in its log.
+  const told = [
+    ...(byHand.status === "rejected" ? [String(byHand.reason).replace(/^Error: /, "")] : []),
+    ...said,
+  ].find((text) => text.includes("already"));
+  assert.ok(told, "the loser was told there is a copy already");
+
+  // Exactly one copy runs, on a branch of its own, and the ledger itself says who was put back instead of whom.
+  const alive = (await client.machine.list()).map((each) => each.id);
+  assert.equal(alive.length, 1, "one copy, whoever won the race");
+  const { segments } = await gateway.ledger();
+  const copy = segments.findLast((segment) => segment.state === "open")!;
+  assert.equal(copy.parent, checkpoint);
+  assert.equal(copy.insteadOf, agent.id);
+  assert.deepEqual(alive, [copy.machine]);
+  assert.deepEqual(await once(gateway, controller, new Set()), [], "and no pass after the race makes another");
+  assert.deepEqual((await client.machine.list()).map((each) => each.id), alive);
 });

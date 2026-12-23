@@ -1,0 +1,34 @@
+// What the person is told about an effect. The undo command and the watcher print the same account: what left
+// before an undo, and could not be taken back, is said in the same words wherever it is said.
+import { type Effect } from "./ledger.ts";
+
+/** Agents write these texts, and could try to look like part of our own output. Control, direction and odd space
+ *  characters are spelled out, long runs of spaces counted, and every row of a long text is marked as the agent's. */
+export const shown = (text: string): string =>
+  text
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u00a0\u2000-\u200a\u3000]/gu, (character) => `\\u{${character.codePointAt(0)!.toString(16)}}`)
+    .replace(/ {4,}/g, (spaces) => `<${spaces.length} spaces>`);
+/** Rows that no terminal of 80 columns wraps: a row it wrapped would go on without its mark. */
+export const rows = (text: string): string[] => text.match(/[\u1100-\u{10ffff}]/u.test(text) ? /.{1,35}/gu : /.{1,70}/gu) ?? [];
+export const line = ({ id, state, passed, route, repeats, like, guess, ignored, verdict, made, truth, web, body }: Effect): string =>
+  [
+    `  ${id}  ${state}${passed ? ", passed over" : ""}  ${route}`,
+    ...(repeats ? [`    REPEATS ${repeats}, which already left`] : []),
+    ...(like ? [`    SAME AS ${like}: meant twice, or the program lost the answer and asked again`] : []),
+    ...(verdict !== undefined ? [`    THE GUESS WAS ${verdict.toUpperCase()}: the true answer ${verdict === "right" ? "was what was guessed" : "was not what was guessed"}`] : []),
+    ...(guess !== undefined ? [...rows(shown(`the program was given this guess while it waited: ${guess}`)).map((row) => `    = ${row}`)] : []),
+    ...(ignored?.length ? [`    THESE FIELDS OF THE TRUE ANSWER DO NOT MATTER, and are left out of the comparison: ${ignored.join(", ")}`] : []),
+    ...(made?.length ? [
+      `    THESE IDS WE MADE UP, and what is sent carries the true one in their place:`,
+      ...made.map((id, at) => `    - ${id} becomes ${truth?.[at] ?? "the true id, not known yet"}`),
+    ] : []),
+    ...(web?.without ? ["    WITHOUT these credentials of the program's own:", ...web.without.flatMap(rows).map((row) => `    - ${row}`)] : []),
+    ...(web ? [`${web.method} ${web.path}`, ...Object.entries(web.headers).map(([name, value]) => `${name}: ${value}`)] : []).flatMap((text) => rows(shown(text)).map((row) => `    > ${row}`)),
+    ...(web?.binary ? ["    not text, here in base64:"] : []),
+    ...rows(shown(body)).map((row) => `    | ${row}`),
+  ].join("\n");
+
+/** What `undo back` says, and the watcher says too: the effects that had already left when the machine went back,
+ *  and that no undo can take back. */
+export const leftAccount = (left: readonly Effect[]): string =>
+  left.length ? `This could NOT be taken back, it left before the undo:\n${left.map(line).join("\n")}` : "";

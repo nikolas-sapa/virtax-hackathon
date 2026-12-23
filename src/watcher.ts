@@ -8,6 +8,7 @@
 import { connect } from "virtax";
 import { Controller } from "./controller.ts";
 import { operator, type Operator } from "./operator.ts";
+import { leftAccount } from "./show.ts";
 
 const EVERY_MS = 200;
 
@@ -27,8 +28,10 @@ export async function once(gateway: Operator, controller: Controller, handled: S
     // even before this service last started. Only the machine's program still waiting for the truth is new.
     if (await controller.insteadOf(effect.machine)) continue;
     try {
-      const { machine } = await controller.undo(effect.machine, at.id);
+      const { machine, left } = await controller.undo(effect.machine, at.id);
+      // An undo after a commit can void committed segments: what had already left is said, as `undo back` says it.
       did.push(`${effect.id} was guessed wrong: ${effect.machine} went back to ${at.id} as ${machine.id}`);
+      if (left.length) did.push(leftAccount(left));
     } catch (error) {
       // The machine is gone already, or the undo was refused: this effect has nothing left to ask for.
       console.error(`${effect.id}: ${(error as Error).message}`);

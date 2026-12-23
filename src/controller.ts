@@ -10,7 +10,7 @@ import type { Operator } from "./operator.ts";
 const LABEL = "undo-for-agents";
 /** On a machine made from a checkpoint: which one, and for which undone machine. How a rerun finds it. */
 const FROM = "undo-from";
-const INSTEAD_OF = "undo-instead-of";
+export const INSTEAD_OF = "undo-instead-of";
 
 /** Inside a machine: our authority's certificate, guest/cut.c, and, when a route names a guess, the relay. */
 const CA = "/etc/undo/ca.pem";
@@ -191,7 +191,9 @@ export class Controller {
     const { segments } = await this.#gateway.ledger();
     if (!segments.some((segment) => segment.machine === made.id)) {
       try {
-        await this.#gateway.run({ do: "bind", checkpoint: checkpoint.id, machine: made.id });
+        // The bind carries the claim: whoever binds a second copy instead of the same machine is told there is
+        // one already, even when both looked and saw none before either had made its copy.
+        await this.#gateway.run({ do: "bind", checkpoint: checkpoint.id, machine: made.id, ...(labels[INSTEAD_OF] ? { insteadOf: labels[INSTEAD_OF] } : {}) });
       } catch (error) {
         // Refused, as after a commit: it must not stay. Unless it was bound and only the answer was lost.
         if (!(await this.#gateway.ledger()).segments.some((segment) => segment.machine === made.id)) {

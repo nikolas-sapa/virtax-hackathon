@@ -1,7 +1,7 @@
 // Sends approved effects to the outside, one at a time and in order.
 import http from "node:http";
 import https from "node:https";
-import { type Effect, forTheWorld, nextToSend } from "./ledger.ts";
+import { type Effect, bornAs, forTheWorld, nextToSend } from "./ledger.ts";
 import type { Store } from "./store.ts";
 
 export interface Route {
@@ -190,6 +190,9 @@ export class Sender {
     const world = (text: string): string => forTheWorld(this.#store.ledger, text);
     const out: Effect = {
       ...effect,
+      // A replay is the same request to the world: what goes out carries the key the request was born with, the
+      // root of the repeat chain, the same on every try, so a receiver that dedupes by key catches it as we do.
+      id: bornAs(this.#store.ledger, effect.id),
       body: world(effect.body),
       ...(effect.web
         ? {
