@@ -7,6 +7,9 @@
 # when all of them pass does it write to docs/bench/: the newest result of each, a copy under runs/ for the day, and
 # a README.md that puts the days next to each other. What fails stays in .results/, and nothing is published.
 #
+# After each kill-test it removes the machines, points, disks and networks that came during it, whoever made them: the
+# server must be ours alone while this runs.
+#
 # RUN names the run, and is today's date unless you say otherwise. A second run under one name replaces the first.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -19,7 +22,8 @@ RUN=${RUN:-$(date -u +%F)}
 source "${VIRTAX_DIR:-$PWD/.virtax}/env"
 
 # The kill-tests' own settings, whatever this shell has set: a number means nothing if its settings can differ.
-unset ROUNDS HISTORIES SEED TEST
+# AGENT would put a real model, which costs money, in the place of the demo's fixes.
+unset ROUNDS HISTORIES SEED TEST AGENT
 export RESULTS=$PWD/.results/bench
 rm -rf "$RESULTS"
 mkdir -p "$RESULTS"
@@ -51,7 +55,9 @@ histories || failed+=(00-histories)
 for script in killtests/[0-9]*.sh; do
     test=$(basename "$script" .sh)
     tests+=("$test")
+    node killtests/leftovers.ts note "$RESULTS/before"
     "$script" || failed+=("$test")
+    node killtests/leftovers.ts remove "$RESULTS/before" || echo "bench: could not clean up after $test" >&2
 done
 [ ${#failed[@]} = 0 ] || stop "NOTHING was published, because these failed: ${failed[*]}. Their results are in $RESULTS"
 
