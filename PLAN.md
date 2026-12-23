@@ -4,8 +4,7 @@ Who does what, by when, and what "done" means. Background: [GOAL](GOAL.md) · [s
 
 **Proposed on 22 December; the team confirms it at the next sync.** The numbers are the GitHub issues. The overview is #34.
 
-**Guess and rewind works on a real virtax** ([doc 15](docs/15-guess-and-rewind.md)). By 27 December at noon the team says whether it is our entry. If not, the
-three-copies demo is.
+**Guess and rewind is our entry**: the team decided it on 23 December, and it is on `main` ([doc 15](docs/15-guess-and-rewind.md)).
 
 Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 1st are free, and stay free.
 
@@ -29,8 +28,8 @@ Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 
 | Issue | Task | Who | Done when |
 |---|---|---|---|
 | #6 | **All three join the Discord, star the repo, register the team** | all | Screenshot in the issue |
-| #1 | A server of our own: GCP, Intel N2, **Ubuntu 26.04**, nested virtualization | 🟦 | `infra/up.sh` and all kill-tests pass on it |
-| #7 | Ask in the Discord: does restoring reset the 64-layer limit? How often may one capture? | 🟨 | Answers in the issue |
+| #1 | A server of our own: GCP, Intel N2, **Ubuntu 26.04** (`ubuntu-2604-lts-amd64`), nested virtualization, **100 GB of disk**: 60 for the pool, and 20 that virtax keeps free | 🟦 | `infra/up.sh` and all kill-tests pass on it |
+| #7 | Ask in the Discord: save number 64 of a machine never ends, also after the old ones were removed. Is there a way around it? | 🟨 | Answers in the issue |
 | – | Read the spec and the code; agree on the cuts below | all | Said in the issue |
 
 ## 27 to 28 December
@@ -42,7 +41,7 @@ Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 
 | #31 | One read-only screen: three copies and the payment log | 🟨 | Shows the ledger and the log, and nothing of its own |
 | #30 | A route that lets reading, or the agent's own model calls, pass at once, logged | 🟦 | A test; the spec says what it leaks |
 | #32 | README in simpler words, with a picture | 🟨 | Someone who has not seen the code follows it |
-| #19 | The demo script, from the spec, with a declined card if #37 is done | 🟨 | Five clean runs in a row |
+| #19 | The demo script, from the spec, with a declined card, as in kill-test 9 | 🟨 | Five clean runs in a row |
 
 ## 29 to 30 December
 
@@ -68,9 +67,6 @@ On 2 January, #25: resubmit only if it is strictly better. The deadline is 23:59
 
 ## If we fall behind
 
-1. Drop the pass-through route. 2. Drop made-up ids (#38): only answers without ids are guessed. 3. Drop guess and rewind; today's demo stays, and
-the README calls it future work. 4. Drop pruning, state the limit. 5. Drop the real agent; the scripted fixes stay, and we say so. 6. Drop the screen; record the terminal.
-
-Nothing of guess and rewind is merged while it breaks a test that passes today.
+1. Drop the pass-through route. 2. Drop pruning, state the limit. 3. Drop the real agent; the scripted fixes stay, and we say so. 4. Drop the screen; record the terminal.
 
 Never drop: the live test green, the README, the video, submitting on the 30th.

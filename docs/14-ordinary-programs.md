@@ -50,8 +50,8 @@ sees when any server breaks off, and if it tries again, that is held once.
 ## What it does not do
 
 - **An answer is a receipt.** The program gets `202` and "held", never an invented payment id. That is enough for e-mail,
-  webhooks and "do this" calls. A program that needs what the website would say cannot go on.
-  The plan for that is [doc 15](15-guess-and-rewind.md): a guess that is marked as one for the reviewer, and taken back if it was wrong.
+  webhooks and "do this" calls. A program that needs what the website would say cannot go on, unless the route names
+  a guess ([doc 15](15-guess-and-rewind.md)): the reviewer sees it as one, and it is taken back if it was wrong.
 - **Reading is refused** (`403`). Letting reads through would let data out. It needs a route that says so, which is still to be built.
 - **A kill of the gateway can still make a program ask twice.** So can a program that breaks off just after we took its request.
   Nobody can tell that from two real requests. Both are held, and the reviewer sees `SAME AS eff_7`.

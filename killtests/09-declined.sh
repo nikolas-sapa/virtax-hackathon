@@ -6,7 +6,7 @@
 # process hears "declined". The companies' own logs are the judge: every good card is charged once, each paid order
 # gets one parcel that names its true charge, and the declined one gets none.
 #
-# The gateway runs with the routes that the workflow gives to infra/up.sh for this test.
+# The gateway runs with the routes that killtests/routes.sh names for this test.
 TEST=09-declined
 source "$(dirname "$0")/lib.sh"
 ORDERS=16 # a save for each guess, and a machine's memory can have 64 layers
@@ -128,11 +128,11 @@ check "every good card is charged once, and the right amount" right "$(node demo
 check "each of these orders got one parcel, which names its true charge" "$(jq -r '"\(.order) \(.id)"' "$paid" | sort)" "$(jq -r '"\(.order) \(.charge)"' "$paid.parcels" | sort)"
 check "no id that we made up ever left" 0 "$(cat "$paid" "$paid.declined" "$paid.parcels" "$paid.again" | grep -c undoid || true)"
 holds "of the requests in doubt at the kill, at most one was asked for again" test "$(lines_of "$paid.again")" -le 1
-rewind=$(sudo journalctl -u undo-watcher --no-pager | sed -n 's/.*was guessed wrong: .* in \([0-9]*\) ms$/\1/p' | tail -1)
+rewind=$(watched | sed -n 's/.*was guessed wrong: .* in \([0-9]*\) ms$/\1/p' | tail -1)
 holds "the watcher put it back" test -n "$rewind"
-check "and at the first try" 0 "$(sudo journalctl -u undo-watcher --no-pager | grep -cE 'did not go back|is not finished|cut short' || true)"
-saves=$(undo ls | awk '$2 == "sealed" || $2 == "void"' | grep -c '  guess$' || true)
-sudo journalctl -u undo-watcher --no-pager | sed -n 's/.*while a program waited, in \([0-9]*\) ms$/\1/p' >"$RESULTS/saves"
+check "and at the first try" 0 "$(watched | grep -cE 'did not go back|is not finished|cut short' || true)"
+watched | sed -n 's/.*while a program waited, in \([0-9]*\) ms$/\1/p' >"$RESULTS/saves"
+saves=$(lines_of "$RESULTS/saves")
 
 finish "$(jq -n --argjson o "$ORDERS" --argjson b "$bad" --argjson e "$each_ms" --argjson s "$saves" --argjson m "$(median <"$RESULTS/saves")" --argjson w "$(sort -n "$RESULTS/saves" | tail -1)" --argjson r "${rewind:-null}" \
     '{orders:$o,declined_order:$b,ms_for_each_order_on_a_guess:$e,saves_for_a_guess:$s,save_ms:{median:$m,slowest:$w},rewind_ms:$r}')"

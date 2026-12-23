@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["feature/**"]
-    paths: ["bench.sh", "killtests/table.ts", "killtests/leftovers.ts", ".github/workflows/bench.yml"]
+    paths: ["bench.sh", "killtests/table.ts", "killtests/*.sh", "infra/up.sh", "killtests/leftovers.ts", ".github/workflows/bench.yml"]
 permissions:
   contents: read
 concurrency:
@@ -14,13 +14,15 @@ concurrency:
 jobs:
   bench:
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts --omit=dev
       - run: infra/up.sh
+      # Other settings on a server that runs already, and no website among them.
+      - run: ROUTES='{ pay = { url = "http://127.0.0.1:9100/pay" } }' infra/up.sh
       - run: RUN=first ./bench.sh
       - run: RUN=second ./bench.sh
       - run: cat docs/bench/README.md

@@ -101,7 +101,7 @@ An agent that calls a model needs a route that passes through at once: open, see
 5. **2:00** An agent that never stops asking, undone 12 times and killed 9 times: every step once, in order.
 6. **2:30** What it does not promise, and how to run it.
 
-With guess and rewind, which kill-test 9 tests, step 5 becomes a card that is really declined after the commit: the machine goes back to that
-moment, and the agent deals with it ([doc 15](15-guess-and-rewind.md#the-demo-we-want)).
+Guess and rewind is our entry, so step 5 becomes a card that is really declined after the commit: the machine goes back to that
+moment by itself, as in kill-test 9, and the shop deals with it ([doc 15](15-guess-and-rewind.md#the-demo-we-want)).
 
 The fixes are scripted for now, and we say so. A small read-only screen may replace the terminal; it adds nothing else.

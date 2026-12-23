@@ -39,14 +39,18 @@ digest=$(docker inspect 127.0.0.1:5000/undo-gateway --format '{{index .RepoDiges
 
 certificates=${VIRTAX_DIR:-$PWD/.virtax}/certificates
 [ ${#sites[@]} = 0 ] || infra/certificates.sh "$certificates" "${sites[@]}"
-text() { if [ ${#sites[@]} = 0 ]; then echo '""'; else jq -Rs . "$certificates/$1"; fi; }
+# In base64: virtax-install looks for the cluster's own certificates in the nodes' settings. When it met ours, which come
+# first, it said "the state is not the one this cluster was made with", and nothing could be changed any more.
+text() { if [ ${#sites[@]} = 0 ]; then echo '""'; else base64 -w0 "$certificates/$1" | jq -R .; fi; }
 
+config="routes = $ROUTES, sites = { names = $(jq -nc '$ARGS.positional' --args "${sites[@]}"), ca = $(text ca.pem), cert = $(text site.pem), key = $(text site.key) }"
+settings=$(printf '%s\n' "$digest" "$config" "$VARIABLES" | sha256sum | cut -d' ' -f1)
 export VIRTAX_EXTRA_TOML="
 [[cluster.host_services]]
 name = \"undo\"
 at = \"$GATEWAY\"
 image = \"$registry/undo-gateway@$digest\"
-config = { routes = $ROUTES, sites = { names = $(jq -nc '$ARGS.positional' --args "${sites[@]}"), ca = $(text ca.pem), cert = $(text site.pem), key = $(text site.key) } }
+config = { settings = \"$settings\", $config }
 variables = $VARIABLES
 "
 infra/virtax-up.sh
@@ -58,14 +62,14 @@ vx registry-credential list --json | jq -e --arg r "$registry" '.credentials[] |
 infra/watcher.sh
 
 echo "up: waiting for the gateway"
-for _ in $(seq 60); do
-    sudo test -S /var/lib/virtax/services/host/undo/operator.sock && break
-    sleep 1
-done
-sudo test -S /var/lib/virtax/services/host/undo/operator.sock || {
+# With other settings than before, another gateway takes the place of the one that runs, and only the new one will do.
+socket=/var/lib/virtax/services/host/undo/operator.sock
+started() { [ "$(sudo curl -s -m 5 --unix-socket "$socket" http://undo/guest | jq -r .guest.settings)" = "$settings" ]; }
+for _ in $(seq 60); do started && break; sleep 1; done
+started || {
     sudo cat /var/lib/virtax/services/host/undo/log || true
     sudo journalctl -u virtax-worker -n 30 --no-pager
-    echo "up: the gateway did not start" >&2
+    echo "up: the gateway did not start with these settings" >&2
     exit 1
 }
 echo "up: the gateway listens on $GATEWAY"
