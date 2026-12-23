@@ -8,7 +8,7 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { test } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
-import { output, repair } from "../demo/agent.ts";
+import { output, repair, spent } from "../demo/agent.ts";
 import { standIn } from "../killtests/model.ts";
 
 const answering = (answer: object) => createServer((request, response) => {
@@ -40,6 +40,21 @@ test("the agent looks into a running process, changes it, and is told what came 
   assert.deepEqual((await once(shop, "message"))[0], 150);
   // Each request carries the earlier ones unchanged: the API refuses a history that was edited.
   assert.deepEqual(asked[2]!.messages.slice(0, 3), asked[1]!.messages);
+});
+
+test("each model is asked in the way it takes, and what it used is counted", async (t) => {
+  const asked: { model?: string; fallbacks?: string }[] = [];
+  const model = await client(t, createServer(async (request, response) => {
+    let body = "";
+    for await (const chunk of request) body += String(chunk);
+    asked.push(JSON.parse(body));
+    response.setHeader("content-type", "application/json").end(JSON.stringify({ id: "m", type: "message", role: "assistant", model: "x", stop_reason: "end_turn", content: [], usage: { input_tokens: 3, cache_read_input_tokens: 5, output_tokens: 7 } }));
+  }));
+  const shop = { status: async () => "jammed", run: async () => "" };
+  const tokens = spent();
+  for (const name of ["claude-opus-5-6", "claude-haiku-5-5"]) await repair(model, shop, () => {}, name, tokens);
+  assert.deepEqual(asked.map((request) => [request.model, request.fallbacks]), [["claude-opus-5-6", "default"], ["claude-haiku-5-5", undefined]]);
+  assert.deepEqual(tokens, { answers: 2, input: 6, cache_write: 0, cache_read: 10, output: 14 });
 });
 
 for (const [stop_reason, why] of [["max_tokens", "cut off"], ["refusal", "declined"]] as const)

@@ -4,16 +4,19 @@
 //   sudo node demo/screen.ts .results/paid.jsonl [PORT]     then open http://127.0.0.1:8090
 import { existsSync, readFileSync } from "node:fs";
 import { type RequestListener, createServer } from "node:http";
+import { GUESS } from "../src/controller.ts";
 import { type Effect, type Segment, effectsOn, empty, path } from "../src/ledger.ts";
 import { operator } from "../src/operator.ts";
 
 export interface Copy {
   machine: string;
-  /** Of its latest checkpoint. Empty while it has none of its own. */
+  /** Of the first checkpoint that a person took of it. Empty while it has none of its own. */
   label: string;
   fate: "waiting" | "kept" | "given up";
+  /** How often it was put back, each time as another machine that goes on in its place. */
+  rewinds: number;
   /** `before`: asked for before the copy was made, so that every copy has it. */
-  effects: { id: string; state: Effect["state"]; route: string; body: string; before: boolean }[];
+  effects: { id: string; state: Effect["state"]; what: string; body: string; before: boolean }[];
 }
 export interface View { checkpoint: string; label: string; copies: Copy[] }
 
@@ -23,24 +26,30 @@ export function view(segments: readonly Segment[], effects: readonly Effect[]): 
   const ledger = empty();
   for (const segment of segments) ledger.segments.set(segment.id, segment);
   for (const effect of effects) ledger.effects.set(effect.id, effect);
-  const copiesOf = (from: Segment): Segment[] => segments.filter(({ parent, machine }) => parent === from.id && machine !== from.machine);
+  const copiesOf = (from: Segment): Segment[] => segments.filter(({ parent, machine, insteadOf }) => parent === from.id && machine !== from.machine && insteadOf === undefined);
   const start = segments.findLast(({ parent }) => parent === null);
   const from = segments.findLast((segment) => path(ledger, segment.id)[0] === start && copiesOf(segment).length > 0);
   if (!from) return null;
   const copies = copiesOf(from).map(({ id, machine }): Copy => {
-    const own = segments.filter((segment) => segment.machine === machine && path(ledger, segment.id).some((above) => above.id === id));
+    // The machine itself, and those that were put back in its place.
+    const machines = new Set([machine]);
+    const own = segments.filter((segment) => {
+      if (segment.insteadOf !== undefined && machines.has(segment.insteadOf)) machines.add(segment.machine);
+      return machines.has(segment.machine) && path(ledger, segment.id).some((above) => above.id === id);
+    });
     const tip = own.at(-1)!;
     const fate = own.some(({ committed }) => committed) ? "kept" : tip.state === "void" ? "given up" : "waiting";
     const mine = new Set(own.map((segment) => segment.id));
     return {
       machine,
-      label: own.findLast(({ label }) => label !== undefined)?.label ?? "",
+      label: own.find(({ label }) => label !== undefined && label !== GUESS)?.label ?? "",
       fate,
+      rewinds: machines.size - 1,
       effects: effectsOn(ledger, tip.id)
         // What came before the copies went out with the one that was kept, and is not a given-up copy's any more. And
         // of a copy that waits, a commit would send only what is held.
         .filter((effect) => (fate === "given up" ? mine.has(effect.segment) : fate === "kept" || effect.state === "held"))
-        .map((effect) => ({ id: effect.id, state: effect.state, route: effect.route, body: effect.body, before: !mine.has(effect.segment) })),
+        .map((effect) => ({ id: effect.id, state: effect.state, what: effect.web?.path.split("/").at(-1) ?? "", body: effect.body, before: !mine.has(effect.segment) })),
     };
   });
   return { checkpoint: from.id, label: from.label ?? "", copies };
@@ -66,8 +75,8 @@ export function screen(ledger: () => Promise<{ segments: Segment[]; effects: Eff
       // The demo kills the gateway. The log goes on without it, and the page says that the rest is old.
       trouble = (error as Error).message;
     }
-    const paid = existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean) : null;
-    response.setHeader("content-type", "application/json").setHeader("cache-control", "no-store").end(JSON.stringify({ ...last, trouble, paid }));
+    const lines = (file: string): string[] | null => (existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : null);
+    response.setHeader("content-type", "application/json").setHeader("cache-control", "no-store").end(JSON.stringify({ ...last, trouble, paid: lines(log), declined: lines(`${log}.declined`) ?? [] }));
   };
 }
 
