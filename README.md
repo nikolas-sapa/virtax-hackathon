@@ -159,4 +159,4 @@ branch that won. Our part is to join these at the edge of a whole running machin
 ## Read more
 
 [Guess and rewind](docs/15-guess-and-rewind.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) ·
-[How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Contributing](CONTRIBUTING.md)
+[How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [Contributing](CONTRIBUTING.md)
