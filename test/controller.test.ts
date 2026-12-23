@@ -108,8 +108,51 @@ test("forks are on networks of their own, and the losers go when one is committe
 
   const { checkpoint: won } = await controller.checkpoint(two.id);
   store.run({ do: "commit", checkpoint: won, manifest: "nothing" });
-  assert.deepEqual(new Set(await controller.clean()), new Set<string>([agent.id, one.id]));
+  assert.deepEqual(new Set((await controller.clean()).machines), new Set<string>([agent.id, one.id]));
   assert.deepEqual((await client.machine.list()).map((each) => each.id), [two.id]);
+});
+
+test("the saves of histories that are over go, and every checkpoint that one can still start from stays", async (t) => {
+  const { client, controller, store, agent } = await setUp(t);
+  const points = async (): Promise<Set<string>> => new Set((await client.point.list()).map(({ id }) => id));
+  const pointOf = (checkpoint: string): string => store.ledger.segments.get(checkpoint)!.point!;
+  // Somebody else's, on the same server: not ours to remove.
+  const { id: foreign } = await client.waitForReady(await client.machine.capture(agent.id, {}));
+  const { checkpoint: first } = await controller.checkpoint(agent.id);
+  const { checkpoint: undone } = await controller.checkpoint(agent.id);
+  assert.deepEqual((await controller.clean()).checkpoints, [], "nothing is over yet");
+
+  const { machine } = await controller.undo(agent.id, first);
+  assert.deepEqual(await controller.clean(), { machines: [], checkpoints: [undone] });
+  assert.deepEqual(await points(), new Set<string>([foreign, pointOf(first)]));
+
+  const loser = await controller.fork(first);
+  const { checkpoint: lost } = await controller.checkpoint(loser.id);
+  const { checkpoint: won } = await controller.checkpoint(machine.id);
+  store.run({ do: "commit", checkpoint: won, manifest: "nothing" });
+  assert.deepEqual(await controller.clean(), { machines: [loser.id], checkpoints: [lost] });
+  assert.deepEqual(await points(), new Set<string>([foreign, pointOf(first), pointOf(won)]));
+  assert.deepEqual(await controller.clean(), { machines: [], checkpoints: [] }, "again, it finds nothing");
+  await controller.undo(machine.id, first);
+});
+
+test("a save that cannot be removed keeps none of the others, and is said", async (t) => {
+  const { client, controller, agent, said } = await setUp(t);
+  const { checkpoint: first } = await controller.checkpoint(agent.id);
+  const { checkpoint: one } = await controller.checkpoint(agent.id);
+  const { checkpoint: two } = await controller.checkpoint(agent.id);
+  await controller.undo(agent.id, first);
+  const remove = client.point.remove.bind(client.point);
+  let calls = 0;
+  const stuck = t.mock.method(client.point, "remove", async (point: Parameters<typeof remove>[0]) => {
+    if (calls++ === 0) throw new Error("not now");
+    return remove(point);
+  });
+  const { checkpoints } = await controller.clean();
+  assert.equal(checkpoints.length, 1);
+  assert.match(said.join("\n"), /the save of cp_\w+ was not removed: not now/);
+  stuck.mock.restore();
+  assert.deepEqual(new Set([...checkpoints, ...(await controller.clean()).checkpoints]), new Set([one, two]), "the next time gets it");
 });
 
 test("a fork that the ledger refuses leaves no machine behind", async (t) => {

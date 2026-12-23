@@ -149,7 +149,7 @@ We do not say "give an AI root on production". A judge could take that apart wit
 ## What it does not do
 
 - **It is not for long work.** Each guess is one of the 63 saves that a machine can have. Kill-test 9 has 16 customers for this reason, and the shop of
-  37 does not fit yet. Histories that are over still keep their room in the pool: issue #29.
+  37 does not fit yet. Histories that are over keep their room in the pool until a person runs `undo clean`.
 - **It waits for the save.** A program gets its guess only after its machine was saved, not at once.
 - **An id that a program changes is not found**, as said above. Then the made-up one would leave.
 - **A guess is as good as its rule.** On a website that says no often, most of the work is thrown away.

@@ -22,7 +22,8 @@ undo settle EFFECT sent|rejected [TRUE_ID…|ANSWER]
 undo told EFFECT                      say the program that asked has the true answer in its hands, so the
                                       effects a wrong guess stopped may go on
 undo pass EFFECT                     let the effects after a rejected one go on without it
-undo clean                           remove machines whose history is over`;
+undo clean                           remove the machines and the saves whose history is over: undone, or on a
+                                     branch that lost`;
 
 const [verb, ...rest] = process.argv.slice(2);
 const need = (at: number): string => rest[at] ?? (console.error(USAGE), process.exit(2));
@@ -113,9 +114,12 @@ switch (verb) {
   case "told":
     await gateway.run({ do: "told", effect: need(0) });
     break;
-  case "clean":
-    console.log((await withMachines((c) => c.clean())).join("\n"));
+  case "clean": {
+    const { machines, checkpoints } = await withMachines((c) => c.clean());
+    for (const id of [...machines, ...checkpoints]) console.log(id);
+    console.error(`removed ${machines.length} machines and ${checkpoints.length} saves`);
     break;
+  }
   default:
     need(rest.length);
 }
