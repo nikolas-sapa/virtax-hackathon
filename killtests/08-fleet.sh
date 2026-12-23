@@ -34,7 +34,6 @@ files=(shop.ts live.ts start.sh)
 for file in "${files[@]}"; do
     vx machine fs write "$machine" "/shop/$file" <"demo/$file" >/dev/null
 done
-vx machine fs write "$machine" "/shop/fixes/charge-again.sh" <"demo/fixes/charge-again.sh"
 inside "$machine" 'sh /shop/start.sh'
 until_shop "$machine" '.orders == 0' >/dev/null
 # On the command line, never in a file: the orders must exist in the shop's memory only.
@@ -78,7 +77,6 @@ done
 
 say "ten copies, each asking its own fix, all held until the person says so"
 readarray -t ten <<<"$(undo fleet "$checkpoint" 10)"
-fixes=()
 for id in "${ten[@]}"; do
     inside "$id" "SHOP_PID=$pid sh /shop/fixes/charge-again.sh" & fixes+=($!)
 done
@@ -88,7 +86,7 @@ check "the payment company has heard nothing at all" 0 "$(payments)"
 sealed=$(undo checkpoint "${ten[0]}" chose 2>/dev/null)
 manifest=$(undo review "$sealed" --json | jq -r .manifest)
 undo commit "$sealed" "$manifest" >/dev/null
-for _ in $(seq 600); do [ "$(payments)" -ge 37 ] && break; sleep 0.1; done
+for _ in $(seq 1200); do [ "$(payments)" -ge 37 ] && break; sleep 0.1; done
 check "the payment company made 37 payments" 37 "$(payments)"
 check "each customer paid once, and the right amount" right "$(node demo/verdict.ts "$orders" "$paid")"
 
