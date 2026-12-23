@@ -41,24 +41,16 @@ certificates=${VIRTAX_DIR:-$PWD/.virtax}/certificates
 [ ${#sites[@]} = 0 ] || infra/certificates.sh "$certificates" "${sites[@]}"
 text() { if [ ${#sites[@]} = 0 ]; then echo '""'; else jq -Rs . "$certificates/$1"; fi; }
 
+config="routes = $ROUTES, sites = { names = $(jq -nc '$ARGS.positional' --args "${sites[@]}"), ca = $(text ca.pem), cert = $(text site.pem), key = $(text site.key) }"
+settings=$(printf '%s\n' "$digest" "$config" "$VARIABLES" | sha256sum | cut -d' ' -f1)
 export VIRTAX_EXTRA_TOML="
 [[cluster.host_services]]
 name = \"undo\"
 at = \"$GATEWAY\"
 image = \"$registry/undo-gateway@$digest\"
-config = { routes = $ROUTES, sites = { names = $(jq -nc '$ARGS.positional' --args "${sites[@]}"), ca = $(text ca.pem), cert = $(text site.pem), key = $(text site.key) } }
+config = { settings = \"$settings\", $config }
 variables = $VARIABLES
 "
-# Another gateway, with other settings, starts in the place of the one that runs. Until it does, the old one's socket is
-# still there: it must be newer than the settings.
-dir=${VIRTAX_DIR:-$PWD/.virtax}
-socket=/var/lib/virtax/services/host/undo/operator.sock
-mkdir -p "$dir"
-newer=()
-if ! cmp -s "$dir/service.toml" <<<"$VIRTAX_EXTRA_TOML"; then
-    newer=(-a "$socket" -nt "$dir/service.new")
-    cmp -s "$dir/service.new" <<<"$VIRTAX_EXTRA_TOML" || (umask 077; cat >"$dir/service.new" <<<"$VIRTAX_EXTRA_TOML")
-fi
 infra/virtax-up.sh
 # shellcheck disable=SC1091
 source "${VIRTAX_DIR:-$PWD/.virtax}/env"
@@ -68,17 +60,16 @@ vx registry-credential list --json | jq -e --arg r "$registry" '.credentials[] |
 infra/watcher.sh
 
 echo "up: waiting for the gateway"
-for _ in $(seq 60); do
-    sudo test -S "$socket" "${newer[@]}" && break
-    sleep 1
-done
-sudo test -S "$socket" "${newer[@]}" || {
+# With other settings than before, another gateway takes the place of the one that runs, and only the new one will do.
+socket=/var/lib/virtax/services/host/undo/operator.sock
+started() { [ "$(sudo curl -s -m 5 --unix-socket "$socket" http://undo/guest | jq -r .guest.settings)" = "$settings" ]; }
+for _ in $(seq 60); do started && break; sleep 1; done
+started || {
     sudo cat /var/lib/virtax/services/host/undo/log || true
     sudo journalctl -u virtax-worker -n 30 --no-pager
-    echo "up: the gateway did not start" >&2
+    echo "up: the gateway did not start with these settings" >&2
     exit 1
 }
-[ ${#newer[@]} = 0 ] || mv "$dir/service.new" "$dir/service.toml"
 echo "up: the gateway listens on $GATEWAY"
 
 # Seen once on an Amazon server (#33): a machine could not reach the gateway at all, and we heard of it only

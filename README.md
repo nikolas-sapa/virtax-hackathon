@@ -18,7 +18,7 @@ kill our own gateway while its payments go out. The payment company's log ends a
 charged twice. The other two copies left no trace. [The script](killtests/04-three-copies.sh) also checks that the winner is
 still the same process, with all its orders.
 
-**And when the world says no?** In [another run](docs/bench/09-declined-ten-times.json), with 16 customers, the shop knows nothing of us. It charges a card at a
+**And when the world says no?** In [another run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51324771770/job/158556736279), with 16 customers, the shop knows nothing of us. It charges a card at a
 website, is told "paid" at once, asks for the parcel to be sent, and serves the next customer. That answer was a guess. We commit, and the 11th card is really declined:
 
 ```
@@ -82,7 +82,7 @@ $ undo back $MACHINE cp_1           # or: put a machine back, and discard what i
 7. When a guess was wrong, nothing that was asked for after it leaves. The machine goes back to the moment it asked, and gets the true answer.
 
 **What it does not:** a released effect cannot be undone, a commit is ordered but not atomic, only what goes through the
-gateway is held, and a machine can be saved 63 times, once for each guess. The full list is in [doc 13](docs/13-attack.md#what-we-still-cannot-promise).
+gateway is held, and a machine can be saved 63 times, of which guesses use 60 at most. The full list is in [doc 13](docs/13-attack.md#what-we-still-cannot-promise).
 
 ## Try it
 
@@ -105,8 +105,8 @@ source .virtax/env
 killtests/04-three-copies.sh
 
 #    And guess and rewind, whose routes name a guess:
-( source killtests/routes.sh 09-declined; infra/up.sh )
-killtests/09-declined.sh
+( source killtests/routes.sh 09-declined; infra/up.sh ) && killtests/09-declined.sh
+( source killtests/routes.sh 06-guess; infra/up.sh ) && killtests/06-guess.sh
 
 # 4. The benchmark: the random histories, then every kill-test, each with the routes
 #    it needs. It publishes to docs/bench/ only when all of them pass:
@@ -114,14 +114,15 @@ killtests/09-declined.sh
 
 # 5. Live: there is no live URL — this is a machine you run, not a website. The
 #    standing proof is the virtax workflow, which installs virtax from nothing on a
-#    free GitHub runner and runs steps 1 to 4 on every push:
+#    free GitHub runner and runs the tests and each kill-test on every pull request:
 #    .github/workflows/virtax.yml
 ```
 
 ## Numbers
 
 Every number below was measured on our own runs, on GitHub runners with 4 CPUs, themselves virtual machines. They are single runs, unless
-it says ten: then each was on a server of its own.
+it says ten: then each was on a server of its own, by [this workflow](.github/workflows/ten-times.yml). Kill-tests 6 and 9 need
+[routes of their own](killtests/routes.sh), as shown above.
 Where the baseline is `—`, we measured no alternative and give the number as it is. The agent and the fixes are scripts,
 not a model. Raw results: [docs/bench](docs/bench).
 

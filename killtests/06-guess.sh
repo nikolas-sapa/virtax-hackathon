@@ -18,7 +18,9 @@ trap 'kill %1' EXIT
 
 undo() { timeout 60 sudo env "VIRTAX_API=$VIRTAX_API" "VIRTAX_API_KEY=$VIRTAX_API_KEY" "$(command -v node)" src/cli.ts "$@"; }
 undo ls >"$RESULTS/already"
-new_here() { undo ls | grep -vxFf "$RESULTS/already" || true; } # what this test added, on a server that has been used
+new_here() { # what `undo ls` says of the effects that this test added, on a server that has been used
+    undo ls | awk 'FILENAME != "-" { if ($1 ~ /^eff_/) old[$1]; next } /^[^ ]/ { new = 0 } /^  [^ ]/ { new = !($1 in old) } new' "$RESULTS/already" -
+}
 commit() { # MACHINE LABEL: checkpoints it and releases everything
     local checkpoint; checkpoint=$(save "$1" "$2")
     undo review "$checkpoint" --json >"$RESULTS/$2.json"
