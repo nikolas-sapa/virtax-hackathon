@@ -1,7 +1,6 @@
 # 15 — Guess and rewind
 
-Planned on 22 December 2026, **built and tested on a real virtax on 23 December**. Whether it becomes the main story is for the team to
-say, by 27 December at noon.
+Planned on 22 December 2026, **built and tested on a real virtax on 23 December**. The team chose it as our entry on the same day.
 
 ## The idea
 
@@ -103,7 +102,7 @@ virtax 0.1.18, a Node program and 1 GiB of memory:
   longer be reviewed: `undo checkpoint` says so when three are left.
 - **Each save books 192 MiB of the storage pool**, and writes far less: 13.8 GiB were booked, and the pool's file was 2.1 GiB. Removing an old
   save gives back 64 of the 192 MiB while its machine lives.
-- **When the pool is full, virtax waits in silence.** With 20 GiB, 17 of 20 runs of kill-test 9 had writes waiting for room, and now and then a machine
+- **When the pool is full, virtax waits in silence.** It keeps [half of a small pool](https://docs.virtax.dev/setup/monitoring#the-storage-pool) in reserve, 64 GiB at most. With 20 GiB, 17 of 20 runs of kill-test 9 had writes waiting for room, and now and then a machine
   could not be stopped. All of them passed, so only a missing number gave it away. The pool is 60 GiB now, no wait for virtax in an undo or a save
   is longer than 20 seconds, and the error says how full the pool is.
 
