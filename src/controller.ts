@@ -12,9 +12,10 @@ const LABEL = "undo-for-agents";
 const FROM = "undo-from";
 const INSTEAD_OF = "undo-instead-of";
 
-/** Inside a machine: our authority's certificate, and guest/cut.c. */
+/** Inside a machine: our authority's certificate, guest/cut.c, and, when a route names a guess, the relay. */
 const CA = "/etc/undo/ca.pem";
 const CUT = "/etc/undo/cut";
+const RELAY = "/etc/undo/relay.py";
 /** Where images keep the authorities that programs trust. */
 const BUNDLES = ["/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem", "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/ca-bundle.pem"];
 /** For programs that bring a list of their own. Each of these is the program's own, documented setting. */
@@ -56,8 +57,9 @@ export class Controller {
   }
 
   /** Before the first checkpoint, so that every copy has it too. The websites' names lead to the gateway, and programs
-   *  trust it under those names. The machine's own command has started by now: it finds the names a moment later. */
-  async #prepare(id: Machine["id"], { address, sites, ca, cut }: Guest): Promise<void> {
+   *  trust it under those names. The machine's own command has started by now: it finds the names a moment later.
+   *  When a route names a guess, the names lead to the relay instead, which asks the gateway for the programs. */
+  async #prepare(id: Machine["id"], { address, sites, ca, cut, relay }: Guest): Promise<void> {
     const { fs } = this.#client.machine;
     const root = { user: "root" };
     await fs.mkdir(id, "/etc/undo", { mode: 0o755, ...root });
@@ -73,8 +75,29 @@ export class Controller {
       const had = file ? `${Buffer.from(await fs.read(id, path, { length: file.size, ...root })).toString().trimEnd()}\n` : "";
       await fs.write(id, path, had + more, { mode: 0o644, ...root });
     };
+    if (relay === undefined) {
+      for (const path of bundles) await add(path, ca);
+      await add("/etc/hosts", `${address} ${sites.join(" ")}\n`);
+      return;
+    }
+    // The relay is installed for every image, but it needs python3 to run. An image that has none is not
+    // guessed into: its programs are held the ordinary way, and the operator sees so here, at the start.
+    if (!(await this.#ran(id, ["python3", "--version"]))) {
+      console.error(`machine ${id} has no python3, so it cannot run the relay: its programs are held the ordinary way, and none of them is given a guess`);
+      for (const path of bundles) await add(path, ca);
+      await add("/etc/hosts", `${address} ${sites.join(" ")}\n`);
+      return;
+    }
+    // The websites' names stay in the machine, at the relay. It asks the gateway under their names, with the
+    // site's own certificate; a program with root could read that key and fool only its own machine's programs.
+    await fs.write(id, "/etc/undo/site.pem", relay.cert, { mode: 0o600, ...root });
+    await fs.write(id, "/etc/undo/site.key", relay.key, { mode: 0o600, ...root });
+    await fs.write(id, RELAY, relay.script, { mode: 0o755, ...root });
     for (const path of bundles) await add(path, ca);
-    await add("/etc/hosts", `${address} ${sites.join(" ")}\n`);
+    await add("/etc/hosts", `127.0.0.1 ${sites.join(" ")}\n`);
+    if (!(await this.#ran(id, ["sh", "-c", `nohup python3 ${RELAY} ${address} >>/tmp/undo-relay.log 2>&1 &`]))) {
+      throw new Error(`machine ${id} did not start the relay`);
+    }
   }
 
   async checkpoint(machine: string, label?: string): Promise<{ checkpoint: string; ms: number }> {
@@ -117,6 +140,12 @@ export class Controller {
   /** Another machine that goes on from `checkpoint`, on a branch of its own. Of all branches, one can be committed. */
   async fork(checkpoint: string): Promise<Machine> {
     return this.#from(this.#sealed((await this.#gateway.ledger()).segments, checkpoint), {});
+  }
+
+  /** Whether a copy that was put back instead of `machine` runs already: an undo that was done. A watcher that
+   *  lost its memory and starts again sees this, and does not put a second copy there. */
+  async insteadOf(machine: string): Promise<boolean> {
+    return (await this.#client.machine.list({ labels: { [INSTEAD_OF]: machine } })).length > 0;
   }
 
   /** Removes the machines whose history is over: undone, or on a branch that lost. */
@@ -181,18 +210,23 @@ export class Controller {
   async #cut(id: Machine["id"]): Promise<void> {
     // The machine is the agent's, who may have put anything in its place: we give it a few seconds, keep nothing it
     // writes and show none of it. It must not stop an undo, but we say so when it has not worked.
+    if (!(await this.#ran(id, [CUT]))) console.error(`Connections from before the checkpoint may still be open in ${id}: the program that closes them did not succeed`);
+  }
+
+  /** Runs `command` in the machine as root, and says whether it succeeded, in a few seconds at most. */
+  async #ran(id: Machine["id"], command: readonly string[]): Promise<boolean> {
     const signal = AbortSignal.timeout(5_000);
     const drop = async (stream: AsyncIterable<unknown>): Promise<void> => {
       for await (const _ of stream);
     };
     const done = async (): Promise<boolean> => {
-      const cut = await this.#client.machine.spawn(id, [CUT], { signal, timeout: 5 });
-      await cut.end();
-      const [exit] = await Promise.all([cut.exit, drop(cut.output), drop(cut.errors)]);
+      const run = await this.#client.machine.spawn(id, [...command], { signal, timeout: 5 });
+      await run.end();
+      const [exit] = await Promise.all([run.exit, drop(run.output), drop(run.errors)]);
       return "code" in exit && exit.code === 0;
     };
     const late = new Promise<false>((say) => signal.addEventListener("abort", () => say(false), { once: true }));
-    if (!(await Promise.race([done().catch(() => false), late]))) console.error(`Connections from before the checkpoint may still be open in ${id}: the program that closes them did not succeed`);
+    return Promise.race([done().catch(() => false), late]);
   }
 
   async #discard(id: string): Promise<void> {

@@ -2,18 +2,22 @@
 //
 // Two doors. The machines' door is on the service's address. An agent written for us asks for an effect by name, with a
 // key. A program that knows nothing of us calls a website, whose name means this address inside the machine: we answer
-// in the website's place, over HTTPS too, and hold what was asked. The operator's door is a Unix socket on the server: machines reach every port of this address, so nothing that
+// in the website's place, over HTTPS too, and hold what was asked. When the website's route names a guess, the answer
+// is served at once once the machine is saved — see `called` — and the relay in the machine asks for the truth later.
+// The operator's door is a Unix socket on the server: machines reach every port of this address, so nothing that
 // commits or undoes may listen on one.
 import { isUtf8 } from "node:buffer";
+import { randomUUID, X509Certificate } from "node:crypto";
 import { chmodSync, readFileSync, rmSync } from "node:fs";
 import { type IncomingMessage, type RequestListener, type Server, type ServerResponse, createServer } from "node:http";
 import { createServer as createTlsServer } from "node:https";
 import type { Socket } from "node:net";
+import type { TLSSocket } from "node:tls";
 import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
-import { type Code, type Command, type Effect, Refused, type Web, effectsOn, leftBehind, manifestOf, path, toRelease } from "./ledger.ts";
+import { type Code, type Command, type Effect, Refused, type Web, effectsOn, forTheMachine, leftBehind, manifestOf, path, sameRequest, toRelease } from "./ledger.ts";
 import { Lines, hungUp } from "./lines.ts";
-import { type Routes, Sender, crashPoint } from "./sender.ts";
+import { type Routes, Sender, crashPoint, filled, idPlaces, trueIds } from "./sender.ts";
 import { Store } from "./store.ts";
 
 const LARGEST = 256 * 1024;
@@ -29,9 +33,9 @@ const STATUS: Record<Code, number> = {
   "too-much": 429, "too-large": 413, "half-read": 409, "below-commit": 409, "gate-open": 409, "wrong-state": 409, "manifest-changed": 409, "not-an-ancestor": 409,
 };
 
-const reply = (response: ServerResponse, status: number, body: unknown): void => {
+const reply = (response: ServerResponse, status: number, body: unknown, more?: Readonly<Record<string, string>>): void => {
   // One request per connection: an address can pass to another machine, a connection must not outlive that.
-  const headers = { "content-type": "application/json", connection: "close", ...(status === 503 ? { "retry-after": "1" } : {}) };
+  const headers = { "content-type": "application/json", connection: "close", ...(status === 503 ? { "retry-after": "1" } : {}), ...more };
   response.writeHead(status, headers).end(`${JSON.stringify(body)}\n`);
 };
 const refuse = (response: ServerResponse, error: unknown): void => {
@@ -85,13 +89,18 @@ export function webOf(request: IncomingMessage, binary: boolean): Web {
 /** Which machine has this address now, by the worker's word and never by the caller's. */
 export type WhoIs = (address: string) => Promise<string | undefined>;
 
-/** `sites`: the routes that stand for a website, each called by the website's name. */
-export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: readonly string[] = [], lines = new Lines()): RequestListener {
+/** `sites`: the routes that stand for a website, each called by the website's name. `relay`: the fingerprint of the
+ *  site's own certificate, which the relay alone can present as a TLS client of ours — it is given the site's key,
+ *  and a program without it is held the ordinary way and never given a guess. Left out, the door cannot tell, and
+ *  every connection on a guessed site is answered as the relay's; the deployment always tells us. */
+export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: readonly string[] = [], lines = new Lines(), relay?: string): RequestListener {
   const named = Object.keys(routes).filter((route) => !sites.includes(route));
   const held = (response: ServerResponse, segment: string, asked: (effect: Effect) => boolean): void => {
     crashPoint("after-held");
     const effect = effectsOn(store.ledger, segment).findLast(asked)!;
-    reply(response, 202, { status: effect.state, effect_id: effect.id, message: "held outside this machine; it leaves when a person commits it" });
+    // On a route that names a guess, the mark tells the relay to wait and ask again: the true answer is still to come.
+    reply(response, 202, { status: effect.state, effect_id: effect.id, message: "held outside this machine; it leaves when a person commits it" },
+      effect.guess !== undefined ? { "x-undo": "held" } : undefined);
   };
 
   /** From a program that knows nothing of us: it cannot be asked to try again, so where we can it waits instead. */
@@ -102,6 +111,12 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
     const text = textOf(body);
     const web = webOf(request, text === undefined);
     const key = request.headers["idempotency-key"];
+    const guess = routes[site]?.guess;
+    // The relay presents the site's own certificate as a TLS client of ours: it is the one connection that may be
+    // given a guess, for it holds the program's connection open and asks for the truth later. A program that
+    // reaches us itself — a machine without the relay, or one on plain HTTP — is held the ordinary way, and is
+    // never given a guess, for nothing would tell it the truth.
+    const relayed = relay === undefined || (request.socket as TLSSocket).getPeerCertificate?.()?.fingerprint256 === relay;
 
     lines.follow(socket, MS.close);
     // Its gate is closed for a checkpoint, or it is a copy that runs already and is not bound to its history yet.
@@ -111,9 +126,71 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
     if (hungUp(socket)) return;
 
     // `repeat`: it could not say that it knows this has left before. The reviewer is told instead.
-    store.run({ do: "ask", machine, ...(typeof key === "string" && key ? { key } : {}), route: site, body: text ?? body.toString("base64"), web, repeat: true });
-    lines.took(machine, socket);
-    held(response, ledger.open.get(machine)!, (effect) => (key ? effect.key === key : effect.key === undefined));
+    // A guess is recorded only for the relay's connections: a machine without the relay is held the ordinary way,
+    // and none of its programs is given a guess, so none is judged against a guess it never saw.
+    const event = store.run({
+      do: "ask", machine, ...(typeof key === "string" && key ? { key } : {}), route: site, body: text ?? body.toString("base64"), web, repeat: true,
+      ...(guess === undefined || !relayed ? {} : { guess, ignored: routes[site]?.ignore }),
+    });
+
+    if (guess === undefined || !relayed) {
+      lines.took(machine, socket);
+      return held(response, ledger.open.get(machine)!, (effect) => (key ? effect.key === key : effect.key === undefined));
+    }
+    crashPoint("after-asked");
+
+    // A route that names a guess: the program waits here for its answer, and the machine is SAVED while it does.
+    // Nothing is taken in `lines` for this request, so the checkpoint may fall. The guess is served once the
+    // checkpoint that holds this request is sealed. Whoever asks again with the same key — the relay of a machine
+    // that was rewound after a wrong guess — is given the true answer instead, on a connection of its own.
+    // The effect is found on the history the caller stands on now, not under the machine id it was first asked
+    // for: a rewound machine has a new id, and the key is what carries the request over. A key names one effect on
+    // a history; a keyless effect is matched by what it asked for, the oldest first — never the newest, for two
+    // requests of one machine must never take each other's effects.
+    const mine = (): Effect | undefined =>
+      effectsOn(ledger, ledger.open.get(machine)!).findLast((effect) =>
+        key ? effect.key === key : effect.key === undefined && sameRequest(effect, { route: site, body: text ?? body.toString("base64"), web }));
+    const answer = (effect: Effect): void => {
+      // The program has the true answer: this request no longer blocks the ones after it. The true ids in it are
+      // mapped back to the made-up ones they stand for: the machine never learns the difference.
+      if (effect.verdict === "wrong") {
+        store.run({ do: "told", effect: effect.id });
+        crashPoint("after-told");
+      }
+      reply(response, 200, { status: effect.state, effect_id: effect.id, answer: forTheMachine(ledger, effect.answer ?? "") }, { "x-undo": "answer" });
+    };
+
+    if (event?.is !== "asked") {
+      // Asked before on this same history: the relay of a rewound machine, with the key it kept in its memory.
+      // A key names one effect on this history; a keyless ask always makes an effect of its own, so this branch is
+      // keyed alone.
+      const effect = mine()!;
+      if (effect.answer !== undefined) return answer(effect);
+      // The true answer is not known yet: held, as ever, until a person commits. The relay asks again.
+      return held(response, ledger.open.get(machine)!, (each) => each.id === effect.id);
+    }
+    // This handler's own effect: no other handler's, and no later one's. Two requests of one machine, keyed or not,
+    // never share what they are given.
+    const effect = ledger.effects.get(event.effect)!;
+    const waited = await lines.until(
+      () => hungUp(socket) || effect.answer !== undefined || ledger.segments.get(effect.segment)!.state !== "open",
+      MS.gate,
+    );
+    if (hungUp(socket)) return;
+    if (effect.answer !== undefined) return answer(effect);
+    if (!waited || ledger.segments.get(effect.segment)!.state !== "sealed")
+      return reply(response, 503, { error: "gate-closed", message: "no checkpoint was sealed while this waited; ask again" });
+    // The guess may hold places for ids nobody can guess. The gateway makes ids up for them, long, random, and
+    // unlike anything else, and writes them down before the guess is served, so a crash cannot lose what the
+    // machine was given. From then on the true id goes out in its place, and the made-up one comes back in.
+    if (!effect.made) {
+      const ids = idPlaces(effect.guess!).map(() => `undoid${randomUUID().replaceAll("-", "").slice(0, 32)}`);
+      if (ids.length) store.run({ do: "made", effect: effect.id, ids });
+      crashPoint("after-made");
+    }
+    // The machine was saved at that instant, and the program is given the guess. What it asks for afterwards,
+    // if the guess was wrong, is discarded by the undo, and the program is told the truth instead.
+    response.writeHead(200, { "content-type": "application/json", connection: "close", "x-undo": "guess" }).end(`${filled(effect.guess!, effect)}\n`);
   };
 
   return async (request, response) => {
@@ -151,10 +228,15 @@ export interface Guest {
   readonly ca: string;
   /** guest/cut.c, compiled, in base64. */
   readonly cut: string;
+  /** Set only when a site's route names a guess: then HTTPS ends in the machine, at the relay, which asks the
+   *  gateway for the programs. It gets the site's certificate and its key — a program with root could read the
+   *  key and fool only the programs of its own machine, for machines cannot reach each other (doc 15). */
+  readonly relay?: { readonly script: string; readonly cert: string; readonly key: string };
 }
 
-/** What the operator may ask for. `ask`, `send`, `retry` and `recover` are the gateway's own. */
-const OPERATORS: ReadonlySet<string> = new Set(["begin", "close-gate", "open-gate", "seal", "bind", "undo", "commit", "settle", "pass"]);
+/** What the operator may ask for. `ask`, `send`, `retry` and `recover` are the gateway's own. `told` says the
+ *  program has the truth in its hands: a person who has seen to that, or who accepts the loss, says so. */
+const OPERATORS: ReadonlySet<string> = new Set(["begin", "close-gate", "open-gate", "seal", "bind", "undo", "commit", "settle", "pass", "told"]);
 
 export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines = new Lines()): RequestListener {
   return async (request, response) => {
@@ -175,6 +257,15 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
 
       const command = JSON.parse(body) as Command;
       if (!OPERATORS.has(command.do)) throw new Refused("wrong-state", `an operator cannot ${command.do}`);
+      // A person settles by hand: the true ids are learned here too, in the same durable step as the settle, so a
+      // crash cannot lose what was sent in their place.
+      if (command.do === "settle" && command.as === "sent" && command.truth === undefined) {
+        const effect = ledger.effects.get(command.effect);
+        if (effect?.made && effect.guess) {
+          const truth = trueIds(effect.guess, command.answer);
+          if (truth.length === effect.made.length) command.truth = truth;
+        }
+      }
       const event = store.run(command);
       lines.changed();
       crashPoint(`after-${command.do}`);
@@ -183,7 +274,7 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
         lines.changed();
         throw new Refused("half-read", "a program in this machine has an answer that it has not finished reading; try again");
       }
-      if (command.do === "commit" || command.do === "settle" || command.do === "pass") await sender.drain();
+      if (["commit", "settle", "pass", "told"].includes(command.do)) await sender.drain();
       reply(response, 200, { event: event ?? null });
     } catch (error) {
       refuse(response, error);
@@ -201,7 +292,10 @@ export function guarded(door: RequestListener, tls?: { cert: string; key: string
     asked.add(request.socket);
     door(request, response);
   };
-  const server = tls ? createTlsServer({ ...limits, handshakeTimeout: 5_000, ...tls }, once) : createServer(limits, once);
+  // A client certificate is asked for, but not demanded: a program that reaches us itself, without the relay,
+  // presents none, and is held the ordinary way. Whether the certificate is the site's own is told by the
+  // fingerprint, where the guess is served.
+  const server = tls ? createTlsServer({ ...limits, handshakeTimeout: 5_000, requestCert: true, rejectUnauthorized: false, ...tls }, once) : createServer(limits, once);
   const open = new Map<string, number>();
   server.on("connection", (socket) => {
     const from = socket.remoteAddress ?? "";
@@ -233,10 +327,15 @@ if (import.meta.main) {
   const socket = join(home, "operator.sock");
   rmSync(socket, { force: true });
   const lines = new Lines();
-  const guest: Guest = { address: runtime.listen, sites: sites.names, ca: sites.ca, cut: readFileSync(new URL("../cut", import.meta.url), "base64") };
+  // When a website's route names a guess, HTTPS ends in the machine, at the relay: its certificate is the site's.
+  const guessed = sites.names.filter((name) => routes[name]?.guess !== undefined);
+  const guest: Guest = {
+    address: runtime.listen, sites: sites.names, ca: sites.ca, cut: readFileSync(new URL("../cut", import.meta.url), "base64"),
+    ...(guessed.length ? { relay: { script: readFileSync(new URL("../relay.py", import.meta.url), "utf8"), cert: sites.cert, key: sites.key } } : {}),
+  };
   await listening(createServer(operatorsDoor(store, sender, guest, lines)), { path: socket });
   chmodSync(socket, 0o600);
-  const door = machinesDoor(store, routes, async (address) => (await runtime.whoIs(address))?.id, sites.names, lines);
+  const door = machinesDoor(store, routes, async (address) => (await runtime.whoIs(address))?.id, sites.names, lines, new X509Certificate(sites.cert).fingerprint256);
   await listening(guarded(door), { host: runtime.listen, port: 80 });
   if (sites.names.length) await listening(guarded(door, sites), { host: runtime.listen, port: 443 });
   console.log(`the gateway listens on ${runtime.listen}, ${store.ledger.count} events kept`);

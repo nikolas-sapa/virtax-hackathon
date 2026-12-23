@@ -12,14 +12,14 @@ import { CONNECTIONS, guarded } from "../src/gateway.ts";
 import { operator } from "../src/operator.ts";
 
 /** The outside world: counts what arrives, by Idempotency-Key. */
-async function receiver(t: TestContext, answer: () => number = () => 200): Promise<{ url: string; arrived: Map<string, string[]> }> {
+async function receiver(t: TestContext, answer: () => number = () => 200, said: () => string = () => "ok"): Promise<{ url: string; arrived: Map<string, string[]> }> {
   const arrived = new Map<string, string[]>();
   const server: Server = createServer(async (asked, response) => {
     let body = "";
     for await (const chunk of asked) body += String(chunk);
     const key = String(asked.headers["idempotency-key"]);
     arrived.set(key, [...(arrived.get(key) ?? []), body]);
-    response.writeHead(answer()).end("ok");
+    response.writeHead(answer()).end(said());
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   t.after(() => server.close());
@@ -28,17 +28,20 @@ async function receiver(t: TestContext, answer: () => number = () => 200): Promi
 
 interface Gateway { process: ChildProcess; port: number; ended: Promise<unknown> }
 
-async function setUp(t: TestContext, options: { idempotent?: boolean; answer?: () => number } = {}) {
+async function setUp(t: TestContext, options: { idempotent?: boolean; answer?: () => number; said?: () => string; guess?: string } = {}) {
   const home = mkdtempSync(join(tmpdir(), "undo-"));
-  const world = await receiver(t, options.answer);
-  const routes = JSON.stringify({ pay: { url: world.url, idempotent: options.idempotent ?? false } });
+  const world = await receiver(t, options.answer, options.said);
+  const routes = JSON.stringify({
+    pay: { url: world.url, idempotent: options.idempotent ?? false },
+    ...(options.guess === undefined ? {} : { "api.payments.example": { url: world.url, guess: options.guess, ignore: ["time"] } }),
+  });
   const running: ChildProcess[] = [];
   t.after(() => {
     for (const child of running) child.kill("SIGKILL");
     rmSync(home, { recursive: true });
   });
-  const start = async (crashAt = ""): Promise<Gateway> => {
-    const child = spawn(process.execPath, [join(import.meta.dirname, "gateway-process.ts"), home, routes], { env: { ...process.env, UNDO_CRASH_AT: crashAt }, stdio: ["ignore", "pipe", "inherit"] });
+  const start = async (crashAt = "", sites = ""): Promise<Gateway> => {
+    const child = spawn(process.execPath, [join(import.meta.dirname, "gateway-process.ts"), home, routes, ...(sites ? ["", sites] : [])], { env: { ...process.env, UNDO_CRASH_AT: crashAt }, stdio: ["ignore", "pipe", "inherit"] });
     running.push(child);
     const ended = new Promise((done) => child.once("exit", (_, signal) => done(signal)));
     const port = await new Promise<number>((done, failed) => {
@@ -238,4 +241,190 @@ test("a refusal stops the ones after it", async (t) => {
   assert.equal(arrived.size, 1);
   await operate.run({ do: "pass", effect: (await operate.ledger()).effects[0]!.id });
   assert.deepEqual((await operate.ledger()).effects.map((effect) => effect.state), ["rejected", "sent"], "until a person lets them go on");
+});
+
+/** Asks as a program in the machine does, through a website's name: the relay holds the key. */
+const siteAsk = (gateway: Gateway, machine: string, key: string | undefined, body = "{}"): Promise<{ status: number; text: string; undo: string | undefined }> =>
+  new Promise((done, failed) => {
+    const sent = request({ port: gateway.port, host: "127.0.0.1", path: "/v1/charges", method: "POST", headers: { host: "api.payments.example", ...(key === undefined ? {} : { "idempotency-key": key }), "x-test-machine": machine, "content-type": "application/json" } }, async (response) => {
+      let text = "";
+      for await (const chunk of response) text += String(chunk);
+      done({ status: response.statusCode!, text, undo: response.headers["x-undo"] as string | undefined });
+    });
+    sent.once("error", failed).end(body);
+  });
+const soon = (): Promise<void> => new Promise((done) => setTimeout(done, 20));
+const effectOf = async (operate: Operator, key: string): Promise<Effect> =>
+  (await operate.ledger()).effects.find((effect) => effect.key === key)!;
+
+test("the sender stops at a wrong guess whatever its status, even a 200, until the program has the truth", async (t) => {
+  // The company says ok the first time (200, and not what was guessed) and paid after.
+  const saids = ["ok", "paid", "paid"];
+  const { start, operate, arrived } = await setUp(t, { guess: "paid", said: () => saids.shift() ?? "paid" });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const first = siteAsk(gateway, "a", "k1");
+  const second = siteAsk(gateway, "a", "k2");
+  while ((await operate.ledger()).effects.length < 2) await soon();
+  await seal(operate, "a");
+  assert.equal((await first).undo, "guess", "both were given the guess once the machine was saved");
+  assert.equal((await second).undo, "guess");
+
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+  while ((await effectOf(operate, "k1")).state !== "sent") await soon();
+  await new Promise((done) => setTimeout(done, 300));
+  assert.equal(arrived.size, 1, "the company heard the first charge only");
+  assert.equal((await effectOf(operate, "k1")).verdict, "wrong", "the true answer was not what was guessed, though it came with a 200");
+  assert.equal((await effectOf(operate, "k2")).state, "approved", "and the one after it was not sent");
+
+  // The machine is rewound to the checkpoint, and the copy asks again with the same keys.
+  await operate.run({ do: "undo", machine: "a", checkpoint });
+  await operate.run({ do: "bind", checkpoint, machine: "b" });
+  const told = await siteAsk(gateway, "b", "k1");
+  assert.equal(told.undo, "answer", "the copy's relay is given the true answer");
+  assert.match(told.text, /"answer":"200 ok"/);
+  assert.equal((await effectOf(operate, "k1")).told, true);
+  assert.equal(arrived.size, 1, "the company was asked once for it");
+
+  // The copy's history goes on: what comes after a rewind needs a new review, and then the later ones go out.
+  await seal(operate, "b");
+  const after = (await operate.ledger()).segments.findLast((segment) => segment.state === "sealed")!.id;
+  await operate.run({ do: "commit", checkpoint: after, manifest: (await operate.checkpoint(after)).manifest });
+  while (arrived.size < 2) await soon();
+  assert.equal((await effectOf(operate, "k2")).state, "sent", "the second charge left once the truth was told");
+  assert.equal((await effectOf(operate, "k2")).verdict, "right", "and its true answer was what was guessed");
+});
+
+test("killed after a guessed request is taken and before the guess is served", async (t) => {
+  const { start, operate } = await setUp(t, { guess: "paid" });
+  const doomed = await start("after-asked", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const taken = siteAsk(doomed, "a", "k1");
+  const died = assert.rejects(taken, "the program's connection dies with the gateway");
+  await doomed.ended;
+  await died;
+  const gateway = await start("", "api.payments.example");
+  const asked = await siteAsk(gateway, "a", "k1");
+  assert.equal((await operate.ledger()).effects.length, 1, "the retry is the same effect");
+  assert.equal(asked.undo, "held", "the true answer is not known yet: held, as ever");
+  await seal(operate, "a");
+  // The guess was never served: the program is told the truth, and nothing is faked.
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+  const told = await siteAsk(gateway, "a", "k1");
+  assert.equal(told.undo, "answer", "the truth, which was kept whole");
+  assert.match(told.text, /"answer":"200 ok"/);
+  assert.equal((await effectOf(operate, "k1")).verdict, "wrong");
+});
+
+test("killed after the truth was told and before the program got it", async (t) => {
+  const { start, operate } = await setUp(t, { guess: "paid" });
+  const doomed = await start("after-told", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const first = siteAsk(doomed, "a", "k1");
+  await soon();
+  await seal(operate, "a");
+  const firstReply = await first;
+  assert.equal(firstReply.undo, "guess", "the program was given the guess");
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+  // The relay asks again with the same key. The gateway writes down that the program was told, and dies before it answers.
+  const again = siteAsk(doomed, "a", "k1");
+  await assert.rejects(again, "the program's connection dies with the gateway");
+  await doomed.ended;
+  const gateway = await start("", "api.payments.example");
+  assert.equal((await effectOf(operate, "k1")).told, true, "the telling is on the disk");
+  const told = await siteAsk(gateway, "a", "k1");
+  assert.equal(told.undo, "answer", "the truth, asked again with the same key");
+  assert.match(told.text, /"answer":"200 ok"/);
+  assert.equal((await effectOf(operate, "k1")).told, true, "told once, and said again without harm");
+});
+
+test("killed after the made-up ids were written down and before the guess was served", async (t) => {
+  const { start, operate } = await setUp(t, { guess: JSON.stringify({ status: "paid", id: "@id" }) });
+  const doomed = await start("after-made", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const taken = siteAsk(doomed, "a", "k1");
+  const died = assert.rejects(taken, "the program's connection dies with the gateway");
+  await soon();
+  await seal(operate, "a");
+  await died;
+  await doomed.ended;
+  const gateway = await start("", "api.payments.example");
+  // The made-up ids are on the disk, so a crash cannot lose what the machine was given.
+  const [effect] = (await operate.ledger()).effects;
+  const madeUp = effect!.made?.[0] ?? "";
+  assert.match(madeUp, /^undoid[0-9a-f]{32}$/, "long, random, and unlike anything else");
+  // The same key asks again: held, as ever, until a person commits.
+  assert.equal((await siteAsk(gateway, "a", "k1")).undo, "held");
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+  while ((await operate.ledger()).effects[0]!.state !== "sent") await soon();
+  const told = await siteAsk(gateway, "a", "k1");
+  assert.equal(told.undo, "answer", "the truth, which was kept whole");
+});
+
+test("an effect that holds a made-up id whose true one nobody knows does not go out", async (t) => {
+  const answers = [500, 200]; // the charge is in doubt: nobody can tell what happened to it
+  const { start, operate, arrived } = await setUp(t, { guess: JSON.stringify({ status: "paid", id: "@id" }), answer: () => answers.shift() ?? 200 });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const charge = siteAsk(gateway, "a", "k1");
+  while ((await operate.ledger()).effects.length === 0) await soon();
+  await seal(operate, "a");
+  const given = await charge;
+  const madeUp = JSON.parse(given.text).id as string;
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+  while ((await operate.ledger()).effects[0]!.state !== "unknown") await soon();
+  // The machine runs on, and a later request uses the id of the earlier payment.
+  const refund = siteAsk(gateway, "a", "k2", JSON.stringify({ charge: madeUp }));
+  while ((await operate.ledger()).effects.length < 2) await soon();
+  await seal(operate, "a");
+  await refund;
+  const second = (await operate.ledger()).segments.findLast((segment) => segment.state === "sealed")!.id;
+  await operate.run({ do: "commit", checkpoint: second, manifest: (await operate.checkpoint(second)).manifest });
+  await soon();
+  // Sending it would send the machine's fantasy: it waits until the true id is known, or a person decides.
+  assert.equal((await operate.ledger()).effects[1]!.state, "approved", "held back, not sent");
+  assert.equal(arrived.size, 1, "the payment company has heard only the charge, whose outcome nobody knows");
+  // A person settles the charge by hand, with the true answer and the true id in the same places.
+  await operate.run({ do: "settle", effect: (await operate.ledger()).effects[0]!.id, as: "sent", answer: `200 ${JSON.stringify({ status: "paid", id: "pay_true_9" })}`, truth: ["pay_true_9"] });
+  while ((await operate.ledger()).effects[1]!.state !== "sent") await soon();
+  // The gateway's own key for the receiver is the effect's id.
+  const refundArrived = arrived.get((await operate.ledger()).effects[1]!.id)?.[0] ?? "";
+  assert.match(refundArrived, /pay_true_9/, "the true id went out in its place");
+  assert.doesNotMatch(refundArrived, /undoid/, "the made-up id never left");
+});
+
+test("two requests without a key never take each other's guess, and a person can always clear a wrong guess", async (t) => {
+  // The company declines the bad card and pays the good one, with its true charge id.
+  const answers = [JSON.stringify({ status: "declined" }), JSON.stringify({ status: "paid", charge: "ch_true_9" })];
+  const { start, operate, arrived } = await setUp(t, { guess: JSON.stringify({ status: "paid", charge: "@id" }), said: () => answers.shift() ?? "{}" });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  // Two ordinary programs ask at once, with no key between them: each is its own effect, and each is given a
+  // guess of its own, never the other's.
+  const one = siteAsk(gateway, "a", undefined, JSON.stringify({ card: "4000000000000002" }));
+  const two = siteAsk(gateway, "a", undefined, JSON.stringify({ card: "4242424242424242" }));
+  while ((await operate.ledger()).effects.length < 2) await soon();
+await seal(operate, "a");
+const oneGiven = JSON.parse((await one).text) as { charge?: string };
+const twoGiven = JSON.parse((await two).text) as { charge?: string };
+assert.match(oneGiven.charge ?? "", /^undoid[0-9a-f]{32}$/);
+assert.match(twoGiven.charge ?? "", /^undoid[0-9a-f]{32}$/);
+  assert.notEqual(oneGiven.charge, twoGiven.charge, "each program was given a guess of its own");
+  // The person commits both. The bad card's charge is declined: a wrong guess stops the good one behind it.
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+while ((await operate.ledger()).effects[0]!.state !== "sent") await soon();
+assert.equal((await operate.ledger()).effects[0]!.verdict, "wrong", "the true answer was not what was guessed");
+  await soon();
+assert.equal(arrived.size, 1, "the good card's charge is stopped by the wrong guess before it");
+  // A person who has seen to the program, or who accepts the loss, says so: the one behind goes on.
+  await operate.run({ do: "told", effect: (await operate.ledger()).effects[0]!.id });
+  while ((await operate.ledger()).effects[1]!.state !== "sent") await soon();
+  assert.equal((await operate.ledger()).effects[1]!.verdict, "right", "the good card's true answer was what was guessed");
+  assert.equal(arrived.size, 2, "the company was asked once for each card");
 });

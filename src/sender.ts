@@ -1,8 +1,7 @@
 // Sends approved effects to the outside, one at a time and in order.
 import http from "node:http";
 import https from "node:https";
-import type { Effect } from "./ledger.ts";
-import { nextToSend } from "./ledger.ts";
+import { type Effect, forTheWorld, nextToSend } from "./ledger.ts";
 import type { Store } from "./store.ts";
 
 export interface Route {
@@ -12,25 +11,93 @@ export interface Route {
   readonly idempotent?: boolean;
   /** Name of the environment variable that holds the bearer token. The agent's machine never has it. */
   readonly token?: string;
+  /** The fixed answer the program is given at once, while its machine is saved as it waits: a guess. When the true
+   *  answer differs, the machine is rewound to that moment and the program is told the truth instead. No model
+   *  makes a guess; a route without one says "held", as before. */
+  readonly guess?: string;
+  /** Fields of the true answer that no guess can match, such as a time or a request number. The reviewer sees
+   *  the list, and the comparison leaves them out. */
+  readonly ignore?: readonly string[];
 }
 export type Routes = Readonly<Record<string, Route>>;
 export type Outcome = { as: "sent" | "rejected" | "unknown"; answer: string };
+
+/** The places for made-up ids in a guess: the path of every string value that is `"@id"`. A guess that is not JSON
+ *  holds no places. */
+export const idPlaces = (guess: string): string[][] => {
+  const places: string[][] = [];
+  const walk = (value: unknown, path: string[]): void => {
+    if (value === "@id") return void places.push(path);
+    if (value && typeof value === "object") for (const [name, inside] of Object.entries(value)) walk(inside, [...path, name]);
+  };
+  try {
+    walk(JSON.parse(guess) as unknown, []);
+  } catch { /* not JSON: no places */ }
+  return places;
+};
+
+/** The value at a path in JSON, when it is a string. */
+const at = (json: unknown, path: string[]): string | undefined => {
+  let here: unknown = json;
+  for (const step of path) {
+    if (!here || typeof here !== "object" || !(step in (here as Record<string, unknown>))) return undefined;
+    here = (here as Record<string, unknown>)[step];
+  }
+  return typeof here === "string" ? here : undefined;
+};
+
+/** The guess with the made-up ids filled in: what the program was given. */
+export const filled = (guess: string, effect: Effect): string => {
+  const made = effect.made ?? [];
+  let at = 0;
+  const walk = (value: unknown): unknown =>
+    value === "@id" ? made[at++] ?? "@id" : value && typeof value === "object"
+      ? Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([name, inside]) => [name, walk(inside)]))
+      : value;
+  try {
+    return JSON.stringify(walk(JSON.parse(guess) as unknown));
+  } catch { /* not JSON: nothing to fill */ }
+  return guess;
+};
+
+/** The true ids in the true answer, in the same places as the made-up ones. */
+export const trueIds = (guess: string, answer: string): string[] => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(answer) as unknown;
+  } catch { /* not JSON: no ids in it */ }
+  return parsed === undefined ? [] : idPlaces(guess).map((path) => at(parsed, path)).filter((id): id is string => id !== undefined);
+};
+
+/** The true answer as the machine sees it: every true id mapped back to the made-up one it stands for, wherever it
+ *  appears — an answer often names the id inside a longer string — longest first, so an id that is part of a longer
+ *  one is not missed. What replaces them can only be what the gateway itself made up. */
+const asTheMachineSees = (answer: string, made: readonly string[], truth: readonly string[]): string => {
+  const both = made.flatMap((id, at) => (truth[at] ? [{ id, trueId: truth[at]! }] : []));
+  const longestFirst = [...both].sort((one, other) => other.trueId.length - one.trueId.length);
+  let out = answer;
+  for (const { id, trueId } of longestFirst) out = out.split(trueId).join(id);
+  return out;
+};
 
 /** For crash tests: `UNDO_CRASH_AT=before-send` ends the process, as a power cut would, when it gets there. */
 export function crashPoint(name: string): void {
   if (process.env["UNDO_CRASH_AT"] === name) process.kill(process.pid, "SIGKILL");
 }
 
-/** Sends exactly this, with nothing added but what HTTP itself needs, and gives the status and the start of the answer. */
-function post(url: URL, method: string, headers: Record<string, string>, body: Buffer, timeout: number): Promise<{ status: number; text: string }> {
+/** Sends exactly this, with nothing added but what HTTP itself needs, and gives the status and the answer.
+ *  `keep` cuts the answer short when it is set: 2,000 characters for a route without a guess, for the ledger
+ *  is not a log of the world's answers. For a route that names a guess the answer is kept whole, for the
+ *  comparison and the program need all of it. */
+function post(url: URL, method: string, headers: Record<string, string>, body: Buffer, timeout: number, keep: number): Promise<{ status: number; text: string }> {
   return new Promise((done, failed) => {
     let answered = false;
     const sent = (url.protocol === "https:" ? https : http).request(url, { method, headers: { ...headers, "content-length": body.length }, agent: false, signal: AbortSignal.timeout(timeout) }, async (response) => {
       answered = true;
       try {
         let text = "";
-        for await (const chunk of response.setEncoding("utf8")) if (text.length < 2000) text += String(chunk);
-        done({ status: response.statusCode!, text: text.slice(0, 2000) });
+        for await (const chunk of response.setEncoding("utf8")) if (text.length < keep) text += String(chunk);
+        done({ status: response.statusCode!, text: text.slice(0, keep) });
       } catch (error) {
         failed(error);
       }
@@ -43,6 +110,7 @@ function post(url: URL, method: string, headers: Record<string, string>, body: B
 
 export async function deliver(route: Route, { id, web, body }: Effect, timeout = 10_000): Promise<Outcome> {
   const token = route.token ? process.env[route.token] : undefined;
+  const keep = route.guess === undefined ? 2_000 : Number.POSITIVE_INFINITY;
   try {
     const { status, text } = await post(
       web ? new URL(new URL(route.url).origin + web.path) : new URL(route.url),
@@ -50,6 +118,7 @@ export async function deliver(route: Route, { id, web, body }: Effect, timeout =
       { ...(web?.headers ?? { "content-type": "application/json" }), "idempotency-key": id, ...(token ? { authorization: `Bearer ${token}` } : {}) },
       Buffer.from(body, web?.binary ? "base64" : "utf8"),
       timeout,
+      keep,
     );
     const answer = `${status} ${text}`;
     if (status >= 200 && status < 300) return { as: "sent", answer };
@@ -59,6 +128,29 @@ export async function deliver(route: Route, { id, web, body }: Effect, timeout =
   } catch (error) {
     return { as: "unknown", answer: error instanceof Error ? `${error.name}: ${error.message}` : String(error) };
   }
+}
+
+/** The true answer against the guess the program was given: the same in every field that matters, and nothing
+ *  else. The fields the route lists as not mattering, such as a time or a request number, are left out of the
+ *  comparison, and so are the places for made-up ids: the true answer is compared as the machine sees it, with
+ *  every true id mapped back to the made-up one, against the guess with its made-up ids filled in. A body that is
+ *  not JSON has no fields, and is compared as it came. Only an effect that was served a guess has a verdict; when
+ *  nobody can tell, such as after a timeout, a person decides. */
+export function verdict(route: Route | undefined, effect: Effect, as: Outcome["as"], answer: string): "right" | "wrong" | undefined {
+  if (effect.guess === undefined || as === "unknown") return undefined;
+  const where = answer.indexOf(" ");
+  const body = answer.slice(where + 1).trim();
+  const came = asTheMachineSees(body, effect.made ?? [], trueIds(effect.guess, body));
+  const gave = filled(effect.guess, effect);
+  const without = route?.ignore ?? [];
+  if (without.length && came.startsWith("{") && gave.startsWith("{")) {
+    try {
+      const fields = (text: string): [string, unknown][] =>
+        Object.entries(JSON.parse(text) as Record<string, unknown>).filter(([name]) => !without.includes(name)).sort(([a], [b]) => (a < b ? -1 : 1));
+      return JSON.stringify(fields(came)) === JSON.stringify(fields(gave)) ? "right" : "wrong";
+    } catch { /* not JSON after all: the whole text counts */ }
+  }
+  return came === gave ? "right" : "wrong";
 }
 
 export class Sender {
@@ -91,11 +183,37 @@ export class Sender {
   async #attempt(effect: Effect, again: boolean): Promise<void> {
     const route = this.#routes[effect.route];
     crashPoint("before-send");
-    let outcome: Outcome = route ? await deliver(route, effect) : { as: "rejected", answer: "there is no such route any more" };
+    // Promise 1: what is sent is what was reviewed, except that each listed made-up id is replaced by the true one.
+    // Nothing else may change. A hashed, shortened or encoded id is not found, for only ids the gateway itself made
+    // up and wrote down are replaced. The made-up id may sit in the body, in the website's path or query, or in a
+    // header of the program's own; all of it goes out with the true ids in their place.
+    const world = (text: string): string => forTheWorld(this.#store.ledger, text);
+    const out: Effect = {
+      ...effect,
+      body: world(effect.body),
+      ...(effect.web
+        ? {
+            web: {
+              ...effect.web,
+              path: world(effect.web.path),
+              headers: Object.fromEntries(Object.entries(effect.web.headers).map(([name, value]) => [name, world(value)])),
+            },
+          }
+        : {}),
+    };
+    let outcome: Outcome = route ? await deliver(route, out) : { as: "rejected", answer: "there is no such route any more" };
     // A refusal now says nothing of the attempt before, which may have gone through.
     if (again && outcome.as === "rejected") outcome = { as: "unknown", answer: `an earlier attempt is in doubt, a later one was refused: ${outcome.answer}` };
     crashPoint("after-send");
-    this.#store.run({ do: "settle", effect: effect.id, ...outcome });
+    const said = verdict(route, effect, outcome.as, outcome.answer);
+    // The true ids, in the same places as the made-up ones, written in the same durable step as the settle.
+    const body = outcome.answer.slice(outcome.answer.indexOf(" ") + 1);
+    const truth = effect.made && outcome.as === "sent" ? trueIds(route?.guess ?? "", body) : undefined;
+    this.#store.run({
+      do: "settle", effect: effect.id, ...outcome,
+      ...(said === undefined ? {} : { verdict: said }),
+      ...(truth && effect.made && truth.length === effect.made.length ? { truth } : {}),
+    });
   }
 
   async #retry(effect: Effect, times: number): Promise<void> {

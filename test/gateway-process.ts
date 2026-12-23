@@ -1,5 +1,6 @@
 // The gateway with everything real but virtax: here a header, not the worker, says which machine calls.
 import { existsSync, readFileSync, rmSync } from "node:fs";
+import { X509Certificate } from "node:crypto";
 import { type RequestListener, createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -8,7 +9,7 @@ import { Lines } from "../src/lines.ts";
 import { type Routes, Sender } from "../src/sender.ts";
 import { Store } from "../src/store.ts";
 
-const [home, routesText] = process.argv.slice(2) as [string, string];
+const [home, routesText, at, sites] = process.argv.slice(2) as [string, string, string?, string?];
 const routes = JSON.parse(routesText) as Routes;
 const store = new Store(join(home, "ledger.db"));
 const sender = new Sender(store, routes);
@@ -23,11 +24,17 @@ const tls = existsSync(join(home, "site.pem")) ? { cert: readFileSync(join(home,
 const door: RequestListener = (request, response) => {
   const machine = request.headers["x-test-machine"];
   delete request.headers["x-test-machine"];
-  void machinesDoor(store, routes, async () => (typeof machine === "string" ? machine : undefined), tls ? ["api.payments.example"] : [], lines)(request, response);
+  // The sites are the hosts that stand for websites here; without TLS, a test names them itself. With TLS, only
+  // the relay's connections may be given a guess: it alone holds the site's key, and shows its certificate.
+  const called = sites ? sites.split(",") : tls ? ["api.payments.example"] : [];
+  const relay = tls ? new X509Certificate(tls.cert).fingerprint256 : undefined;
+  void machinesDoor(store, routes, async () => (typeof machine === "string" ? machine : undefined), called, lines, relay)(request, response);
 };
 const ports: number[] = [];
+const base = at ? Number(at) : 0;
 for (const machines of [guarded(door), ...(tls ? [guarded(door, tls)] : [])]) {
-  await new Promise<void>((done) => machines.listen(0, "127.0.0.1", done));
+  // Fixed ports, when one is given, so that a gateway that ends and starts again is found at the same addresses.
+  await new Promise<void>((done) => machines.listen({ port: base === 0 ? 0 : base + ports.length, host: "127.0.0.1" }, done));
   ports.push((machines.address() as AddressInfo).port);
 }
 console.log(ports.join(" "));

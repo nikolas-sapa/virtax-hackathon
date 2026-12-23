@@ -11,17 +11,21 @@ import { Controller } from "../src/controller.ts";
 import { operatorsDoor } from "../src/gateway.ts";
 import { operator } from "../src/operator.ts";
 import { Sender } from "../src/sender.ts";
+import { once } from "../src/watcher.ts";
 import { Store } from "../src/store.ts";
 
-async function setUp(t: TestContext) {
+async function setUp(t: TestContext, relay?: { script: string; cert: string; key: string }, exec?: { code?: number; errors?: string }) {
   const home = mkdtempSync(join(tmpdir(), "undo-"));
   const ran: string[] = [];
-  let answered: { output?: string; errors?: string; code?: number } = { output: "0\n" };
+  let answered: { output?: string; errors?: string; code?: number } = { output: "0\n", ...exec };
   const cluster = await control({ exec: ({ machine, command, user }) => (ran.push(`${machine} ${command.join(" ")} ${user ?? "root"}`), answered) });
   const client = await connect({ endpoint: "api.virtax.example", apiKey: "test" });
   const store = new Store(join(home, "ledger.db"));
-  const server = createServer(operatorsDoor(store, new Sender(store, {}), { address: "10.64.255.200", sites: ["a.example", "b.example"], ca: "OUR CA\n", cut: Buffer.from("the program").toString("base64") }));
+  const guest = { address: "10.64.255.200", sites: ["a.example", "b.example"], ca: "OUR CA\n", cut: Buffer.from("the program").toString("base64"), ...(relay === undefined ? {} : { relay }) };
+  const server = createServer(operatorsDoor(store, new Sender(store, {}), guest));
   await new Promise<void>((done) => server.listen(join(home, "operator.sock"), done));
+  const said: string[] = [];
+  t.mock.method(console, "error", (...parts: unknown[]) => void said.push(parts.map(String).join(" ")));
   t.after(async () => {
     server.close();
     await client.close();
@@ -31,7 +35,7 @@ async function setUp(t: TestContext) {
   });
   const controller = new Controller(client, operator(join(home, "operator.sock")));
   const agent = await controller.start({ name: "agent", image: "docker.io/library/busybox:1.37" });
-  return { client, controller, store, agent, ran, answer: (next: typeof answered) => void (answered = next), files: (machine: string) => cluster.files(machine) };
+  return { client, controller, store, agent, ran, said, answer: (next: typeof answered) => void (answered = next), files: (machine: string) => cluster.files(machine), gateway: operator(join(home, "operator.sock")) };
 }
 const egressOf = (machine: { devices: readonly { kind: string; egress?: unknown }[] }): unknown[] => machine.devices.filter((device) => device.kind === "net").map((device) => device.egress);
 
@@ -117,4 +121,99 @@ test("a capture that fails opens the gate again", async (t) => {
   await client.machine.remove(agent.id as MachineId);
   await assert.rejects(controller.checkpoint(agent.id));
   assert.equal(store.ledger.gated.size, 0);
+});
+
+test("a machine of another image has the relay in it before its first checkpoint", async (t) => {
+  const { controller, agent, ran, files } = await setUp(t, { script: "the relay", cert: "THE CERT", key: "THE KEY" });
+  const text = (path: string): string => Buffer.from(files(agent.id).get(path)!.bytes!).toString();
+  assert.match(text("/etc/hosts"), /^127\.0\.0\.1 a\.example b\.example$/m, "the websites' names lead to the relay");
+  assert.equal(text("/etc/undo/relay.py"), "the relay");
+  assert.equal(text("/etc/undo/site.pem"), "THE CERT");
+  assert.equal(files(agent.id).get("/etc/undo/site.key")!.mode! & 0o777, 0o600);
+  assert.ok(ran.some((line) => /python3 --version root$/.test(line)), "the image was asked whether it can run it");
+  assert.ok(ran.some((line) => line.includes("nohup python3 /etc/undo/relay.py 10.64.255.200")), "and the relay was started");
+  // The checkpoint of such a machine saves it with the relay inside: on a real virtax a copy of it runs the
+  // relay again, which kill-test 6 does.
+  await controller.checkpoint(agent.id);
+});
+
+test("a machine whose image cannot run the relay is started without it, and said so", async (t) => {
+  const { agent, files, said } = await setUp(t, { script: "the relay", cert: "THE CERT", key: "THE KEY" }, { code: 127, errors: "python3: not found" });
+  const text = (path: string): string => Buffer.from(files(agent.id).get(path)!.bytes!).toString();
+  assert.match(text("/etc/hosts"), /^10\.64\.255\.200 a\.example b\.example$/m, "the names lead to the gateway, as they always did");
+  assert.equal(files(agent.id).has("/etc/undo/relay.py"), false, "and no relay is half-installed");
+  assert.match(said.at(-1) ?? "", /cannot run the relay.*held the ordinary way.*none of them is given a guess/);
+});
+
+test("the watcher rewinds the machine of a wrong guess, and only that one", async (t) => {
+  const { client, controller, store, agent, gateway } = await setUp(t);
+  // A guessed request, taken and then saved while the program waited for it: the checkpoint seals its segment.
+  const asked = store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: '{"status":"paid"}' });
+  assert.ok(asked?.is === "asked");
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  store.run({ do: "commit", checkpoint, manifest: (await gateway.checkpoint(checkpoint)).manifest });
+  store.run({ do: "send", effect: asked.effect });
+  store.run({ do: "settle", effect: asked.effect, as: "sent", answer: "200 {\"status\":\"declined\"}", verdict: "wrong" });
+
+  // Another machine, of its own history, guessed right: the watcher must leave it alone.
+  const lucky = await controller.start({ name: "lucky", image: "docker.io/library/busybox:1.37" });
+  const answered = store.run({ do: "ask", machine: lucky.id, key: "j", route: "site", body: "{}", guess: '{"status":"paid"}' });
+  assert.ok(answered?.is === "asked");
+  const closed = store.run({ do: "close-gate", machine: lucky.id });
+  assert.ok(closed?.is === "gate-closed");
+  const sealed = store.run({ do: "seal", machine: lucky.id, ticket: closed.ticket, point: "lucky" });
+  assert.ok(sealed?.is === "sealed");
+  const sealedId = (await gateway.ledger()).segments.findLast((segment) => segment.state === "sealed")!.id;
+  store.run({ do: "commit", checkpoint: sealedId, manifest: answered.effect });
+  store.run({ do: "send", effect: answered.effect });
+  store.run({ do: "settle", effect: answered.effect, as: "sent", answer: "200 {\"status\":\"paid\"}", verdict: "right" });
+
+  const did = await once(gateway, controller, new Set());
+  assert.equal(did.length, 1);
+  assert.match(did[0]!, new RegExp(`^${asked.effect} .* ${agent.id} .* ${checkpoint} as`), "went back to the moment it asked");
+  const { segments } = await gateway.ledger();
+  const copy = segments.findLast((segment) => segment.state === "open")!;
+  assert.equal(copy.parent, checkpoint, "a copy of the machine runs on from the checkpoint, on a branch of its own");
+  const alive = (await client.machine.list()).map((machine) => machine.id);
+  assert.deepEqual(new Set(alive), new Set([lucky.id, copy.machine]), "the lucky machine is untouched, and a copy runs");
+
+  // One pass does it once — with the same memory, and with none: a watcher that starts again sees the copy
+  // that was put back instead of the machine, and does not put a second one there.
+  assert.deepEqual(await once(gateway, controller, new Set()), []);
+  assert.deepEqual(await once(gateway, controller, new Set()), []);
+  assert.deepEqual(new Set((await client.machine.list()).map((machine) => machine.id)), new Set(alive));
+});
+
+test("the watcher leaves what nobody can tell alone, for a person decides", async (t) => {
+  const { client, controller, store, agent, gateway } = await setUp(t);
+  const asked = store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: '{"status":"paid"}' });
+  assert.ok(asked?.is === "asked");
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  store.run({ do: "commit", checkpoint, manifest: (await gateway.checkpoint(checkpoint)).manifest });
+  store.run({ do: "send", effect: asked.effect });
+  store.run({ do: "settle", effect: asked.effect, as: "unknown", answer: "the receiver said nothing we can be sure of" });
+
+  await once(gateway, controller, new Set());
+  assert.deepEqual((await client.machine.list()).map((machine) => machine.id), [agent.id], "in doubt, nothing is rewound");
+  const { effects } = await gateway.ledger();
+  assert.equal(effects[0]!.state, "unknown", "and a person decides, as today");
+});
+
+test("what a machine asks for after a rewind waits for a new review", async (t) => {
+  const { client, controller, store, agent, gateway } = await setUp(t);
+  const asked = store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: '{"status":"paid"}' });
+  assert.ok(asked?.is === "asked");
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  store.run({ do: "commit", checkpoint, manifest: (await gateway.checkpoint(checkpoint)).manifest });
+  store.run({ do: "send", effect: asked.effect });
+  store.run({ do: "settle", effect: asked.effect, as: "sent", answer: "200 declined", verdict: "wrong" });
+
+  await once(gateway, controller, new Set());
+  const { segments } = await gateway.ledger();
+  const copy = segments.findLast((segment) => segment.state === "open")!.machine;
+  const again = store.run({ do: "ask", machine: copy, key: "again", route: "site", body: "{}", guess: '{"status":"paid"}' });
+  assert.ok(again?.is === "asked");
+  const { effects } = await gateway.ledger();
+  assert.equal(effects.find((effect) => effect.key === "again")!.state, "held", "it waits for a person to commit");
+  assert.throws(() => store.run({ do: "send", effect: again.effect }), /or not the next to send/, "and the ledger refuses to send it: it is not approved");
 });
