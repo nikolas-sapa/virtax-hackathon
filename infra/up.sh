@@ -52,10 +52,34 @@ vx registry-credential list --json | jq -e --arg r "$registry" '.credentials[] |
 
 echo "up: waiting for the gateway"
 for _ in $(seq 60); do
-    sudo test -S /var/lib/virtax/services/host/undo/operator.sock && { echo "up: the gateway listens on $GATEWAY"; exit 0; }
+    sudo test -S /var/lib/virtax/services/host/undo/operator.sock && break
     sleep 1
 done
-sudo cat /var/lib/virtax/services/host/undo/log || true
-sudo journalctl -u virtax-worker -n 30 --no-pager
-echo "up: the gateway did not start" >&2
-exit 1
+sudo test -S /var/lib/virtax/services/host/undo/operator.sock || {
+    sudo cat /var/lib/virtax/services/host/undo/log || true
+    sudo journalctl -u virtax-worker -n 30 --no-pager
+    echo "up: the gateway did not start" >&2
+    exit 1
+}
+echo "up: the gateway listens on $GATEWAY"
+
+# Seen once on an Amazon server (#33): a machine could not reach the gateway at all, and we heard of it only
+# when a kill-test failed. A small machine asks here, so that we hear of it at once.
+echo "up: a small machine asks the gateway"
+reach="reach-$$"
+machine=$(sudo env VIRTAX_API="$VIRTAX_API" VIRTAX_API_KEY="$VIRTAX_API_KEY" "$(command -v node)" src/cli.ts start "$reach" docker.io/library/busybox:1.37 -- sleep infinity)
+vx machine exec --no-terminal "$machine" -- sh -c "wget -q -O /tmp/said http://$GATEWAY/effects; echo \$? >/tmp/wget.exit" >/dev/null
+got=$(vx machine exec --no-terminal "$machine" -- cat /tmp/wget.exit)
+answer=$(vx machine exec --no-terminal "$machine" -- cat /tmp/said 2>/dev/null || true)
+tidy() { vx machine stop "$machine" --force --wait >/dev/null 2>&1 || true; vx machine remove "$machine" --disks all >/dev/null 2>&1 || true; }
+if [ "$got" = 0 ] && jq -e '.effects | type == "array"' >/dev/null 2>&1 <<<"$answer"; then
+    echo "up: a machine reaches the gateway"
+    tidy
+else
+    echo "up: a machine could not reach the gateway: wget said $got, the gateway said: $answer" >&2
+    tidy
+    uname -r >&2; ip -br address >&2; ip route >&2
+    sudo nstat -az 'IpReversePathFilter' 'IpExtInNoRoutes' TcpExtListenDrops TcpExtListenOverflows 2>/dev/null >&2 || true
+    sudo iptables-save -c >&2
+    exit 1
+fi
