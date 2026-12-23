@@ -130,13 +130,14 @@ check "and the company heard nothing for it" "$heard" "$(wc -l <"$world" | tr -d
 
 say "the gateway killed while the machine sleeps, and a payment held: the person commits, it goes out"
 # The program asked once more the moment its last payment went out, and gave up when the test stopped it; that ask
-# is still held. It is given up here, never sent: the program pays that customer again, and the person decides once.
+# is still held. It is given up here, never sent: the machine is put back to the checkpoint, the same program goes
+# on from where it was, and it pays that customer again; the person decides once.
 machine=$(undo back "$machine" "$checkpoint" 2>"$RESULTS/said")
-inside "$machine" 'rm -f /tmp/me /tmp/paid /tmp/asked-* /tmp/last /tmp/stop'
-inside "$machine" "nohup python /tmp/payer.py $SITE $((ROUNDS + 1)) >/tmp/payer.said 2>&1 &"
+inside "$machine" 'rm -f /tmp/paid /tmp/asked-* /tmp/last /tmp/stop'
 for _ in $(seq 100); do [ "$(asked "$machine" "$((ROUNDS + 1))")" = yes ] && break; sleep 0.1; done
 check "the payment is held" yes "$(asked "$machine" "$((ROUNDS + 1))")"
 crash_pid=$(inside "$machine" 'cat /tmp/me')
+check "the program that pays is the one from the rounds" "$pid" "$crash_pid"
 checkpoint=$(hold_machine "$machine" "after the kill")
 check "the machine sleeps with the payment held" hibernated "$(phase "$machine")"
 sudo pkill -KILL -u virtax-undo || check "there was a gateway to kill" yes no
@@ -168,4 +169,4 @@ ms() { printf '%s\n' "$@" | jq -s 'sort | {median: .[length/2|floor], slowest: .
 finish "$(jq -n --argjson r "$ROUNDS" --argjson p "$paid_total" --argjson b "$broke" \
     --argjson c "$(ms "${saves[@]}")" --argjson h "$(ms "${sleeps[@]}")" --argjson g "$(ms "${wakes_ms[@]}")" \
     --argjson a "$(ms "${wakes_said[@]}")" --argjson v "$woke_virtax_ms" --argjson w "$woke_frozen_ms" --argjson k "$woke_kill_ms" \
-    '{rounds:$r,customers_paid:$p,errors_seen:$b,checkpoint_ms:$c,hibernate_ms:$h,wake_to_running_ms:$a,wake_to_carrying_on_ms:g,wake_virtax_ms:v,frozen_call_gave_up_after_ms:w,wake_after_gateway_kill_ms:k}')"
+    '{rounds:$r,customers_paid:$p,errors_seen:$b,checkpoint_ms:$c,hibernate_ms:$h,wake_to_running_ms:$a,wake_to_carrying_on_ms:$g,wake_virtax_ms:$v,frozen_call_gave_up_after_ms:$w,wake_after_gateway_kill_ms:$k}')"
