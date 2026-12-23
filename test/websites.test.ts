@@ -181,6 +181,7 @@ test("what is not held is refused", async (t) => {
   assert.equal((await call("a", { path: `/effects/${SITE}`, headers: { host: "10.64.255.200", "idempotency-key": "k" }, body: "{}" })).status, 403, "a website is no route of the agents' own");
   assert.equal((await call("a", { path: "*" })).status, 400);
   assert.equal((await call("a", { body: Buffer.alloc(300_000), headers: { "content-length": "300000" } })).status, 413);
+  assert.equal((await call("a", { body: Buffer.alloc(20_000_000), headers: { "content-length": "20000000" } })).status, 413, "and hears it while it still sends");
   assert.equal((await operate.ledger()).effects.length, 0);
 });
 

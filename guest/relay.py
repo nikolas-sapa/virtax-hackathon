@@ -185,6 +185,7 @@ class Relay(http.server.BaseHTTPRequestHandler):
 
 
 http.server.ThreadingHTTPServer.allow_reuse_address = True
+http.server.ThreadingHTTPServer.request_queue_size = 128  # as many as the gateway takes of one machine; Python's own 5 turns programs away
 gateway = http.server.ThreadingHTTPServer((ADDRESS, int(PORT)), Relay)
 # The handshake is left to each connection's own thread: here, one that says nothing would keep out all the others.
 gateway.socket = serve.wrap_socket(gateway.socket, server_side=True, do_handshake_on_connect=False)

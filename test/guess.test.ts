@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
+import https from "node:https";
 import { type AddressInfo, connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -253,4 +254,25 @@ test("half a request, from a program that died while it sent, is never held", { 
       });
   await soon(500);
   assert.deepEqual((await operate.ledger()).effects, []);
+});
+
+test("a hundred programs that ask at the same moment are all held, and all answered", { skip: python === undefined ? "no python3 here" : false }, async (t) => {
+  const { operate, relayPort, ca } = await setUp(t);
+  await operate.run({ do: "begin", machine: "a" });
+  const ask = (order: number): Promise<string> =>
+    new Promise((done) => {
+      https.request({ host: "127.0.0.1", port: relayPort, servername: SITE, ca: readFileSync(ca), agent: false, method: "POST", path: "/v1/charges", headers: { host: SITE, "x-test-machine": "a" } }, async (response) => {
+        let text = "";
+        for await (const chunk of response) text += String(chunk);
+        done(`${response.statusCode} ${text.trim()}`);
+      }).once("error", (error) => done(error.message)).end(JSON.stringify({ order }));
+    });
+  const all = Promise.all(Array.from({ length: 100 }, (_, order) => ask(order)));
+  const until = Date.now() + 10_000;
+  while ((await operate.ledger()).effects.length < 100 && Date.now() < until) await soon(50);
+  const closed = await operate.run({ do: "close-gate", machine: "a" });
+  assert.ok(closed.event?.is === "gate-closed");
+  await operate.run({ do: "seal", machine: "a", ticket: closed.event.ticket, point: "p" });
+  assert.deepEqual([...new Set(await all)], [`200 ${PAID}`]);
+  assert.equal((await operate.ledger()).effects.length, 100, "each of them once");
 });
