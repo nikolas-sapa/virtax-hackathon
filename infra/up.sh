@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Everything on this one server: virtax, our gateway as its host service, and a registry for the gateway's image.
+# Everything on this one server: virtax, our gateway as its host service, the watcher, and a registry for the
+# gateway's image.
 #
 #   infra/up.sh && source .virtax/env
 #
@@ -12,6 +13,10 @@
 #
 # SITES names routes that stand for websites. A program that knows nothing of us calls https://NAME, and is held:
 #   ROUTES='{ "api.example.com" = { url = "https://api.example.com" } }' SITES="api.example.com"
+#
+# A route with a GUESS answers a program at once, and its machine is saved and put back by itself (docs/15). "@id"
+# stands for an id that nobody can guess:
+#   ROUTES='{ "api.example.com" = { url = "https://api.example.com", guess = "{\"status\":\"paid\",\"id\":\"@id\"}" } }'
 #
 # Needs what infra/virtax-up.sh needs, and docker.
 set -euo pipefail
@@ -49,6 +54,8 @@ infra/virtax-up.sh
 source "${VIRTAX_DIR:-$PWD/.virtax}/env"
 vx registry-credential list --json | jq -e --arg r "$registry" '.credentials[] | select(.registry == $r)' >/dev/null ||
     printf none | vx registry-credential create "$registry" --username none --password-stdin --name undo >/dev/null
+# It waits for the gateway by itself.
+infra/watcher.sh
 
 echo "up: waiting for the gateway"
 for _ in $(seq 60); do
