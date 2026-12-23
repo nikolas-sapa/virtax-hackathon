@@ -12,7 +12,7 @@ world=$RESULTS/world.jsonl
 node killtests/world.ts 9100 "$world" &
 trap 'kill %1' EXIT
 
-undo() { sudo env "VIRTAX_API=$VIRTAX_API" "VIRTAX_API_KEY=$VIRTAX_API_KEY" "UNDO_CRASH_AT=${CRASH:-}" "$(command -v node)" src/cli.ts "$@"; }
+undo() { UNDO_CRASH_AT=${CRASH:-} sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,UNDO_CRASH_AT "$(command -v node)" src/cli.ts "$@"; }
 gateway_pid() { pgrep -u virtax-undo | sort | tr '\n' ' '; }
 kill_gateway() { sudo pkill -KILL -u virtax-undo; }
 egress() { vx machine get "$1" | sed -n 's/.* out: //p'; }

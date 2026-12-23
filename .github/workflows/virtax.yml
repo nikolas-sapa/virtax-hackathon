@@ -51,6 +51,12 @@ jobs:
         run: |
           demo/rehearse.sh
           ! curl -s -m 2 http://127.0.0.1:8090/ >/dev/null || { echo "the screen is still running"; exit 1; }
+      # sudo writes every command line to the server's log, and `ps` shows them to everyone.
+      - name: The key to virtax is in no log
+        run: |
+          sudo journalctl --no-pager >everything.log
+          grep -q 'COMMAND=.*src/cli.ts' everything.log || { echo "sudo's commands are not in the log: this check would see nothing"; exit 1; }
+          ! grep -F -f .virtax/.virtax-state/api-key everything.log | cut -c1-120
       - name: Logs of virtax
         if: failure()
         run: |

@@ -80,7 +80,7 @@ echo "up: the gateway listens on $GATEWAY"
 # when a kill-test failed. A small machine asks here, so that we hear of it at once.
 echo "up: a small machine asks the gateway"
 reach="reach-$$"
-machine=$(sudo env VIRTAX_API="$VIRTAX_API" VIRTAX_API_KEY="$VIRTAX_API_KEY" "$(command -v node)" src/cli.ts start "$reach" docker.io/library/busybox:1.37 -- sleep infinity)
+machine=$(sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY "$(command -v node)" src/cli.ts start "$reach" docker.io/library/busybox:1.37 -- sleep infinity)
 vx machine exec --no-terminal "$machine" -- sh -c "wget -q -O /tmp/said http://$GATEWAY/effects; echo \$? >/tmp/wget.exit" >/dev/null
 got=$(vx machine exec --no-terminal "$machine" -- cat /tmp/wget.exit)
 answer=$(vx machine exec --no-terminal "$machine" -- cat /tmp/said 2>/dev/null || true)

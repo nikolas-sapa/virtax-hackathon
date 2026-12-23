@@ -21,6 +21,7 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts --omit=dev
       - run: infra/up.sh
+      - run: source .virtax/env && echo "::add-mask::$VIRTAX_API_KEY"
       # Other settings on a server that runs already, and no website among them.
       - run: ROUTES='{ pay = { url = "http://127.0.0.1:9100/pay" } }' infra/up.sh
       - run: RUN=first ./bench.sh

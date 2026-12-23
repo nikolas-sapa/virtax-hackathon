@@ -70,7 +70,7 @@ demo/rehearse.sh                      # REHEARSE_PAUSE=1 demo/rehearse.sh waits 
 
 ```sh
 source .virtax/env
-undo() { sudo env VIRTAX_API="$VIRTAX_API" VIRTAX_API_KEY="$VIRTAX_API_KEY" "$(command -v node)" src/cli.ts "$@"; }
+undo() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY "$(command -v node)" src/cli.ts "$@"; }
 
 undo start NAME IMAGE        # a machine that can reach nothing but the gateway
 undo checkpoint MACHINE      # save it, memory and disks
