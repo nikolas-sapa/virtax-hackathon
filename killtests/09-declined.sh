@@ -31,6 +31,8 @@ until_shop() { # MACHINE JQ-CONDITION: waits until the shop's status fits, and p
         sleep 0.1
     done
     echo "the shop in $1 never got to: $2. It says: $now" >&2
+    inside "$1" 'cat /etc/hosts; ps ax -o pid,stat,wchan:20,args; tail -n 20 /tmp/undo-relay.log; date
+        cat /proc/net/tcp; curl -sv -m 5 -d "{}" https://api.payments.example/ 2>&1 | tail -n 20' >&2 || true
     return 1
 }
 sent_of() { undo ls 2>/dev/null | awk '$2 == "sent" {print $1}' | grep -cxFf <(grep -o 'eff_[0-9]*' <<<"$1") || true; }

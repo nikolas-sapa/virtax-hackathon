@@ -68,7 +68,9 @@ for (;;) {
       shop.jammed = "";
       continue;
     } catch (error) {
-      shop.jammed = `order ${next.id}: ${(error as Error).message}`;
+      // What fetch itself says is only "fetch failed". Why is in the cause.
+      const { message, cause } = error as Error;
+      shop.jammed = `order ${next.id}: ${message}${cause instanceof Error ? `, ${cause.message}` : ""}`;
     }
   }
   await new Promise((done) => setTimeout(done, 50));
