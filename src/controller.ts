@@ -2,7 +2,7 @@
 //
 // virtax and the ledger cannot change in one step, so the ledger always goes first and every step can be done
 // again: a controller killed anywhere is run again with the same words and finishes the work.
-import { type Client, type Device, type Machine, MiB, type OciPoint, type PointId } from "virtax";
+import { type Client, type Device, type Machine, type Point, MiB, type OciPoint, type PointId } from "virtax";
 import type { Guest } from "./gateway.ts";
 import type { Effect, Segment } from "./ledger.ts";
 import type { Operator } from "./operator.ts";
@@ -117,6 +117,17 @@ export class Controller {
   /** Another machine that goes on from `checkpoint`, on a branch of its own. Of all branches, one can be committed. */
   async fork(checkpoint: string): Promise<Machine> {
     return this.#from(this.#sealed((await this.#gateway.ledger()).segments, checkpoint), {});
+  }
+
+  /** Keeps the point of `checkpoint` whole on every worker's own disk, so that machines made from it wake
+   *  without reading the pool. A pin holds its place in the pool until it is unpinned. */
+  async pin(checkpoint: string): Promise<Point> {
+    return this.#client.point.pin(this.#sealed((await this.#gateway.ledger()).segments, checkpoint).point as PointId);
+  }
+
+  /** A fleet from one instant: `count` machines that all carry on from `checkpoint` at the same moment. */
+  async fleet(checkpoint: string, count: number): Promise<Machine[]> {
+    return Promise.all(Array.from({ length: count }, () => this.fork(checkpoint)));
   }
 
   /** Removes the machines whose history is over: undone, or on a branch that lost. */

@@ -13,6 +13,9 @@ undo review CHECKPOINT [--json]      what a commit would release, in full
 undo commit CHECKPOINT MANIFEST      release exactly what was reviewed, and give up every other branch
 undo back MACHINE CHECKPOINT         put the machine back, and discard what it asked for since
 undo fork CHECKPOINT                 another machine from there, on a branch of its own
+undo pin CHECKPOINT                  keep the checkpoint's point whole on every worker's own disk, so
+                                     that machines made from it wake without reading the pool
+undo fleet CHECKPOINT COUNT          start COUNT machines that all carry on from a checkpoint at once
 undo settle EFFECT sent|rejected     say what became of an effect in doubt
 undo pass EFFECT                     let the effects after a rejected one go on without it
 undo clean                           remove machines whose history is over`;
@@ -102,6 +105,16 @@ switch (verb) {
   case "fork":
     console.log((await withMachines((c) => c.fork(need(0)))).id);
     break;
+  case "pin": {
+    const point = await withMachines((c) => c.pin(need(0)));
+    console.log(point.id);
+    break;
+  }
+  case "fleet": {
+    const machines = await withMachines((c) => c.fleet(need(0), Number(need(1))));
+    for (const machine of machines) console.log(machine.id);
+    break;
+  }
   case "settle": {
     const as = need(1);
     if (as !== "sent" && as !== "rejected") need(9);
