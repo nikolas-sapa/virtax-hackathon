@@ -1,5 +1,6 @@
 // The gateway with everything real but virtax: here a header, not the worker, says which machine calls.
 import { existsSync, readFileSync, rmSync } from "node:fs";
+import { X509Certificate } from "node:crypto";
 import { type RequestListener, createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -23,9 +24,11 @@ const tls = existsSync(join(home, "site.pem")) ? { cert: readFileSync(join(home,
 const door: RequestListener = (request, response) => {
   const machine = request.headers["x-test-machine"];
   delete request.headers["x-test-machine"];
-  // The sites are the hosts that stand for websites here; without TLS, a test names them itself.
+  // The sites are the hosts that stand for websites here; without TLS, a test names them itself. With TLS, only
+  // the relay's connections may be given a guess: it alone holds the site's key, and shows its certificate.
   const called = sites ? sites.split(",") : tls ? ["api.payments.example"] : [];
-  void machinesDoor(store, routes, async () => (typeof machine === "string" ? machine : undefined), called, lines)(request, response);
+  const relay = tls ? new X509Certificate(tls.cert).fingerprint256 : undefined;
+  void machinesDoor(store, routes, async () => (typeof machine === "string" ? machine : undefined), called, lines, relay)(request, response);
 };
 const ports: number[] = [];
 const base = at ? Number(at) : 0;

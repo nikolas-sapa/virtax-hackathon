@@ -14,6 +14,8 @@ undo commit CHECKPOINT MANIFEST      release exactly what was reviewed, and give
 undo back MACHINE CHECKPOINT         put the machine back, and discard what it asked for since
 undo fork CHECKPOINT                 another machine from there, on a branch of its own
 undo settle EFFECT sent|rejected     say what became of an effect in doubt
+undo told EFFECT                      say the program that asked has the true answer in its hands, so the
+                                      effects a wrong guess stopped may go on
 undo pass EFFECT                     let the effects after a rejected one go on without it
 undo clean                           remove machines whose history is over`;
 
@@ -117,6 +119,9 @@ switch (verb) {
   }
   case "pass":
     await gateway.run({ do: "pass", effect: need(0) });
+    break;
+  case "told":
+    await gateway.run({ do: "told", effect: need(0) });
     break;
   case "clean":
     console.log((await withMachines((c) => c.clean())).join("\n"));

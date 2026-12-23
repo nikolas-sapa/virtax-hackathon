@@ -11,8 +11,10 @@
 # it runs as root in a machine the agent has root in, and the certificate's key is readable there. That harms
 # only that machine: its own programs can be served any answer, but nothing reaches the gateway that the
 # gateway does not write down, nothing leaves before a person commits, and no other machine is reachable.
-# A relay that is started again remembers no keys, so what was in flight stays held for a person, and the
-# program sees its connection break, as it would with any server.
+# A relay that is started again remembers no keys, and its own connections to the gateway are gone: what a
+# program of ours still waits for stays held for a person, and the program sees its connection break, as it
+# would with any server. What the restarted relay asks for itself is keyless, and is held as its own request:
+# it never takes another request's effect, and a person can always settle what a wrong guess stopped.
 #
 #   python3 relay.py GATEWAY [CERT KEY CA PORT]
 #
@@ -33,8 +35,11 @@ KEY = sys.argv[3] if len(sys.argv) > 3 else "/etc/undo/site.key"
 CA = sys.argv[4] if len(sys.argv) > 4 else "/etc/undo/ca.pem"
 PORT = int(sys.argv[5]) if len(sys.argv) > 5 else 443
 
-# What we trust outside is the gateway alone; what the programs trust is the site's own certificate.
+# What we trust outside is the gateway alone; what the programs trust is the site's own certificate. We present
+# the site's own certificate as a client of the gateway's: it is how the gateway knows us from a program that
+# reaches it itself, for the key is ours alone to hold.
 trust = ssl.create_default_context(cafile=CA)
+trust.load_cert_chain(CERT, KEY)
 serve = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 serve.load_cert_chain(CERT, KEY)
 

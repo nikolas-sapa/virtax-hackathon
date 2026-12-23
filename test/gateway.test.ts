@@ -244,9 +244,9 @@ test("a refusal stops the ones after it", async (t) => {
 });
 
 /** Asks as a program in the machine does, through a website's name: the relay holds the key. */
-const siteAsk = (gateway: Gateway, machine: string, key: string, body = "{}"): Promise<{ status: number; text: string; undo: string | undefined }> =>
+const siteAsk = (gateway: Gateway, machine: string, key: string | undefined, body = "{}"): Promise<{ status: number; text: string; undo: string | undefined }> =>
   new Promise((done, failed) => {
-    const sent = request({ port: gateway.port, host: "127.0.0.1", path: "/v1/charges", method: "POST", headers: { host: "api.payments.example", "idempotency-key": key, "x-test-machine": machine, "content-type": "application/json" } }, async (response) => {
+    const sent = request({ port: gateway.port, host: "127.0.0.1", path: "/v1/charges", method: "POST", headers: { host: "api.payments.example", ...(key === undefined ? {} : { "idempotency-key": key }), "x-test-machine": machine, "content-type": "application/json" } }, async (response) => {
       let text = "";
       for await (const chunk of response) text += String(chunk);
       done({ status: response.statusCode!, text, undo: response.headers["x-undo"] as string | undefined });
@@ -396,4 +396,35 @@ test("an effect that holds a made-up id whose true one nobody knows does not go 
   const refundArrived = arrived.get((await operate.ledger()).effects[1]!.id)?.[0] ?? "";
   assert.match(refundArrived, /pay_true_9/, "the true id went out in its place");
   assert.doesNotMatch(refundArrived, /undoid/, "the made-up id never left");
+});
+
+test("two requests without a key never take each other's guess, and a person can always clear a wrong guess", async (t) => {
+  // The company declines the bad card and pays the good one, with its true charge id.
+  const answers = [JSON.stringify({ status: "declined" }), JSON.stringify({ status: "paid", charge: "ch_true_9" })];
+  const { start, operate, arrived } = await setUp(t, { guess: JSON.stringify({ status: "paid", charge: "@id" }), said: () => answers.shift() ?? "{}" });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  // Two ordinary programs ask at once, with no key between them: each is its own effect, and each is given a
+  // guess of its own, never the other's.
+  const one = siteAsk(gateway, "a", undefined, JSON.stringify({ card: "4000000000000002" }));
+  const two = siteAsk(gateway, "a", undefined, JSON.stringify({ card: "4242424242424242" }));
+  while ((await operate.ledger()).effects.length < 2) await soon();
+await seal(operate, "a");
+const oneGiven = JSON.parse((await one).text) as { charge?: string };
+const twoGiven = JSON.parse((await two).text) as { charge?: string };
+assert.match(oneGiven.charge ?? "", /^undoid[0-9a-f]{32}$/);
+assert.match(twoGiven.charge ?? "", /^undoid[0-9a-f]{32}$/);
+  assert.notEqual(oneGiven.charge, twoGiven.charge, "each program was given a guess of its own");
+  // The person commits both. The bad card's charge is declined: a wrong guess stops the good one behind it.
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+while ((await operate.ledger()).effects[0]!.state !== "sent") await soon();
+assert.equal((await operate.ledger()).effects[0]!.verdict, "wrong", "the true answer was not what was guessed");
+  await soon();
+assert.equal(arrived.size, 1, "the good card's charge is stopped by the wrong guess before it");
+  // A person who has seen to the program, or who accepts the loss, says so: the one behind goes on.
+  await operate.run({ do: "told", effect: (await operate.ledger()).effects[0]!.id });
+  while ((await operate.ledger()).effects[1]!.state !== "sent") await soon();
+  assert.equal((await operate.ledger()).effects[1]!.verdict, "right", "the good card's true answer was what was guessed");
+  assert.equal(arrived.size, 2, "the company was asked once for each card");
 });
