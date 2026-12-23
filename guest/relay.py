@@ -22,6 +22,8 @@
 # the websites' names would be gone.
 #
 # Runs as root, started by the controller before the first checkpoint, and survives being copied with it.
+from __future__ import annotations  # for the `X | None` below, on Python before 3.10
+
 import http.client
 import http.server
 import json
