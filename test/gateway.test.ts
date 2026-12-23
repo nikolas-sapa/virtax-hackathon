@@ -285,14 +285,10 @@ test("the sender stops at a wrong guess whatever its status, even a 200, until t
   assert.equal(told.undo, "answer", "the copy's relay is given the true answer");
   assert.match(told.text, /"answer":"200 ok"/);
   assert.equal((await effectOf(operate, "k1")).told, true);
-  assert.equal(arrived.size, 1, "the company was asked once for it");
 
-  // The copy's history goes on: what comes after a rewind needs a new review, and then the later ones go out.
-  await seal(operate, "b");
-  const after = (await operate.ledger()).segments.findLast((segment) => segment.state === "sealed")!.id;
-  await operate.run({ do: "commit", checkpoint: after, manifest: (await operate.checkpoint(after)).manifest });
-  while (arrived.size < 2) await soon();
-  assert.equal((await effectOf(operate, "k2")).state, "sent", "the second charge left once the truth was told");
+  // The second charge was asked for before the save, so on no guess at all: it goes out now, and nobody must ask.
+  while ((await effectOf(operate, "k2")).state !== "sent") await soon();
+  assert.equal(arrived.size, 2, "the company was asked once for each");
   assert.equal((await effectOf(operate, "k2")).verdict, "right", "and its true answer was what was guessed");
 });
 
@@ -305,11 +301,11 @@ test("killed after a guessed request is taken and before the guess is served", a
   await doomed.ended;
   await died;
   const gateway = await start("", "api.payments.example");
-  const asked = await siteAsk(gateway, "a", "k1");
+  const again = siteAsk(gateway, "a", "k1");
+  await new Promise((done) => setTimeout(done, 200));
   assert.equal((await operate.ledger()).effects.length, 1, "the retry is the same effect");
-  assert.equal(asked.undo, "held", "the true answer is not known yet: held, as ever");
   await seal(operate, "a");
-  // The guess was never served: the program is told the truth, and nothing is faked.
+  assert.equal((await again).undo, "guess", "and it is given its guess, as if nothing had happened");
   const checkpoint = (await operate.ledger()).segments[0]!.id;
   await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
   const told = await siteAsk(gateway, "a", "k1");
@@ -356,8 +352,10 @@ test("killed after the made-up ids were written down and before the guess was se
   const [effect] = (await operate.ledger()).effects;
   const madeUp = effect!.made?.[0] ?? "";
   assert.match(madeUp, /^undoid[0-9a-f]{32}$/, "long, random, and unlike anything else");
-  // The same key asks again: held, as ever, until a person commits.
-  assert.equal((await siteAsk(gateway, "a", "k1")).undo, "held");
+  // The same key asks again, and is given the very guess that was written down.
+  const guess = await siteAsk(gateway, "a", "k1");
+  assert.equal(guess.undo, "guess");
+  assert.equal((JSON.parse(guess.text) as { id: string }).id, madeUp);
   const checkpoint = (await operate.ledger()).segments[0]!.id;
   await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
   while ((await operate.ledger()).effects[0]!.state !== "sent") await soon();
@@ -497,4 +495,30 @@ test("a replay reaches the world under the key the request was born with", async
   while ((await stateOf()) !== "sent") await soon();
   assert.equal(arrived.size, 1, "one key, whatever tried how often");
   assert.deepEqual(arrived.get(paid.body["effect_id"]!), ['{"euros":5}', '{"euros":5}'], "the replay arrived under the key the request was born with");
+});
+
+test("a card that is declined with a status of its own no longer stops the ones after it, once the program knows", async (t) => {
+  const answers = [402, 200];
+  const { start, operate, arrived } = await setUp(t, { guess: "paid", answer: () => answers.shift() ?? 200, said: () => "paid" });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const first = siteAsk(gateway, "a", "k1");
+  while ((await operate.ledger()).effects.length < 1) await soon();
+  const second = siteAsk(gateway, "a", "k2");
+  while ((await operate.ledger()).effects.length < 2) await soon();
+  await seal(operate, "a");
+  await Promise.all([first, second]);
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+  assert.equal((await effectOf(operate, "k1")).state, "rejected");
+  assert.equal((await effectOf(operate, "k1")).verdict, "wrong", "a refusal is never what was guessed, whatever it says");
+  assert.equal(arrived.size, 1);
+  assert.deepEqual((await operate.guesses()).rewind, [{ effect: (await effectOf(operate, "k1")).id, checkpoint, machines: ["a"] }]);
+
+  await operate.run({ do: "undo", machine: "a", checkpoint });
+  await operate.run({ do: "bind", checkpoint, machine: "b", insteadOf: "a" });
+  assert.match((await siteAsk(gateway, "b", "k1")).text, /"answer":"402 paid"/);
+  while ((await effectOf(operate, "k2")).state !== "sent") await soon();
+  assert.equal((await effectOf(operate, "k1")).passed, undefined, "and no person had to say so");
+  assert.deepEqual((await operate.guesses()).rewind, []);
 });

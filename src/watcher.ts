@@ -1,53 +1,64 @@
-// The watcher: a service of its own, on the server beside the undo command. It watches the ledger for a guessed
-// request whose true answer was not what was guessed, and does what `undo back` does: discards what was asked for
-// after the save, and puts the machine back to the checkpoint taken while its program waited, where the program
-// still waits for its answer, with the relay's key in its memory. It is not the gateway, which the machines can
-// reach: only this service, like the person who runs `undo`, holds the key to virtax.
+// The watcher: a service of its own, on the server beside the undo command. It does by itself what a guess needs:
+// saves a machine while a program in it waits for its answer, and puts the machine back to that moment when the true
+// answer was not what was guessed. The ledger says which. It is not the gateway, which the machines can reach: only
+// this service, like the person who runs `undo`, holds the key to virtax.
 //
-// In doubt after a crash or a timeout: it does nothing. A person decides, as today.
+// It remembers nothing. Killed anywhere, it is started again, reads what is left to do, and finishes it. When nobody
+// can tell what became of a request, it does nothing: a person decides.
+import { setTimeout as sleep } from "node:timers/promises";
 import { connect } from "virtax";
 import { Controller } from "./controller.ts";
 import { operator, type Operator } from "./operator.ts";
 import { leftAccount } from "./show.ts";
 
-const EVERY_MS = 200;
+const EVERY_MS = 50;
+/** After something failed: what is wrong seldom passes at once, and each try is a line in the log. */
+const AFTER_FAILURE_MS = 1_000;
 
-/** One pass over the ledger. Every guessed effect whose true answer was not what was guessed, and that was asked
- *  for on a checkpoint (so the machine was saved while it waited), is rewound: the machine that asked is put back
- *  there. Says what it did, one line per rewind. */
-export async function once(gateway: Operator, controller: Controller, handled: Set<string>): Promise<string[]> {
-  const { effects, segments } = await gateway.ledger();
+/** One look at the ledger, and everything it asks for. Says what was done, and whether anything failed. */
+export async function once(gateway: Operator, controller: Controller): Promise<{ did: string[]; failed: boolean }> {
+  const { save, rewind } = await gateway.guesses();
   const did: string[] = [];
-  for (const effect of effects) {
-    if (effect.verdict !== "wrong" || handled.has(effect.id)) continue;
-    handled.add(effect.id);
-    // The checkpoint taken while the program waited. Saved elsewhere, or not saved at all: a person decides.
-    const at = segments.find((segment) => segment.id === effect.segment);
-    if (at === undefined || at.state !== "sealed") continue;
-    // And a copy that was put back instead of this machine runs already: the rewind happened, however long ago,
-    // even before this service last started. Only the machine's program still waiting for the truth is new.
-    if (await controller.insteadOf(effect.machine)) continue;
+  let failed = false;
+  const failure = (what: string) => (error: unknown): void => {
+    failed = true;
+    console.error(`${what}: ${(error as Error).message}`);
+  };
+  for (const { effect, checkpoint, machines } of rewind) {
     try {
-      const { machine, left } = await controller.undo(effect.machine, at.id);
-      // An undo after a commit can void committed segments: what had already left is said, as `undo back` says it.
-      did.push(`${effect.id} was guessed wrong: ${effect.machine} went back to ${at.id} as ${machine.id}`);
+      // An undo that was cut short goes on under the name of the machine it was begun for.
+      let from = machines[0]!;
+      for (const machine of machines.length > 1 ? machines : []) if (await controller.insteadOf(machine)) from = machine;
+      const { machine, left, ms } = await controller.undo(from, checkpoint);
+      did.push(`${effect} was guessed wrong: ${from} went back to ${checkpoint} as ${machine.id}, in ${ms.toFixed(0)} ms`);
       if (left.length) did.push(leftAccount(left));
     } catch (error) {
-      // The machine is gone already, or the undo was refused: this effect has nothing left to ask for.
-      console.error(`${effect.id}: ${(error as Error).message}`);
+      failure(`${effect} was guessed wrong, and its machine did not go back`)(error);
     }
   }
-  return did;
+  const going = new Set(rewind.flatMap(({ machines }) => machines));
+  await Promise.all(save.filter((machine) => !going.has(machine)).map(async (machine) => {
+    try {
+      const { checkpoint, ms } = await controller.checkpoint(machine, "guess");
+      did.push(`${machine} was saved as ${checkpoint} while a program waited, in ${ms.toFixed(0)} ms`);
+    } catch (error) {
+      failure(`machine ${machine} was not saved while a program waited`)(error);
+    }
+  }));
+  return { did, failed };
 }
 
 if (import.meta.main) {
   const gateway = operator(process.env["UNDO_SOCKET"] ?? "/var/lib/virtax/services/host/undo/operator.sock");
-  const client = await connect();
-  const controller = new Controller(client, gateway);
-  const handled = new Set<string>();
-  console.log("the watcher watches for a wrong guess");
+  const controller = new Controller(await connect(), gateway);
+  console.log("the watcher saves machines for a guess, and puts them back when it was wrong");
   for (;;) {
-    for (const did of await once(gateway, controller, handled)) console.log(did);
-    await new Promise((done) => setTimeout(done, EVERY_MS));
+    const { did, failed } = await once(gateway, controller).catch((error: unknown) => {
+      // The gateway is starting, or was killed.
+      console.error((error as Error).message);
+      return { did: [], failed: true };
+    });
+    for (const line of did) console.log(line);
+    await sleep(failed ? AFTER_FAILURE_MS : EVERY_MS);
   }
 }

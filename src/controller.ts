@@ -2,6 +2,7 @@
 //
 // virtax and the ledger cannot change in one step, so the ledger always goes first and every step can be done
 // again: a controller killed anywhere is run again with the same words and finishes the work.
+import { setTimeout as sleep } from "node:timers/promises";
 import { type Client, type Device, type Machine, MiB, type OciPoint, type PointId } from "virtax";
 import type { Guest } from "./gateway.ts";
 import type { Effect, Segment } from "./ledger.ts";
@@ -20,6 +21,8 @@ const RELAY = "/etc/undo/relay.py";
 const BUNDLES = ["/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem", "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/ca-bundle.pem"];
 /** For programs that bring a list of their own. Each of these is the program's own, documented setting. */
 const TRUST = Object.fromEntries(["SSL_CERT_FILE", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "AWS_CA_BUNDLE"].map((name) => [name, CA]));
+
+const TAKE_OVER_MS = 3_000;
 
 /** For crash tests: `UNDO_CRASH_AT=undo-created` ends the process there. */
 const crashPoint = (name: string): void => {
@@ -102,7 +105,7 @@ export class Controller {
 
   async checkpoint(machine: string, label?: string): Promise<{ checkpoint: string; ms: number }> {
     const began = performance.now();
-    const { event: closed } = await this.#gateway.run({ do: "close-gate", machine });
+    const { event: closed } = await this.#close(machine);
     if (closed?.is !== "gate-closed") throw new Error("the gateway did not close the gate");
     const { ticket } = closed;
     let point: OciPoint;
@@ -118,6 +121,19 @@ export class Controller {
     if (event?.is !== "sealed") throw new Error("the gateway did not seal the checkpoint");
     const { segments } = await this.#gateway.ledger();
     return { checkpoint: segments.find((segment) => segment.point === point.id)!.id, ms: performance.now() - began };
+  }
+
+  /** The watcher and a person may save a machine at once: the second waits for the first. A gate that stays closed was
+   *  left so by a checkpoint that was cut short, and is taken over. */
+  async #close(machine: string): ReturnType<Operator["run"]> {
+    for (const over = performance.now() + TAKE_OVER_MS; performance.now() < over; await sleep(50)) {
+      try {
+        return await this.#gateway.run({ do: "close-gate", machine, yield: true });
+      } catch (error) {
+        if ((error as { code?: string }).code !== "gate-closed") throw error;
+      }
+    }
+    return this.#gateway.run({ do: "close-gate", machine });
   }
 
   /** Puts `machine` back to `checkpoint`. Run it again if it was cut short: it goes on from where it was. */
@@ -142,8 +158,7 @@ export class Controller {
     return this.#from(this.#sealed((await this.#gateway.ledger()).segments, checkpoint), {});
   }
 
-  /** Whether a copy that was put back instead of `machine` runs already: an undo that was done. A watcher that
-   *  lost its memory and starts again sees this, and does not put a second copy there. */
+  /** Whether a copy made to be put back instead of `machine` exists. An undo that was cut short goes on with it. */
   async insteadOf(machine: string): Promise<boolean> {
     return (await this.#client.machine.list({ labels: { [INSTEAD_OF]: machine } })).length > 0;
   }

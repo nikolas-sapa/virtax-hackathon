@@ -73,7 +73,11 @@ switch (verb) {
     const { effects } = await gateway.ledger();
     const released = effects.filter((effect) => path.some(({ id }) => id === effect.segment));
     console.log(released.map(line).join("\n") || "  nothing");
-    if (released.some((effect) => effect.state !== "sent" && !effect.passed)) {
+    const wrong = released.find((effect) => effect.verdict === "wrong");
+    if (wrong) {
+      console.error(`${wrong.id} was guessed wrong. The machine goes back to the moment it asked, and gets the true answer. What it asks for then needs a new review: see \`undo ls\`.`);
+      process.exitCode = 1;
+    } else if (released.some((effect) => effect.state !== "sent" && !effect.passed)) {
       console.error("NOT all of it was sent. Say what became of an unknown one with `undo settle`, or let the rest go on past a rejected one with `undo pass`.");
       process.exitCode = 1;
     }
