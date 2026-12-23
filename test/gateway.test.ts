@@ -470,3 +470,31 @@ test("a person can settle by hand a truth the gateway could not place", async (t
   assert.match(refundArrived, /ch_true_9/, "the true id went out in its place");
   assert.doesNotMatch(refundArrived, /undoid/, "the made-up id never left");
 });
+
+test("a replay reaches the world under the key the request was born with", async (t) => {
+  const { start, operate, arrived } = await setUp(t);
+  const gateway = await start();
+  await operate.run({ do: "begin", machine: "a" });
+  await seal(operate, "a");
+  const paid = await ask(gateway, "a", "k1", { euros: 5 });
+  await seal(operate, "a");
+  const [before, after] = (await operate.ledger()).segments;
+  await operate.run({ do: "commit", checkpoint: after!.id, manifest: (await operate.checkpoint(after!.id)).manifest });
+  await operate.run({ do: "undo", machine: "a", checkpoint: before!.id });
+  await operate.run({ do: "bind", checkpoint: before!.id, machine: "b" });
+  // The same request, acknowledged as a replay of the one that already left.
+  const again = await ask(gateway, "b", "other-key", { euros: 5 }, { "undo-repeat": "yes" });
+  assert.equal(again.status, 202);
+  const replay = (await operate.ledger()).effects.find((effect) => effect.repeats === paid.body["effect_id"])!;
+  assert.ok(replay, "the ledger says what the new effect repeats");
+
+  // The replay goes out when its own history is committed: under the key the request was born with, so a
+  // receiver that dedupes by key catches it as we catch our own.
+  await seal(operate, "b");
+  const branch = (await operate.ledger()).segments.findLast((segment) => segment.state === "sealed")!.id;
+  await operate.run({ do: "commit", checkpoint: branch, manifest: (await operate.checkpoint(branch)).manifest });
+  const stateOf = async (): Promise<string> => (await operate.ledger()).effects.find((effect) => effect.id === replay.id)!.state;
+  while ((await stateOf()) !== "sent") await soon();
+  assert.equal(arrived.size, 1, "one key, whatever tried how often");
+  assert.deepEqual(arrived.get(paid.body["effect_id"]!), ['{"euros":5}', '{"euros":5}'], "the replay arrived under the key the request was born with");
+});

@@ -256,6 +256,19 @@ export function nextToSend(ledger: Ledger): Effect | undefined {
 /** Headers do not count: many programs put the time or a number of the attempt in one. */
 export const sameRequest = (effect: Effect, { route, body, web }: { route: string; body: string; web?: Web }): boolean =>
   effect.route === route && effect.body === body && effect.web?.method === web?.method && effect.web?.path === web?.path;
+
+/** The id a request was born with: its own, or the one it repeats, and the one that one repeated. A replay is the
+ *  same request to the world: it must go out under the key it first went out with, the same on every try, so a
+ *  receiver that dedupes by key catches the replay as we catch our own. */
+export const bornAs = (ledger: Ledger, id: string): string => {
+  const seen = new Set<string>([id]);
+  for (;;) {
+    const before = ledger.effects.get(id)?.repeats;
+    if (before === undefined || seen.has(before)) return id;
+    seen.add(before);
+    id = before;
+  }
+};
 const sizeOf = ({ key, body, web }: { key?: string; body: string; web?: Web }): number =>
   body.length + (key?.length ?? 0) + (web ? JSON.stringify(web).length : 0);
 
