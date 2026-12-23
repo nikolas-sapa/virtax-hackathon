@@ -54,6 +54,11 @@ made up**. When the true id is known, the gateway keeps both, and from then on p
 the made-up one in what it receives. The machine never learns the difference.
 
 This works only while the id is passed on as it is. If a program hashes, shortens or encodes it, we cannot find it. The reviewer sees every made-up id.
+Inside a file that is not text it is found too, and no other byte changes.
+
+A true id takes the place of ours only if it is text of 8 or more letters, digits, or one of `. _ ~ -`. A short one, such as `7`, would be found by
+chance in any later answer. One such as `x&euros=999` would change the request around it, which nobody reviewed. With any other id, a number
+included, the guess counts as wrong: the machine goes back and is told the true answer as it is.
 
 This changes promise 1. What is sent is what was reviewed, **except that each listed made-up id is replaced by the true one**.
 Nothing else may change.
@@ -65,7 +70,7 @@ guess says "held", as today. The true answer is compared with the guess:
 
 | The true answer | What happens |
 |---|---|
-| The same in its status and in the fields that the route says matter | Go on with the next request |
+| It went through (any status from 200 to 299), and is the same in the fields that the route says matter | Go on with the next request |
 | Anything else, such as "card declined" | Stop. Discard everything asked for after it. Rewind, and give the true answer |
 | Nobody can tell, after a crash or a timeout | Stop, and a person decides, as today |
 

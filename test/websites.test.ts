@@ -181,6 +181,7 @@ test("what is not held is refused", async (t) => {
   assert.equal((await call("a", { path: `/effects/${SITE}`, headers: { host: "10.64.255.200", "idempotency-key": "k" }, body: "{}" })).status, 403, "a website is no route of the agents' own");
   assert.equal((await call("a", { path: "*" })).status, 400);
   assert.equal((await call("a", { body: Buffer.alloc(300_000), headers: { "content-length": "300000" } })).status, 413);
+  assert.equal((await call("a", { body: Buffer.alloc(20_000_000), headers: { "content-length": "20000000" } })).status, 413, "and hears it while it still sends");
   assert.equal((await operate.ledger()).effects.length, 0);
 });
 
@@ -251,6 +252,8 @@ test("the true answer is compared field by field, with the route's ignored list 
   assert.equal(verdict(route, served('{"status":"paid"}'), "sent", '200 {"status":"declined","time":"now","request_number":"req_9"}'), "wrong", "the status differs");
   assert.equal(verdict(route, served('{"status":"paid"}'), "sent", '200 {"status":"paid","card":"stolen"}'), "wrong", "a field the guess does not know of counts");
   assert.equal(verdict(route, served('{"status":"paid"}'), "unknown", "500 whatever"), undefined, "in doubt: a person decides");
+  assert.equal(verdict(route, served('{"status":"paid"}'), "sent", '201 {"status":"paid"}'), "right", "it went through, and any 2xx says so");
+  assert.equal(verdict(route, served('{"status":"paid"}'), "sent", "204 "), "wrong", "an empty answer is not what was guessed");
   assert.equal(verdict(route, served("plain"), "sent", "200 plain"), "right", "a body that is not JSON is compared as it came");
   assert.equal(verdict({ url: "http://x/" }, served(undefined), "sent", "200 anything"), undefined, "an effect served no guess has no verdict");
   assert.equal(verdict({ url: "http://x/", guess: '{"status":"paid"}' }, served(undefined), "sent", "200 anything"), undefined, "a route's guess alone serves nobody");
@@ -366,4 +369,47 @@ test("a machine that reaches us itself, without the relay, is held the ordinary 
   assert.equal(arrived.length, 0, "the website has heard nothing");
   // And what was recorded holds no guess: the reviewer is not asked to approve one.
   for (const effect of (await operate.ledger()).effects) assert.equal(effect.guess, undefined, "no guess was recorded for a machine without the relay");
+});
+
+/** A charge that was given a guess with an id of ours in it, and what the machine then asked for with that id. */
+async function charged(t: TestContext, trueId: string, next: (madeUp: string) => { path: string; headers?: Record<string, string>; body: string | Buffer }) {
+  const site = await setUp(t, JSON.stringify({ status: "paid", id: "@id" }), () => JSON.stringify({ status: "paid", id: trueId }));
+  const { call, operate, seal } = site;
+  await operate.run({ do: "begin", machine: "a" });
+  const charge = call("a", { path: "/v1/charges", headers: { "idempotency-key": "k1" }, body: "euros=9" });
+  while ((await operate.ledger()).effects.length === 0) await soon(10);
+  const asked = await seal("a");
+  const madeUp = (await charge).body.id!;
+  void call("a", { ...next(madeUp), headers: { "idempotency-key": "k2", ...next(madeUp).headers } }).catch(() => {});
+  while ((await operate.ledger()).effects.length < 2) await soon(10);
+  const checkpoint = await seal("a");
+  const { manifest } = await operate.checkpoint(checkpoint);
+  await operate.run({ do: "commit", checkpoint, manifest });
+  return { ...site, asked, madeUp, manifest };
+}
+
+for (const trueId of ["7", "200", "", "x&euros=999", 'a"b', "../../v1/refunds"])
+  test(`a true id that cannot safely stand in for ours, ${JSON.stringify(trueId)}, is a wrong guess, and the program is told it as it is`, async (t) => {
+    const { call, operate, arrived, asked } = await charged(t, trueId, (madeUp) => ({ path: "/v1/refunds", body: `charge=${madeUp}` }));
+    const { effects } = await operate.ledger();
+    assert.equal(effects[0]!.verdict, "wrong");
+    assert.deepEqual(arrived.map(({ path }) => path), ["/v1/charges"], "what was asked for with our id never leaves");
+    await operate.run({ do: "undo", machine: "a", checkpoint: asked });
+    await operate.run({ do: "bind", checkpoint: asked, machine: "b", insteadOf: "a" });
+    const told = await call("b", { path: "/v1/charges", headers: { "idempotency-key": "k1" }, body: "euros=9" });
+    assert.equal(told.body.answer, `200 ${JSON.stringify({ status: "paid", id: trueId })}`);
+  });
+
+test("our id inside a file that is not text is replaced too, and no other byte changes", async (t) => {
+  const file = (id: string): Buffer => Buffer.concat([Buffer.from([0, 255, 128]), Buffer.from(`charge=${id};`), Buffer.from([254, 10])]);
+  const { arrived, madeUp, manifest, operate } = await charged(t, "ch_true_9", (id) => ({ path: `/v1/charges/${id}/receipt`, headers: { "content-type": "application/octet-stream" }, body: file(id) }));
+  assert.equal((await operate.ledger()).effects[1]!.web!.binary, true);
+  assert.match(manifest, new RegExp(`${madeUp}=`), "the reviewer is told");
+  assert.equal(arrived[1]?.path, "/v1/charges/ch_true_9/receipt");
+  assert.deepEqual(arrived[1]?.body, file("ch_true_9"));
+});
+
+test("our id whose true one nobody knows does not leave inside a file either", async (t) => {
+  const { arrived } = await charged(t, "7", (id) => ({ path: "/v1/files", body: Buffer.concat([Buffer.from([0, 255]), Buffer.from(id)]) }));
+  assert.deepEqual(arrived.map(({ path }) => path), ["/v1/charges"]);
 });

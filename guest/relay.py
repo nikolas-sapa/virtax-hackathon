@@ -22,6 +22,8 @@
 # the websites' names would be gone.
 #
 # Runs as root, started by the controller before the first checkpoint, and survives being copied with it.
+from __future__ import annotations  # for the `X | None` below, on Python before 3.10
+
 import http.client
 import http.server
 import json
@@ -32,6 +34,7 @@ import sys
 import threading
 import time
 import uuid
+from collections.abc import Iterator
 
 GATEWAY, GATE = (sys.argv[1].split(":") + ["443"])[:2]  # the gateway's address and port, 443 as it is in the machine
 CERT = sys.argv[2] if len(sys.argv) > 2 else "/etc/undo/site.pem"
@@ -49,6 +52,7 @@ serve.load_cert_chain(CERT, KEY)
 
 # What a program sends of its own connection, or what HTTP itself needs: none of it is what will be sent.
 # The Host stays: it is the website's name, which the gateway goes by, and which we say again to it.
+LARGEST = 256 * 1024  # as in the gateway, which would break off while we still send
 PASSED_ON = ("connection", "content-length", "transfer-encoding", "expect", "te", "keep-alive", "proxy-connection")
 
 
@@ -76,6 +80,8 @@ class Relay(http.server.BaseHTTPRequestHandler):
             body = self.body()
         except ValueError:
             return self.answer(400, b"", 0.0)
+        if body is None:
+            return self.answer(413, json.dumps({"error": "too-large", "message": f"a request may have {LARGEST} bytes"}).encode(), 0.0)
         own = {name: value for name, value in self.headers.items() if name.lower() not in PASSED_ON}
         if not self.headers.get("Host"):
             return self.answer(400, b"", 0.0)  # it names no website: nothing to ask for it
@@ -103,17 +109,36 @@ class Relay(http.server.BaseHTTPRequestHandler):
         if given is not None:
             self.answer(given[0], given[1], came_at)
 
-    def body(self) -> bytes:
-        """What was sent, whole. The gateway has a limit of its own, and says so."""
+    def body(self) -> bytes | None:
+        """What was sent, whole. Nothing, when it is more than the gateway takes: read to its end all the same, for a
+        program that still sends does not hear a refusal."""
+        kept, size = [], 0
+        for piece in self.pieces():
+            size += len(piece)
+            if size <= LARGEST:
+                kept.append(piece)
+        return b"".join(kept) if size <= LARGEST else None
+
+    def pieces(self) -> Iterator[bytes]:
         if not self.headers.get("Transfer-Encoding"):
-            return self.rfile.read(int(self.headers.get("Content-Length") or 0))
-        parts = []  # sent in pieces, each with its size in front, as a program does that does not know the whole size
+            yield from self.exactly(int(self.headers.get("Content-Length") or 0))
+            return
+        # Sent in pieces, each with its size in front, as a program does that does not know the whole size.
         while size := int(self.rfile.readline().split(b";")[0], 16):
-            parts.append(self.rfile.read(size))
+            yield from self.exactly(size)
             self.rfile.readline()
         while self.rfile.readline().strip():
             pass  # trailers, which mean nothing here
-        return b"".join(parts)
+
+    def exactly(self, size: int) -> Iterator[bytes]:
+        if size < 0:
+            raise ValueError("a size below nothing")
+        while size:
+            piece = self.rfile.read(min(size, 65536))
+            if not piece:
+                raise ValueError("the program broke off")  # half a request is never held
+            size -= len(piece)
+            yield piece
 
     def ask(self, own: dict[str, str], key: str, body: bytes, gone: threading.Event) -> tuple[tuple[int, bytes] | None, float]:
         """The answer for the program, and when it came. Nothing, when the program is gone."""
@@ -162,7 +187,9 @@ class Relay(http.server.BaseHTTPRequestHandler):
 
 
 http.server.ThreadingHTTPServer.allow_reuse_address = True
+http.server.ThreadingHTTPServer.request_queue_size = 128  # as many as the gateway takes of one machine; Python's own 5 turns programs away
 gateway = http.server.ThreadingHTTPServer((ADDRESS, int(PORT)), Relay)
-gateway.socket = serve.wrap_socket(gateway.socket, server_side=True)
+# The handshake is left to each connection's own thread: here, one that says nothing would keep out all the others.
+gateway.socket = serve.wrap_socket(gateway.socket, server_side=True, do_handshake_on_connect=False)
 print(f"the relay listens on {ADDRESS}:{PORT}, asking {GATEWAY} for what the programs send", file=sys.stderr, flush=True)
 gateway.serve_forever()

@@ -15,7 +15,7 @@ import type { Socket } from "node:net";
 import type { TLSSocket } from "node:tls";
 import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
-import { type Code, type Command, type Effect, Refused, type Web, effectsOn, forTheMachine, leftBehind, manifestOf, path, sameRequest, toFinish, toRelease, toRewind, toSave, truthOf } from "./ledger.ts";
+import { type Code, type Command, type Effect, Refused, type Web, canStandIn, effectsOn, forTheMachine, leftBehind, manifestOf, path, sameRequest, toFinish, toRelease, toRewind, toSave, truthOf } from "./ledger.ts";
 import { Lines, hungUp } from "./lines.ts";
 import { type Routes, Sender, crashPoint, filled, idPlaces, trueIds } from "./sender.ts";
 import { Store } from "./store.ts";
@@ -260,11 +260,17 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       if (!OPERATORS.has(command.do)) throw new Refused("wrong-state", `an operator cannot ${command.do}`);
       // A person settles by hand: the true ids are learned here too, in the same durable step as the settle, so a
       // crash cannot lose what was sent in their place.
-      if (command.do === "settle" && command.as === "sent" && command.truth === undefined) {
+      if (command.do === "settle" && command.as === "sent") {
         const effect = ledger.effects.get(command.effect);
         if (effect?.made && effect.guess) {
-          const truth = trueIds(effect.guess, command.answer);
-          if (truth.length === effect.made.length) command.truth = truth;
+          const truth = command.truth ?? trueIds(effect.guess, command.answer.replace(/^\d{3} /, ""));
+          if (truth.length === effect.made.length && truth.every(canStandIn)) command.truth = truth;
+          else if (truth.length === effect.made.length) {
+            // As when the answer comes by itself: the guess was wrong, and the program is told these ids as they are.
+            if (!/^\d{3} /.test(command.answer)) command.answer = `200 ${filled(effect.guess, { ...effect, made: truth })}`;
+            command.verdict = "wrong";
+            delete command.truth;
+          }
         }
       }
       // A program may still wait for this answer, and can read only one with a status. If a person has no more to say

@@ -56,6 +56,7 @@ sees when any server breaks off, and if it tries again, that is held once.
 - **A kill of the gateway can still make a program ask twice.** So can a program that breaks off just after we took its request.
   Nobody can tell that from two real requests. Both are held, and the reviewer sees `SAME AS eff_7`.
 - **A call that was waiting at a checkpoint breaks in the copy**, though not in the original. A program that never tries again fails there.
+- **A request may have 256 KiB.** A larger one is refused with `413`, and one that breaks off half-way is never held.
 - **It does not reach everything:** programs that pin a certificate or have a fixed list; anything but HTTP/1.1; websites whose names we were
   not given, which stay closed; the old connections of containers inside the machine.
 - **The machine's own first command starts before the names and the certificate are there.** Programs that call websites are to be started

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The operator's command line. Runs on the server, as a user who may open the gateway's socket.
-import { GiB, connect } from "virtax";
+import { GiB, VirtaxError, connect } from "virtax";
 import { Controller } from "./controller.ts";
 import { operator } from "./operator.ts";
 import { leftAccount, line, shown } from "./show.ts";
@@ -24,6 +24,13 @@ undo told EFFECT                      say the program that asked has the true an
 undo pass EFFECT                     let the effects after a rejected one go on without it
 undo clean                           remove the machines and the saves whose history is over: undone, or on a
                                      branch that lost`;
+
+// What the gateway or virtax refuses is said in one line. Anything else is a fault of ours, and keeps its trace.
+process.once("uncaughtException", (error: Error & { code?: string; syscall?: string }) => {
+  if (error.syscall === "connect") console.error(`undo: the gateway does not answer (${error.code}). Is it set up, and are you root? See infra/up.sh.`);
+  else console.error(error instanceof VirtaxError || error.message.startsWith("the gateway refused") ? `undo: ${error.message}` : error);
+  process.exit(1);
+});
 
 const [verb, ...rest] = process.argv.slice(2);
 const need = (at: number): string => rest[at] ?? (console.error(USAGE), process.exit(2));
@@ -106,6 +113,9 @@ switch (verb) {
       do: "settle", effect: need(0), as: as as "sent" | "rejected", answer: (as === "rejected" && rest[2]) || "settled by hand",
       ...(as === "sent" && truth.length ? { truth } : {}),
     });
+    const settled = (await gateway.ledger()).effects.find(({ id }) => id === need(0));
+    if (settled?.made?.length && !settled.truth && settled.verdict !== "wrong")
+      console.error(`The program was given an id that we made up, and nobody has named the true one. What it asks for with ours can never be sent. If it needs it, put the machine back with \`undo back\`.`);
     break;
   }
   case "pass":

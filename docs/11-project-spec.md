@@ -92,6 +92,8 @@ An agent that calls a model needs a route that passes through at once: open, see
 
 ## The demo (three minutes)
 
+What to say and to show, word for word, is in [doc 17](17-video-and-submission.md).
+
 `demo/rehearse.sh`, run live: kill-test 9, with [the screen](../demo/screen.ts) beside it. `REHEARSE_PAUSE=1` waits for Enter between the parts.
 
 1. **0:00** A shop knows nothing of us. It charges cards at a website, is told "paid" at once, and sends parcels. One order jams it. 16 orders

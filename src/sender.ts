@@ -2,7 +2,7 @@
 import http from "node:http";
 import https from "node:https";
 import { isDeepStrictEqual } from "node:util";
-import { type Effect, bornAs, forTheWorld, nextToSend } from "./ledger.ts";
+import { type Effect, bornAs, canStandIn, forTheWorld, inBody, nextToSend } from "./ledger.ts";
 import type { Store } from "./store.ts";
 
 export interface Route {
@@ -61,13 +61,15 @@ export const filled = (guess: string, effect: Effect): string => {
   return guess;
 };
 
-/** The true ids in the true answer, in the same places as the made-up ones. */
+/** The true ids in the true answer, in the same places as the made-up ones. None, when one is missing or cannot stand
+ *  in for ours: then the guess was wrong, and the program is told the true answer as it is. */
 export const trueIds = (guess: string, answer: string): string[] => {
   let parsed: unknown;
   try {
     parsed = JSON.parse(answer) as unknown;
   } catch { /* not JSON: no ids in it */ }
-  return parsed === undefined ? [] : idPlaces(guess).map((path) => at(parsed, path)).filter((id): id is string => id !== undefined);
+  const ids = parsed === undefined ? [] : idPlaces(guess).map((path) => at(parsed, path));
+  return ids.every((id): id is string => id !== undefined && canStandIn(id)) ? ids : [];
 };
 
 /** The true answer as the machine sees it: every true id mapped back to the made-up one it stands for, wherever it
@@ -197,7 +199,7 @@ export class Sender {
       // A replay is the same request to the world: what goes out carries the key the request was born with, the
       // root of the repeat chain, the same on every try, so a receiver that dedupes by key catches it as we do.
       id: bornAs(this.#store.ledger, effect.id),
-      body: world(effect.body),
+      body: inBody(effect, world),
       ...(effect.web
         ? {
             web: {

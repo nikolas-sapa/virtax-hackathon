@@ -40,7 +40,7 @@ Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 
 | #8 | A real agent writes the fixes itself, given only the shop's status and `demo/live.ts`. Built, and tested with a stand-in. Left: run it with real models, which costs a little | 🟩 | `AGENT=yes demo/rehearse.sh` passes with real models, one of their fixes is kept |
 | #31 | One read-only screen: three copies and the payment log | 🟨 | Shows the ledger and the log, and nothing of its own |
 | #30 | A route that lets reading, or the agent's own model calls, pass at once, logged | 🟦 | A test; the spec says what it leaks |
-| #32 | README in simpler words, with a picture | 🟨 | Someone who has not seen the code follows it |
+| #32 | README in simpler words, with a picture. Written. Left: a stranger reads it | 🟨 | Someone who has not seen the code follows it |
 | #19 | The demo from [the spec](docs/11-project-spec.md#the-demo-three-minutes): `demo/rehearse.sh`. Left: rehearse it on our own server | 🟨 | Five clean runs in a row |
 
 ## 29 to 30 December
@@ -50,7 +50,7 @@ Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 
 | #18 | **Freeze, 29 December 18:00.** Fixes only after this | all | |
 | #16 | Every number in the README from one command, on two days, on our server | 🟦 | JSON in `docs/bench/` |
 | #21 | README final | 🟨 | A stranger runs it |
-| #20 | Video, three minutes or less | 🟨 | Uploaded |
+| #20 | Video, three minutes or less. [The script](docs/17-video-and-submission.md) is written | 🟨 | Uploaded |
 | #23 | Fresh clone, README only, on a clean server | 🟩 | Works |
 | #24 | **Submit on 30 December, in the evening** | all | Confirmation screenshot |
 

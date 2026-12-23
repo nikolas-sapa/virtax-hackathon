@@ -215,7 +215,7 @@ export const manifestOf = (ledger: Ledger, checkpoint: string): string =>
       // The manifest says which bytes will be replaced by true ones: what is sent is what was reviewed, except
       // that each listed made-up id is replaced by the true one (promise 1). What is sent is the body, and where
       // on the website's path, and the headers of its own.
-      const carrying = effect.web?.binary ? effect.body : [effect.body, effect.web?.path ?? "", ...Object.values(effect.web?.headers ?? {})].join(" ");
+      const carrying = onTheWire(effect);
       const said = [...ledger.effects.values()]
         .flatMap(({ made, truth }): (readonly [string, string | undefined])[] => (made ? made.map((id, at) => [id, truth?.[at]] as const) : []))
         .filter(([id]) => carrying.includes(id))
@@ -231,6 +231,20 @@ export const manifestOf = (ledger: Ledger, checkpoint: string): string =>
 const MADE_UP = /^undoid[0-9a-f]{32}$/;
 
 export const looksMadeUp = (id: string): boolean => MADE_UP.test(id);
+
+/** Whether a true id can take the place of one we made up, and be found again in later answers. A short one, such as
+ *  "7", is in every answer by chance. One with other signs in it, such as "x&euros=999", would change the request
+ *  around it, and not only the id that was reviewed. */
+export const canStandIn = (id: string): boolean => /^[\w.~-]{8,}$/.test(id);
+
+/** Applies `change` to a body as it will be sent. One that is not text is in base64 here: each byte is one character
+ *  to `change`, so that no other byte of it is touched. */
+export const inBody = ({ body, web }: Effect, change: (text: string) => string): string =>
+  web?.binary ? Buffer.from(change(Buffer.from(body, "base64").toString("latin1")), "latin1").toString("base64") : change(body);
+
+/** Everything of a request in which one of our ids could leave: its body, where on the website, and its headers. */
+const onTheWire = ({ body, web }: Effect): string =>
+  [web?.binary ? Buffer.from(body, "base64").toString("latin1") : body, web?.path ?? "", ...Object.values(web?.headers ?? {})].join(" ");
 
 /** What leaves for the world: every made-up id the gateway wrote down, and whose true id is known, is replaced by
  *  the true one. Nothing else may change. */
@@ -257,12 +271,12 @@ export const forTheMachine = (ledger: Ledger, text: string): string => {
 };
 
 /** A made-up id whose true one nobody knows yet, in what this effect would put on the wire: its body, or where on
- *  the website's path, or in a header of its own. Sending it would send the machine's fantasy. A body that is not
- *  text is not searched: its bytes are sent as they were reviewed. */
+ *  the website's path, or in a header of its own. Sending it would send the machine's fantasy. */
 export const unreplaced = (ledger: Ledger, effect: Effect): string | undefined => {
-  if (effect.web?.binary) return undefined;
-  const carrying = [effect.body, effect.web?.path ?? "", ...Object.values(effect.web?.headers ?? {})].join(" ");
-  return [...ledger.effects.values()].flatMap(({ made, truth }) => (made && !truth ? made : [])).find((id) => carrying.includes(id));
+  const unknown = [...ledger.effects.values()].flatMap(({ made, truth }) => (made && !truth ? made : []));
+  if (unknown.length === 0) return undefined;
+  const carrying = onTheWire(effect);
+  return unknown.find((id) => carrying.includes(id));
 };
 
 /** Where the machine that asked went on with the guess: its own next segment after the save. A copy never does: it
@@ -439,6 +453,8 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       if (effect.state !== "sending" && !byHand) throw new Refused("wrong-state", `${effect.id} is ${effect.state}`);
       if (command.truth !== undefined && (effect.made === undefined || effect.made.length !== command.truth.length))
         throw new Refused("wrong-state", `the true ids do not sit in the same places as the ones made up for ${effect.id}`);
+      const odd = command.truth?.find((id) => !canStandIn(id));
+      if (odd !== undefined) throw new Refused("wrong-state", `${JSON.stringify(odd)} cannot take the place of an id we made up: it needs 8 or more letters, digits, or one of . _ ~ -`);
       return {
         is: "settled", effect: effect.id, as: command.as, answer: command.answer,
         // The program was told that it went through. A person who says that it did not says that the guess was wrong.
