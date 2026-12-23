@@ -12,6 +12,10 @@ undo ls                              checkpoints, machines and effects
 undo review CHECKPOINT [--json]      what a commit would release, in full
 undo commit CHECKPOINT MANIFEST      release exactly what was reviewed, and give up every other branch
 undo back MACHINE CHECKPOINT         put the machine back, and discard what it asked for since
+undo hold MACHINE [LABEL]            save the machine, memory included, and put it to sleep while a person
+                                     decides: it holds no processors and no worker's memory; what it
+                                     still costs is its disks and its saved memory in the pool. A
+                                     commit wakes it, and the same process carries on
 undo fork CHECKPOINT                 another machine from there, on a branch of its own
 undo settle EFFECT sent|rejected     say what became of an effect in doubt
 undo pass EFFECT                     let the effects after a rejected one go on without it
@@ -86,10 +90,20 @@ switch (verb) {
     const { effects } = await gateway.ledger();
     const released = effects.filter((effect) => path.some(({ id }) => id === effect.segment));
     console.log(released.map(line).join("\n") || "  nothing");
+    let failed = false;
     if (released.some((effect) => effect.state !== "sent" && !effect.passed)) {
       console.error("NOT all of it was sent. Say what became of an unknown one with `undo settle`, or let the rest go on past a rejected one with `undo pass`.");
-      process.exitCode = 1;
+      failed = true;
     }
+    // A commit works while the machine sleeps, and wakes it: the same process carries on where it slept. The commit
+    // itself has happened by now, so a wake that cannot be done is said, not failed.
+    try {
+      const ms = await withMachines((c) => c.wake(need(0)));
+      if (ms !== undefined) console.error(`awake after ${ms.toFixed(0)} ms; the same process carries on`);
+    } catch (error) {
+      console.error(`committed, but it did not wake: ${error instanceof Error ? error.message : error}`);
+    }
+    if (failed) process.exitCode = 1;
     break;
   }
   case "back": {
@@ -97,6 +111,14 @@ switch (verb) {
     console.log(machine.id);
     console.error(`running again after ${ms.toFixed(0)} ms`);
     if (left.length) console.error(`This could NOT be taken back, it left before the undo:\n${left.map(line).join("\n")}`);
+    break;
+  }
+  case "hold": {
+    const { checkpoint, checkpoint_ms, sleep_ms } = await withMachines((c) => c.hold(need(0), rest[1]));
+    console.log(checkpoint);
+    console.error(`saved in ${checkpoint_ms.toFixed(0)} ms, asleep ${sleep_ms.toFixed(0)} ms more`);
+    console.error("it costs nothing now but its disks and its saved memory in the pool");
+    console.error("commit when the person has decided: the machine wakes, the same process carries on");
     break;
   }
   case "fork":

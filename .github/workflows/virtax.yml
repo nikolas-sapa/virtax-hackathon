@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [01-platform, 02-session, 03-outbox, 04-three-copies, 05-normal-programs]
+        test: [01-platform, 02-session, 03-outbox, 04-three-copies, 05-normal-programs, 07-hold]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -9,6 +9,7 @@ import { type MachineId, connect } from "virtax";
 import { control } from "virtax/testing";
 import { Controller } from "../src/controller.ts";
 import { operatorsDoor } from "../src/gateway.ts";
+import { manifestOf } from "../src/ledger.ts";
 import { operator } from "../src/operator.ts";
 import { Sender } from "../src/sender.ts";
 import { Store } from "../src/store.ts";
@@ -117,4 +118,34 @@ test("a capture that fails opens the gate again", async (t) => {
   await client.machine.remove(agent.id as MachineId);
   await assert.rejects(controller.checkpoint(agent.id));
   assert.equal(store.ledger.gated.size, 0);
+});
+
+test("hold puts the agent to sleep with its effects held, and a commit wakes the same machine", async (t) => {
+  const { client, controller, store, agent, ran } = await setUp(t);
+  store.run({ do: "ask", machine: agent.id, key: "k", route: "pay", body: "{}" });
+  const { checkpoint, checkpoint_ms, sleep_ms } = await controller.hold(agent.id, "waiting");
+  assert.ok(checkpoint_ms >= 0 && sleep_ms >= 0);
+  assert.equal((await client.machine.get(agent.id)).phase, "hibernated");
+  assert.equal([...store.ledger.effects.values()][0]!.state, "held", "the sleep leaves the gateway's held effects alone");
+
+  // The person decides while the machine sleeps: the commit is the gateway's alone, and wakes the machine.
+  store.run({ do: "commit", checkpoint, manifest: manifestOf(store.ledger, checkpoint) });
+  const woke = await controller.wake(checkpoint);
+  assert.ok(woke !== undefined && woke >= 0);
+  const awake = await client.machine.get(agent.id);
+  assert.equal(awake.id, agent.id, "the same machine carries on, not a copy made of it");
+  assert.equal(awake.phase, "running");
+  assert.ok(ran.includes(`${agent.id} /etc/undo/cut root`), "its dead connections are cut, as a copy's are");
+  assert.equal([...store.ledger.effects.values()][0]!.state, "approved", "and what the person committed is on its way");
+});
+
+test("a commit of another branch leaves a sleeping machine asleep, and one that runs is not woken", async (t) => {
+  const { client, controller, store, agent } = await setUp(t);
+  const { checkpoint } = await controller.hold(agent.id, "waiting");
+  const other = await controller.fork(checkpoint);
+  const won = (await controller.checkpoint(other.id)).checkpoint;
+  store.run({ do: "commit", checkpoint: won, manifest: manifestOf(store.ledger, won) });
+  assert.equal(await controller.wake(checkpoint), undefined, "its history was given up: waking it would run a dead history");
+  assert.equal((await client.machine.get(agent.id)).phase, "hibernated");
+  assert.equal(await controller.wake(won), undefined, "and a machine that was not asleep is not woken");
 });

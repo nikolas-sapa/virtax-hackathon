@@ -41,7 +41,14 @@ $ undo checkpoint $COPY repaired     # cp_4: the copy, once a fix has been tried
 $ undo review cp_4                  # what this copy would send, in full
 $ undo commit cp_4 eff_1,eff_2,…    # exactly that is sent, in order; every other copy is given up
 $ undo back $MACHINE cp_1           # or: put a machine back, and discard what it asked for since
+$ undo hold $MACHINE waiting        # or: saved, then asleep while a person decides; the commit wakes it
 ```
+
+While a person reads what an agent did, the agent's machine does not have to burn a worker. `undo hold` saves it,
+memory included, and hibernates it: it holds no processors and no memory on any worker, and the world keeps nothing
+new from it. A sleeping machine still costs what it keeps: its disks and its saved memory sit in the pool. When the
+person commits, the machine wakes and the same process carries on. Its connections died in the sleep, as a copy's
+do, and the same program sees an ordinary network error.
 
 ## What comes next: guess and rewind
 
@@ -107,6 +114,8 @@ No server? The [`virtax` workflow](.github/workflows/virtax.yml) does the same o
 ## How it uses virtax
 
 - **Points** are the checkpoints: memory, processes and disks at one instant. Undo and forks are machines started from them.
+- **Hibernate and wake** put an agent to sleep while a person decides: no processors and no worker's memory while it
+  waits, its disks and its saved memory in the pool, and it wakes into a world whose held effects went out.
 - **A host service** is the gateway. Machines reach it with egress shut, and `WhoIs` tells it which machine is asking.
 - **Exec and files in the machine** give ordinary programs the websites' names and our certificate, and after an undo close
   the connections that virtax's new address leaves dead.

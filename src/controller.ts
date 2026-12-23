@@ -97,6 +97,33 @@ export class Controller {
     return { checkpoint: segments.find((segment) => segment.point === point.id)!.id, ms: performance.now() - began };
   }
 
+  /** Checkpoints the machine and hibernates it: the agent costs nothing while a person decides. The gateway's held
+   *  effects are untouched by the sleep, and a person may commit while it sleeps; the commit wakes it. Asleep it
+   *  holds no processors and no worker's memory: what it still costs is its disks and its saved memory in the pool.
+   *  Its connections die in the sleep, as a copy's do. */
+  async hold(machine: string, label?: string): Promise<{ checkpoint: string; checkpoint_ms: number; sleep_ms: number }> {
+    const { checkpoint, ms } = await this.checkpoint(machine, label);
+    const began = performance.now();
+    await this.#client.machine.hibernate(machine as Machine["id"], { wait: true });
+    return { checkpoint, checkpoint_ms: ms, sleep_ms: performance.now() - began };
+  }
+
+  /** Wakes the machine that a person decided about while it slept: it carries on where it slept, the same process.
+   *  Its connections died in the sleep, as a copy's do, and the same program that lets a copy's go closes them.
+   *  Answers how long it took, or nothing when there is nothing to wake: no machine, none asleep, or one whose
+   *  history a commit of another branch gave up. */
+  async wake(checkpoint: string): Promise<number | undefined> {
+    const { segments } = await this.#gateway.ledger();
+    const id = segments.find(({ id }) => id === checkpoint)?.machine;
+    if (id === undefined || !segments.some((segment) => segment.machine === id && segment.state === "open")) return undefined;
+    const found = (await this.#client.machine.list({ labels: { [LABEL]: "machine" } })).find((machine) => machine.id === id);
+    if (found?.phase !== "hibernated") return undefined;
+    const began = performance.now();
+    await this.#client.machine.wake(found, { wait: true });
+    await this.#cut(found.id);
+    return performance.now() - began;
+  }
+
   /** Puts `machine` back to `checkpoint`. Run it again if it was cut short: it goes on from where it was. */
   async undo(machine: string, checkpoint: string): Promise<Undone> {
     const began = performance.now();
