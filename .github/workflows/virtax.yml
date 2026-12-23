@@ -56,7 +56,7 @@ jobs:
         run: |
           sudo journalctl --no-pager >everything.log
           grep -q 'COMMAND=.*src/cli.ts' everything.log || { echo "sudo's commands are not in the log: this check would see nothing"; exit 1; }
-          ! grep -F -f .virtax/.virtax-state/api-key everything.log | cut -c1-120
+          if grep -qF -f .virtax/.virtax-state/api-key everything.log; then echo "the key is in the server's log"; exit 1; fi
       - name: Logs of virtax
         if: failure()
         run: |
