@@ -1,4 +1,4 @@
-# The relay inside the machine: programs call the website on 127.0.0.1, and it asks the gateway over HTTPS.
+# The relay inside the machine: programs call the website on 127.0.0.2, and it asks the gateway over HTTPS.
 #
 # Every request is held here with a key of its own, kept in memory and in no file, so a copy of the machine
 # carries it. After a rewind only the relay's own connection to the gateway is dead: it asks again on a new
@@ -16,7 +16,10 @@
 # would with any server. What the restarted relay asks for itself is keyless, and is held as its own request:
 # it never takes another request's effect, and a person can always settle what a wrong guess stopped.
 #
-#   python3 relay.py GATEWAY [CERT KEY CA PORT]
+#   python3 relay.py GATEWAY [CERT KEY CA ADDRESS:PORT]
+#
+# Not on 127.0.0.1: when virtax starts a copy it writes the copy's own name over every such line of /etc/hosts, and
+# the websites' names would be gone.
 #
 # Runs as root, started by the controller before the first checkpoint, and survives being copied with it.
 import http.client
@@ -34,7 +37,7 @@ GATEWAY, GATE = (sys.argv[1].split(":") + ["443"])[:2]  # the gateway's address 
 CERT = sys.argv[2] if len(sys.argv) > 2 else "/etc/undo/site.pem"
 KEY = sys.argv[3] if len(sys.argv) > 3 else "/etc/undo/site.key"
 CA = sys.argv[4] if len(sys.argv) > 4 else "/etc/undo/ca.pem"
-PORT = int(sys.argv[5]) if len(sys.argv) > 5 else 443
+ADDRESS, PORT = (sys.argv[5] if len(sys.argv) > 5 else "127.0.0.2:443").split(":")
 
 # What we trust outside is the gateway alone; what the programs trust is the site's own certificate. We present
 # the site's own certificate as a client of the gateway's: it is how the gateway knows us from a program that
@@ -159,7 +162,7 @@ class Relay(http.server.BaseHTTPRequestHandler):
 
 
 http.server.ThreadingHTTPServer.allow_reuse_address = True
-gateway = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Relay)
+gateway = http.server.ThreadingHTTPServer((ADDRESS, int(PORT)), Relay)
 gateway.socket = serve.wrap_socket(gateway.socket, server_side=True)
-print(f"the relay listens on 127.0.0.1:{PORT}, asking {GATEWAY} for what the programs send", file=sys.stderr, flush=True)
+print(f"the relay listens on {ADDRESS}:{PORT}, asking {GATEWAY} for what the programs send", file=sys.stderr, flush=True)
 gateway.serve_forever()

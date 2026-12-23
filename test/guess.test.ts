@@ -81,7 +81,7 @@ async function setUp(t: TestContext) {
   // The gateway's second door is where a website's name answers: the relay asks the gateway there.
   const relay = spawn(python!, [
     join(import.meta.dirname, "../guest/relay.py"), `127.0.0.1:${gate + 1}`,
-    join(home, "site.pem"), join(home, "site.key"), join(home, "ca.pem"), String(relayPort),
+    join(home, "site.pem"), join(home, "site.key"), join(home, "ca.pem"), `127.0.0.1:${relayPort}`,
   ]);
   const said: string[] = [];
   relay.stderr!.on("data", (chunk: Buffer) => said.push(String(chunk)));

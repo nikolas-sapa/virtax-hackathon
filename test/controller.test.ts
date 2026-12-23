@@ -133,7 +133,7 @@ test("a capture that fails opens the gate again", async (t) => {
 test("a machine of another image has the relay in it before its first checkpoint", async (t) => {
   const { controller, agent, ran, files } = await setUp(t, { script: "the relay", cert: "THE CERT", key: "THE KEY" });
   const text = (path: string): string => Buffer.from(files(agent.id).get(path)!.bytes!).toString();
-  assert.match(text("/etc/hosts"), /^127\.0\.0\.1 a\.example b\.example$/m, "the websites' names lead to the relay");
+  assert.match(text("/etc/hosts"), /^127\.0\.0\.2 a\.example b\.example$/m, "the websites' names lead to the relay");
   assert.equal(text("/etc/undo/relay.py"), "the relay");
   assert.equal(text("/etc/undo/site.pem"), "THE CERT");
   assert.equal(files(agent.id).get("/etc/undo/site.key")!.mode! & 0o777, 0o600);

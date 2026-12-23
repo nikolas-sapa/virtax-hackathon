@@ -100,7 +100,7 @@ export class Controller {
     await fs.write(id, "/etc/undo/site.key", relay.key, { mode: 0o600, ...root });
     await fs.write(id, RELAY, relay.script, { mode: 0o755, ...root });
     for (const path of bundles) await add(path, ca);
-    await add("/etc/hosts", `127.0.0.1 ${sites.join(" ")}\n`);
+    await add("/etc/hosts", `127.0.0.2 ${sites.join(" ")}\n`);
     if (!(await this.#ran(id, ["sh", "-c", `nohup python3 ${RELAY} ${address} >>/tmp/undo-relay.log 2>&1 &`]))) {
       throw new Error(`machine ${id} did not start the relay`);
     }
