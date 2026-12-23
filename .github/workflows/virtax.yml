@@ -28,18 +28,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [01-platform, 02-session, 03-outbox, 04-three-copies, 05-normal-programs, 06-guess]
+        test: [01-platform, 02-session, 03-outbox, 04-three-copies, 05-normal-programs, 06-guess, 09-declined]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts --omit=dev
       - name: Install virtax and the gateway
-        # The guess test needs a route that names a guess; the others run on the plain routes.
+        # The guess tests need a route that names a guess; the others run on the plain routes.
         run: |
           df -h /
           if [ "${{ matrix.test }}" = "06-guess" ]; then
             export ROUTES='{ "api.payments.example" = { url = "http://127.0.0.1:9300", guess = "{\"status\":\"paid\"}" } }' SITES=api.payments.example
+          elif [ "${{ matrix.test }}" = "09-declined" ]; then
+            export ROUTES='{ "api.payments.example" = { url = "http://127.0.0.1:9200", idempotent = true, guess = "{\"status\":\"paid\",\"id\":\"@id\"}" }, "api.shipping.example" = { url = "http://127.0.0.1:9200", idempotent = true } }' SITES="api.payments.example api.shipping.example"
           fi
           infra/up.sh
       - name: ${{ matrix.test }}
@@ -55,6 +57,7 @@ jobs:
         if: failure()
         run: |
           sudo cat /var/lib/virtax/services/host/undo/log || true
+          sudo journalctl -u undo-watcher -n 100 --no-pager
           sudo journalctl -u 'virtax-*' -n 200 --no-pager
       - name: The server's network
         if: failure()
