@@ -208,6 +208,9 @@ test("a checkpoint may fall while a program waits for its guess, and nothing rea
   const ticket = await closeGate("a");
   await soon(100);
   await operate.run({ do: "seal", machine: "a", ticket, point: "p" });
+  const { segments, effects } = await operate.ledger();
+  const checkpoint = segments.findLast((segment) => segment.state === "sealed")!;
+  assert.equal(effects[0]!.segment, checkpoint.id, "the checkpoint fell while the request was mid-flight, and holds it");
   assert.deepEqual((await waiting).body, { status: "paid" }, "the guess came once the machine was saved");
   assert.equal(arrived.length, 0);
 });

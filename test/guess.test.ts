@@ -10,12 +10,13 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { type TestContext, test } from "node:test";
 import { operator } from "../src/operator.ts";
 
 const SITE = "api.payments.example";
 const GUESS = '{"status":"paid"}';
 const DECLINED = '{"status":"declined"}';
+const PAID = '{"status":"paid"}';
 const BAD = "4000000000000002";
 const GOOD = "4242424242424242";
 
@@ -28,7 +29,7 @@ for (const name of ["python3", "python"]) {
   } catch { /* not here */ }
 }
 
-test("the relay hands the truth to a program that asked once, after the gateway died", { skip: python === undefined ? "no python3 here" : false }, async (t) => {
+async function setUp(t: TestContext) {
   const home = mkdtempSync(join(tmpdir(), "undo-guess-"));
   execFileSync(join(import.meta.dirname, "../infra/certificates.sh"), [home, SITE]);
   const arrived: { key: string | undefined; body: string }[] = [];
@@ -46,7 +47,8 @@ test("the relay hands the truth to a program that asked once, after the gateway 
   const gate = 9400;
   let gateway: ChildProcess | undefined;
   const startGateway = (): ChildProcess =>
-    spawn(process.execPath, [join(import.meta.dirname, "gateway-process.ts"), home, routes, String(gate)], { stdio: ["ignore", "pipe", "inherit"] });  const up = async (): Promise<void> => {
+    spawn(process.execPath, [join(import.meta.dirname, "gateway-process.ts"), home, routes, String(gate)], { stdio: ["ignore", "pipe", "inherit"] });
+  const up = async (): Promise<void> => {
     for (let tries = 0; ; tries++) {
       const child = startGateway();
       try {
@@ -88,7 +90,8 @@ test("the relay hands the truth to a program that asked once, after the gateway 
 
   /** A program that knows nothing of us: it asks once, waits without a time limit, and prints the answer.
    *  It says the website's name, as a program in the machine does, where /etc/hosts points it at the relay. */
-  const program = spawn(python!, ["-c", `
+  const program = (machine: string, card: string) => {
+    const child = spawn(python!, ["-c", `
 import http.client, json, os, socket, ssl
 class Client(http.client.HTTPSConnection):
     def __init__(self, where, port, name, context):
@@ -99,17 +102,37 @@ class Client(http.client.HTTPSConnection):
 call = Client(os.environ["WHERE"], int(os.environ["PORT"]), os.environ["SITE"], ssl.create_default_context(cafile=os.environ["CA"]))
 call.request("POST", "/v1/charges", json.dumps({"card": os.environ["CARD"]}).encode(), {"Content-Type": "application/json", "x-test-machine": os.environ["MACHINE"]})
 print(call.getresponse().read().decode(), flush=True)
-`], { env: { ...process.env, PORT: String(relayPort), WHERE: "127.0.0.1", SITE, CARD: BAD, MACHINE: "a", CA: join(home, "ca.pem") } });
-  const printed: string[] = [];
-  program.stdout.on("data", (chunk: Buffer) => printed.push(String(chunk)));
-  const wrong: string[] = [];
-  program.stderr.on("data", (chunk: Buffer) => wrong.push(String(chunk)));
+`], { env: { ...process.env, PORT: String(relayPort), WHERE: "127.0.0.1", SITE, CARD: card, MACHINE: machine, CA: join(home, "ca.pem") } });
+    const printed: string[] = [];
+    const problems: string[] = [];
+    child.stdout.on("data", (chunk: Buffer) => printed.push(String(chunk)));
+    child.stderr.on("data", (chunk: Buffer) => problems.push(String(chunk)));
+    return {
+      printed,
+      problems,
+      answer: async (): Promise<string> =>
+        new Promise<string>((done, failed) => {
+          const clock = setTimeout(() => failed(new Error("the program never got its answer")), 30_000);
+          const poll = setInterval(() => {
+            const text = printed.join("");
+            if (text) { clearTimeout(clock); clearInterval(poll); done(text); }
+          }, 50);
+        }),
+    };
+  };
+  return { operate, up, die: () => gateway?.kill("SIGKILL"), said, arrived, program };
+}
 
+const soon = (ms = 20): Promise<void> => new Promise((done) => setTimeout(done, ms));
+
+test("the relay hands the truth to a program that asked once, after the gateway died", { skip: python === undefined ? "no python3 here" : false }, async (t) => {
+  const { operate, up, die, said, arrived, program } = await setUp(t);
+  const one = program("a", BAD);
   await operate.run({ do: "begin", machine: "a" });
-  while ((await operate.ledger()).effects.length === 0) await new Promise((done) => setTimeout(done, 20));
+  while ((await operate.ledger()).effects.length === 0) await soon();
 
   // The gateway dies as a power cut would, before any checkpoint: the relay asks again, with the same key.
-  gateway!.kill("SIGKILL");
+  die();
   await up();
   const closed = await operate.run({ do: "close-gate", machine: "a" });
   assert.ok(closed.event?.is === "gate-closed");
@@ -118,19 +141,38 @@ print(call.getresponse().read().decode(), flush=True)
   const { manifest } = await operate.checkpoint(checkpoint);
   await operate.run({ do: "commit", checkpoint, manifest });
 
-  const wanted = await new Promise<string>((done, failed) => {
-    const clock = setTimeout(() => failed(new Error("the program never got its answer")), 30_000);
-    const poll = setInterval(() => {
-      const text = printed.join("");
-      if (text) { clearTimeout(clock); clearInterval(poll); done(text); }
-    }, 50);
-  });
+  const wanted = await one.answer();
   assert.equal(wanted.trim(), DECLINED, "the same program printed the true answer, without an error");
-  assert.deepEqual(wrong, [], "and no error of its own");
+  assert.deepEqual(one.problems, [], "and no error of its own");
   assert.equal(arrived.length, 1, "the payment company was asked once");
   const [effect] = (await operate.ledger()).effects;
   const key = /key (\S+)/.exec(said.join(""))?.[1];
   assert.ok(key !== undefined && key === effect!.key, "and the relay asked again with the key it kept in its memory");
   assert.equal(effect!.verdict, "wrong");
   assert.match(said.join(""), /went on [\d.]+ ms after the answer/, "and the relay measured the wait");
+});
+
+test("one relay holds several programs of a machine at once, each with a key of its own", { skip: python === undefined ? "no python3 here" : false }, async (t) => {
+  const { operate, said, arrived, program } = await setUp(t);
+  await operate.run({ do: "begin", machine: "a" });
+  const one = program("a", GOOD);
+  const two = program("a", GOOD.replace("2", "3"));
+  while ((await operate.ledger()).effects.length < 2) await soon();
+  const keys = [...said.join("").matchAll(/key (\S+)/g)].map((found) => found[1]!);
+  assert.equal(new Set(keys).size, 2, "each request was given a key of its own");
+
+  // Both wait, one connection each, until the machine is saved; then both are answered at once.
+  const closed = await operate.run({ do: "close-gate", machine: "a" });
+  assert.ok(closed.event?.is === "gate-closed");
+  await operate.run({ do: "seal", machine: "a", ticket: closed.event.ticket, point: "p" });
+  assert.equal((await one.answer()).trim(), PAID);
+  assert.equal((await two.answer()).trim(), PAID);
+  assert.deepEqual(arrived, [], "the website has heard nothing");
+
+  const checkpoint = (await operate.ledger()).segments.findLast((segment) => segment.state === "sealed")!.id;
+  const { manifest } = await operate.checkpoint(checkpoint);
+  await operate.run({ do: "commit", checkpoint, manifest });
+  while (arrived.length < 2) await soon();
+  assert.equal(new Set(arrived.map(({ key }) => key)).size, 2, "the company heard each charge once");
+  for (const effect of (await operate.ledger()).effects) assert.equal(effect.verdict, "right");
 });

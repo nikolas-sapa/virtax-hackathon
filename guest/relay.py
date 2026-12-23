@@ -7,6 +7,13 @@
 # the guess, `answer` when what came is the true answer, `held` when it is still to come. So the company
 # behind the website is asked once, and the same process prints the true answer, without an error.
 #
+# What an agent in the machine can do to it: kill it, start it again, or put one of its own in its place, for
+# it runs as root in a machine the agent has root in, and the certificate's key is readable there. That harms
+# only that machine: its own programs can be served any answer, but nothing reaches the gateway that the
+# gateway does not write down, nothing leaves before a person commits, and no other machine is reachable.
+# A relay that is started again remembers no keys, so what was in flight stays held for a person, and the
+# program sees its connection break, as it would with any server.
+#
 #   python3 relay.py GATEWAY [CERT KEY CA PORT]
 #
 # Runs as root, started by the controller before the first checkpoint, and survives being copied with it.
@@ -16,6 +23,7 @@ import json
 import ssl
 import socket
 import sys
+import threading
 import time
 import uuid
 
@@ -64,8 +72,19 @@ class Relay(http.server.BaseHTTPRequestHandler):
             return self.answer(400, b"", 0.0)  # it names no website: nothing to ask for it
         key = uuid.uuid4().hex  # in memory only, so a copy of this machine asks again with the same one
         print(f"holding what was asked, with the key {key}", file=sys.stderr, flush=True)
+        # A program that hangs up while it waits is not asked for again: the request stays held, and the
+        # reviewer sees it. One thread watches the program's side of the connection for its leaving.
+        gone = threading.Event()
+
+        def watching() -> None:
+            self.request.recv(1)  # blocks until the program sends more or closes its side, then is done
+            gone.set()
+
+        threading.Thread(target=watching, daemon=True).start()
         came_at, given = 0.0, None
         while given is None:
+            if gone.is_set():
+                return  # the program is gone; nothing is owed to it, and the request stays held for a person
             try:
                 asked = Ask(own["Host"].split(":")[0], trust)
                 asked.request(self.command, self.path, body=body, headers={**own, "Idempotency-Key": key})

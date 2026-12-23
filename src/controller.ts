@@ -80,6 +80,14 @@ export class Controller {
       await add("/etc/hosts", `${address} ${sites.join(" ")}\n`);
       return;
     }
+    // The relay is installed for every image, but it needs python3 to run. An image that has none is not
+    // guessed into: its programs are held the ordinary way, and the operator sees so here, at the start.
+    if (!(await this.#ran(id, ["python3", "--version"]))) {
+      console.error(`machine ${id} has no python3, so it cannot run the relay: its programs are held the ordinary way, and none of them is given a guess`);
+      for (const path of bundles) await add(path, ca);
+      await add("/etc/hosts", `${address} ${sites.join(" ")}\n`);
+      return;
+    }
     // The websites' names stay in the machine, at the relay. It asks the gateway under their names, with the
     // site's own certificate; a program with root could read that key and fool only its own machine's programs.
     await fs.write(id, "/etc/undo/site.pem", relay.cert, { mode: 0o600, ...root });
@@ -87,11 +95,9 @@ export class Controller {
     await fs.write(id, RELAY, relay.script, { mode: 0o755, ...root });
     for (const path of bundles) await add(path, ca);
     await add("/etc/hosts", `127.0.0.1 ${sites.join(" ")}\n`);
-    const started = await this.#client.machine.spawn(
-      id, ["sh", "-c", `nohup python3 ${RELAY} ${address} >>/tmp/undo-relay.log 2>&1 &`], { signal: AbortSignal.timeout(10_000), timeout: 5 },
-    );
-    await started.end();
-    await started.exit;
+    if (!(await this.#ran(id, ["sh", "-c", `nohup python3 ${RELAY} ${address} >>/tmp/undo-relay.log 2>&1 &`]))) {
+      throw new Error(`machine ${id} did not start the relay`);
+    }
   }
 
   async checkpoint(machine: string, label?: string): Promise<{ checkpoint: string; ms: number }> {
@@ -198,18 +204,23 @@ export class Controller {
   async #cut(id: Machine["id"]): Promise<void> {
     // The machine is the agent's, who may have put anything in its place: we give it a few seconds, keep nothing it
     // writes and show none of it. It must not stop an undo, but we say so when it has not worked.
+    if (!(await this.#ran(id, [CUT]))) console.error(`Connections from before the checkpoint may still be open in ${id}: the program that closes them did not succeed`);
+  }
+
+  /** Runs `command` in the machine as root, and says whether it succeeded, in a few seconds at most. */
+  async #ran(id: Machine["id"], command: readonly string[]): Promise<boolean> {
     const signal = AbortSignal.timeout(5_000);
     const drop = async (stream: AsyncIterable<unknown>): Promise<void> => {
       for await (const _ of stream);
     };
     const done = async (): Promise<boolean> => {
-      const cut = await this.#client.machine.spawn(id, [CUT], { signal, timeout: 5 });
-      await cut.end();
-      const [exit] = await Promise.all([cut.exit, drop(cut.output), drop(cut.errors)]);
+      const run = await this.#client.machine.spawn(id, [...command], { signal, timeout: 5 });
+      await run.end();
+      const [exit] = await Promise.all([run.exit, drop(run.output), drop(run.errors)]);
       return "code" in exit && exit.code === 0;
     };
     const late = new Promise<false>((say) => signal.addEventListener("abort", () => say(false), { once: true }));
-    if (!(await Promise.race([done().catch(() => false), late]))) console.error(`Connections from before the checkpoint may still be open in ${id}: the program that closes them did not succeed`);
+    return Promise.race([done().catch(() => false), late]);
   }
 
   async #discard(id: string): Promise<void> {
