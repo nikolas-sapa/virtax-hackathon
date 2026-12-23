@@ -301,6 +301,10 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
           for (const waited of guest.memory) {
             if (waited.route !== "shop" || waited.said === "truth" || waited.key !== effect.key) continue;
             if (waited.said === "guess" && !waited.retrying) continue;
+            // Only the machine that holds this very effect is told: a program's answer comes from its own history,
+            // never from another branch's effect that carries the same key. A key sat in a guest's memory before
+            // its effect existed, and a fork carried it over: that guest is told when its own effect is settled.
+            if (!effectsOn(ledger, ledger.open.get(guest.id)!).some((each) => each.id === effect.id)) continue;
             if (said === "wrong") run({ do: "told", effect: effect.id });
             guest.memory = guest.memory.map((asked) => (asked === waited ? { ...asked, id: effect.id, said: "truth" } : asked));
           }
