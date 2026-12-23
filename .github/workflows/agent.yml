@@ -1,0 +1,32 @@
+# The demo with an agent in place of our own fixes, on a real virtax. A pull request must not cost money or hold a
+# key, so a stand-in answers for the model here: this checks everything around the model, and says nothing of it.
+name: agent
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feature/**"]
+    paths: ["demo/**", "killtests/04-three-copies.sh", "killtests/model.ts", "package*.json", ".github/workflows/agent.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: agent-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  stand-in:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: infra/up.sh
+      - name: The demo, with a stand-in for the model
+        timeout-minutes: 5
+        run: |
+          source .virtax/env
+          echo "::add-mask::$VIRTAX_API_KEY"
+          node killtests/model.ts 9400 &
+          AGENT=yes ANTHROPIC_API_KEY=none ANTHROPIC_BASE_URL=http://127.0.0.1:9400 killtests/04-three-copies.sh
+      - if: always()
+        run: tail -n +1 .results/agent-*.steps
