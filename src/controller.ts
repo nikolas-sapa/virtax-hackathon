@@ -142,6 +142,12 @@ export class Controller {
     return this.#from(this.#sealed((await this.#gateway.ledger()).segments, checkpoint), {});
   }
 
+  /** Whether a copy that was put back instead of `machine` runs already: an undo that was done. A watcher that
+   *  lost its memory and starts again sees this, and does not put a second copy there. */
+  async insteadOf(machine: string): Promise<boolean> {
+    return (await this.#client.machine.list({ labels: { [INSTEAD_OF]: machine } })).length > 0;
+  }
+
   /** Removes the machines whose history is over: undone, or on a branch that lost. */
   async clean(): Promise<string[]> {
     const { segments } = await this.#gateway.ledger();

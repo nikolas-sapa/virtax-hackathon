@@ -125,6 +125,7 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
       lines.took(machine, socket);
       return held(response, ledger.open.get(machine)!, (effect) => (key ? effect.key === key : effect.key === undefined));
     }
+    crashPoint("after-asked");
 
     // A route that names a guess: the program waits here for its answer, and the machine is SAVED while it does.
     // Nothing is taken in `lines` for this request, so the checkpoint may fall. The guess is served once the

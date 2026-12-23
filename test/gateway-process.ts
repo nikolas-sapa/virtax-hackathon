@@ -8,7 +8,7 @@ import { Lines } from "../src/lines.ts";
 import { type Routes, Sender } from "../src/sender.ts";
 import { Store } from "../src/store.ts";
 
-const [home, routesText, at] = process.argv.slice(2) as [string, string, string?];
+const [home, routesText, at, sites] = process.argv.slice(2) as [string, string, string?, string?];
 const routes = JSON.parse(routesText) as Routes;
 const store = new Store(join(home, "ledger.db"));
 const sender = new Sender(store, routes);
@@ -23,7 +23,9 @@ const tls = existsSync(join(home, "site.pem")) ? { cert: readFileSync(join(home,
 const door: RequestListener = (request, response) => {
   const machine = request.headers["x-test-machine"];
   delete request.headers["x-test-machine"];
-  void machinesDoor(store, routes, async () => (typeof machine === "string" ? machine : undefined), tls ? ["api.payments.example"] : [], lines)(request, response);
+  // The sites are the hosts that stand for websites here; without TLS, a test names them itself.
+  const called = sites ? sites.split(",") : tls ? ["api.payments.example"] : [];
+  void machinesDoor(store, routes, async () => (typeof machine === "string" ? machine : undefined), called, lines)(request, response);
 };
 const ports: number[] = [];
 const base = at ? Number(at) : 0;
