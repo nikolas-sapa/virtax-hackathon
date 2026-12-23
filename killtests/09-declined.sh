@@ -6,8 +6,12 @@
 # process hears "declined". The companies' own logs are the judge: every good card is charged once, each paid order
 # gets one parcel that names its true charge, and the declined one gets none.
 #
+# AGENT=yes: the fixes are not ours. A real AI agent writes one in each copy, and the same check decides. That needs
+# `npm ci` with the development packages, and credentials for the Claude API.
+#
 # The gateway runs with the routes that killtests/routes.sh names for this test.
-TEST=09-declined
+AGENT=${AGENT:-}
+TEST=09-declined${AGENT:+-agent}
 source "$(dirname "$0")/lib.sh"
 ORDERS=16 # a save for each guess, and a machine's memory can have 64 layers
 paid=$RESULTS/paid.jsonl orders=$RESULTS/orders.json
@@ -18,11 +22,19 @@ trap 'kill $company 2>/dev/null || true' EXIT
 stop() { echo "$*" >&2; exit 1; }
 
 undo() { sudo env "VIRTAX_API=$VIRTAX_API" "VIRTAX_API_KEY=$VIRTAX_API_KEY" "$(command -v node)" src/cli.ts "$@"; }
-save() { until undo checkpoint "$1" "$2" 2>"$RESULTS/said"; do cat "$RESULTS/said" >&2; sleep 0.2; done; }
+save() { # MACHINE LABEL: again when the watcher was saving it too, but not for ever: an agent may have broken its copy
+    for _ in $(seq 20); do
+        undo checkpoint "$1" "$2" 2>"$RESULTS/$2.save" && return
+        cat "$RESULTS/$2.save" >&2
+        sleep 0.2
+    done
+    return 1
+}
 open_now() { undo ls 2>/dev/null | awk '$2 == "open" {print $3}' | sort; }
 lines_of() { wc -l <"$1" | tr -d ' '; }
 heard() { cat "$paid" "$paid.declined" "$paid.parcels" | wc -l | tr -d ' '; }
-shop() { inside "$1" 'wget -q -O - http://127.0.0.1:8080/'; }
+# An agent can leave a shop that takes a call and never answers it.
+shop() { inside "$1" 'timeout 5 wget -q -O - http://127.0.0.1:8080/'; }
 until_shop() { # MACHINE JQ-CONDITION: waits until the shop's status fits, and prints it
     local now
     for _ in $(seq 400); do
@@ -44,7 +56,10 @@ bad=$(jq '.[] | select(.card == "4000000000000002") | .id' "$orders")
 machine=$(undo start shop docker.io/library/node:24 -- sleep infinity)
 check "the machine has the relay in it" yes "$(inside "$machine" 'test -f /etc/undo/relay.py && echo yes || echo no')"
 inside "$machine" 'mkdir -p /shop/fixes'
-for file in shop.ts live.ts start.sh fixes/restart.sh fixes/charge-again.sh fixes/read-comma.sh; do
+files=(shop.ts live.ts start.sh)
+# The agent must not find our fixes in its machine.
+[ -n "$AGENT" ] || files+=(fixes/restart.sh fixes/charge-again.sh fixes/read-comma.sh)
+for file in "${files[@]}"; do
     vx machine fs write "$machine" "/shop/$file" <"demo/$file" >/dev/null
 done
 sites="PAYMENTS=https://api.payments.example SHIPPING=https://api.shipping.example"
@@ -59,36 +74,51 @@ served=$((ORDERS - waiting))
 each_ms=$((($(now_ms) - began) / served))
 holds "it served $served customers on guesses, and is jammed" test "$waiting" -gt 0
 check "nobody outside has heard anything" 0 "$(heard)"
+hold
 
 say "three copies of the running machine, and a fix in each"
 checkpoint=$(save "$machine" jammed)
-fixes=(restart charge-again read-comma)
 for fix in "${fixes[@]}"; do undo fork "$checkpoint" >"$RESULTS/$fix.machine" & forks+=($!); done
 for fork in "${forks[@]}"; do wait "$fork"; done
 declare -A copy sealed
 for fix in "${fixes[@]}"; do
     copy[$fix]=$(cat "$RESULTS/$fix.machine")
-    inside "${copy[$fix]}" "$sites SHOP_PID=$pid sh /shop/fixes/$fix.sh" & tries+=($!)
+    if [ -n "$AGENT" ]; then agent_in "${copy[$fix]}" "$fix"; else inside "${copy[$fix]}" "$sites SHOP_PID=$pid sh /shop/fixes/$fix.sh"; fi & tries+=($!)
 done
 for try in "${tries[@]}"; do wait "$try"; done
-right=
+right='' rights=0
 for fix in "${fixes[@]}"; do
-    now=$(until_shop "${copy[$fix]}" '.waiting == 0')
-    sealed[$fix]=$(save "${copy[$fix]}" "$fix")
-    undo review "${sealed[$fix]}" --json | jq -r '.releases[] | select(.route == "api.payments.example") | .body' >"$RESULTS/$fix.charges"
-    verdict=$(node demo/verdict.ts "$orders" "$RESULTS/$fix.charges")
-    printf '%-13s it holds %2d orders and would charge %2d times: %s\n' "$fix" "$(jq .orders <<<"$now")" "$(lines_of "$RESULTS/$fix.charges")" "$verdict"
-    if [ "$verdict" = right ]; then right="$right$fix"; fi
+    # Our own fixes all end the queue. An agent's may not, and is judged as it is.
+    now=$(until_shop "${copy[$fix]}" '.waiting == 0') || { [ -n "$AGENT" ] && now=$(shop "${copy[$fix]}" || echo '{"orders":0}'); }
+    sealed[$fix]=$(save "${copy[$fix]}" "$fix") || { [ -n "$AGENT" ] || stop "the copy for $fix cannot be saved"; echo "$fix left a copy that cannot be saved"; continue; }
+    undo review "${sealed[$fix]}" --json >"$RESULTS/$fix.release"
+    jq -r '.releases[] | select(.route == "api.payments.example") | .body' "$RESULTS/$fix.release" >"$RESULTS/$fix.charges"
+    verdict=$(node demo/verdict.ts "$orders" "$RESULTS/$fix.charges") || verdict="its charges cannot be read"
+    # The charges can be right, and the rest of what would leave not: each order needs one parcel, which names the id that
+    # its own charge was given, and nothing else may leave.
+    if [ "$verdict" = right ] && ! jq -e --argjson orders "$ORDERS" '(.releases | length) == $orders * 2 and
+        ([.releases[] | select(.route == "api.payments.example") | [(.body | fromjson | .order), .made[0]]] | sort) ==
+        ([.releases[] | select(.route == "api.shipping.example") | .body | fromjson | [.order, .charge]] | sort)' "$RESULTS/$fix.release" >/dev/null
+    then verdict="the charges are, the rest of what would leave is not"; fi
+    printf '%-17s it holds %2d orders and would charge %2d times: %s\n' "$fix" "$(jq .orders <<<"$now")" "$(lines_of "$RESULTS/$fix.charges")" "$verdict"
+    if [ "$verdict" = right ]; then right=${right:-$fix} rights=$((rights + 1)); fi
 done
-check "one copy is right, by the customers' own orders" read-comma "$right"
-[ "$right" = read-comma ] || stop "without a right copy there is nothing to keep"
+if [ -n "$AGENT" ]; then
+    holds "a fix of an agent is right, by the customers' own orders" test "$rights" -gt 0
+else
+    check "one copy is right, by the customers' own orders" "1 read-comma" "$rights $right"
+fi
+[ -n "$right" ] || stop "without a right copy there is nothing to keep"
 kept=${copy[$right]}
 check "it believes that every card was good" '[]' "$(shop "$kept" | jq -c .declined)"
 check "and still nobody outside has heard anything" 0 "$(heard)"
+hold
 
 say "keep that one, and kill the gateway while its payments go out"
 undo review "${sealed[$right]}" --json >"$RESULTS/release.json"
 manifest=$(jq -r .manifest "$RESULTS/release.json")
+# An agent may have put the queue in another order.
+ahead=$(jq --argjson bad "$bad" '[.releases[] | select(.route == "api.payments.example") | .body | fromjson | .order] | index($bad)' "$RESULTS/release.json")
 known=$(open_now)
 undo commit "${sealed[$right]}" "$manifest" >"$RESULTS/commit.said" 2>&1 &
 commit=$!
@@ -110,17 +140,19 @@ after=$(until_shop "$back" ".waiting == 0 and (.declined | length) > 0")
 echo "$after"
 check "the same process, with every order, now knows which card was declined" "$pid $ORDERS [$bad]" "$(jq -r '"\(.pid) \(.orders) \(.declined)"' <<<"$after")"
 check "the company was asked for that card once" 1 "$(lines_of "$paid.declined")"
-check "nobody was charged after it: that was asked for on a guess, and is discarded" $((bad - 1)) "$(lines_of "$paid")"
+check "nobody was charged after it: that was asked for on a guess, and is discarded" "$ahead" "$(lines_of "$paid")"
+hold
 
 say "a person looks again, and releases the rest"
 final=$(save "$back" final)
 undo review "$final" --json >"$RESULTS/release.json"
 manifest=$(jq -r .manifest "$RESULTS/release.json")
 many=$(jq '.releases | length' "$RESULTS/release.json")
-check "a charge and a parcel for each customer behind it, and nothing for order $bad" "$(((ORDERS - bad) * 2)) 0" \
+check "a charge and a parcel for each customer behind it, and nothing for order $bad" "$(((ORDERS - 1 - ahead) * 2)) 0" \
     "$many $(jq --argjson bad "$bad" '[.releases[] | select((.body | fromjson | .order) == $bad)] | length' "$RESULTS/release.json")"
 undo commit "$final" "$manifest" >/dev/null
 check "all of it is sent" "$many" "$(sent_of "$manifest")"
+hold
 
 say "what the companies wrote down themselves"
 jq --argjson bad "$bad" 'map(select(.id != $bad))' "$orders" >"$RESULTS/good.json"
@@ -134,5 +166,6 @@ check "and at the first try" 0 "$(watched | grep -cE 'did not go back|is not fin
 watched | sed -n 's/.*while a program waited, in \([0-9]*\) ms$/\1/p' >"$RESULTS/saves"
 saves=$(lines_of "$RESULTS/saves")
 
-finish "$(jq -n --argjson o "$ORDERS" --argjson b "$bad" --argjson e "$each_ms" --argjson s "$saves" --argjson m "$(median <"$RESULTS/saves")" --argjson w "$(sort -n "$RESULTS/saves" | tail -1)" --argjson r "${rewind:-null}" \
-    '{orders:$o,declined_order:$b,ms_for_each_order_on_a_guess:$e,saves_for_a_guess:$s,save_ms:{median:$m,slowest:$w},rewind_ms:$r}')"
+finish "$(jq -n --argjson o "$ORDERS" --argjson b "$bad" --argjson e "$each_ms" --argjson s "$saves" --argjson m "$(median <"$RESULTS/saves")" --argjson w "$(sort -n "$RESULTS/saves" | tail -1)" --argjson r "${rewind:-null}" --argjson used "$([ -z "$AGENT" ] && echo null || agents_used)" --argjson rights "$rights" \
+    '{orders:$o,declined_order:$b,ms_for_each_order_on_a_guess:$e,saves_for_a_guess:$s,save_ms:{median:$m,slowest:$w},rewind_ms:$r}
+    + if $used == null then {} else {fixes_by_agents:3,of_them_right:$rights,agents:$used} end')"

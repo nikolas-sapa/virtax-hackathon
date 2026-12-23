@@ -37,6 +37,23 @@ from_point() {
 # What the watcher has said since this test began: the server may have been used before.
 watched() { sudo journalctl -u undo-watcher --since "$STARTED" --no-pager; }
 
+# With REHEARSE_PAUSE=1 a person shows the test as a demo: Enter goes on to the next part.
+hold() {
+    [ "${REHEARSE_PAUSE:-0}" = 1 ] || return 0
+    read -r -p 'Press Enter for the next part. ' _ </dev/tty
+}
+
+# With AGENT=yes the fixes are not ours: an AI agent writes one in each copy (demo/agent.ts), a different model in each.
+# Without it, demo/fixes has them.
+if [ -n "${AGENT:-}" ]; then fixes=(claude-opus-5-6 claude-sonnet-5-6 claude-haiku-5-5); else fixes=(restart charge-again read-comma); fi
+agent_in() { # MACHINE MODEL
+    # An agent that gives up has not repaired its copy, and the check of the copies will say so.
+    node demo/agent.ts "$1" "$2" >"$RESULTS/$2.said" 2>"$RESULTS/$2.steps" || echo "$2 gave up: $(sed -n 's/^gave up: //p' "$RESULTS/$2.steps")"
+    printf '%s: %s\n' "$2" "$(cat "$RESULTS/$2.said")"
+}
+# What each agent used, for the result: {MODEL: {answers, input, …}}
+agents_used() { for model in "${fixes[@]}"; do sed -n 's/^tokens: //p' "$RESULTS/$model.steps" | jq -c --arg model "$model" '{($model): .}'; done | jq -sc add; }
+
 median() { sort -n | awk '{v[NR]=$1} END {print (NR%2) ? v[(NR+1)/2] : (v[NR/2]+v[NR/2+1])/2}'; }
 
 # finish [JSON]: writes the result file, with the hardware every number was measured on.
@@ -50,6 +67,9 @@ finish() {
     rm -f "$RESULTS/$TEST.checks"
     say "$TEST: $([ $failed = 0 ] && echo PASS || echo FAIL)"
     jq .numbers "$RESULTS/$TEST.json"
+    [ $failed != 0 ] || node "$(dirname "${BASH_SOURCE[0]}")/leftovers.ts" remove "$RESULTS/$TEST.before"
     exit $failed
 }
+# A test that passed takes its machines and saves away again. One that failed leaves them to be looked at.
+node "$(dirname "${BASH_SOURCE[0]}")/leftovers.ts" note "$RESULTS/$TEST.before"
 : >"$RESULTS/$TEST.checks"

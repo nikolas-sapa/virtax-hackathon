@@ -42,17 +42,15 @@ jobs:
           source .virtax/env
           echo "::add-mask::$VIRTAX_API_KEY"
           killtests/${{ matrix.test }}.sh
-      - name: The live path, rehearsed end to end
-        if: matrix.test == '04-three-copies'
-        timeout-minutes: 5
-        run: source .virtax/env && demo/rehearse.sh
-      - name: The demo again, on a server that has been used
+      - name: The three copies again, on a server that has been used
         if: matrix.test == '04-three-copies'
         run: source .virtax/env && killtests/04-three-copies.sh
-      - name: The rehearsal again, on a server that has been used
-        if: matrix.test == '04-three-copies'
-        timeout-minutes: 5
-        run: source .virtax/env && demo/rehearse.sh
+      - name: The demo with one command, on a server that has been used
+        if: matrix.test == '09-declined'
+        timeout-minutes: 6
+        run: |
+          demo/rehearse.sh
+          ! curl -s -m 2 http://127.0.0.1:8090/ >/dev/null || { echo "the screen is still running"; exit 1; }
       - name: Logs of virtax
         if: failure()
         run: |

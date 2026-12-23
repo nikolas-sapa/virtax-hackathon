@@ -37,11 +37,11 @@ Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 
 | Issue | Task | Who | Done when |
 |---|---|---|---|
 | #29 | Remove what histories that are over still keep in the pool. More than 63 saves of one machine is not possible: removing old ones does not help | 🟦 | The pool is no fuller after ten undos than after one |
-| #8 | A real agent writes the fixes itself, given only the shop's status and `demo/live.ts` | 🟩 | One of its fixes is kept, chosen by the same check |
+| #8 | A real agent writes the fixes itself, given only the shop's status and `demo/live.ts`. Built, and tested with a stand-in. Left: run it with real models, which costs a little | 🟩 | `AGENT=yes demo/rehearse.sh` passes with real models, one of their fixes is kept |
 | #31 | One read-only screen: three copies and the payment log | 🟨 | Shows the ledger and the log, and nothing of its own |
 | #30 | A route that lets reading, or the agent's own model calls, pass at once, logged | 🟦 | A test; the spec says what it leaks |
 | #32 | README in simpler words, with a picture | 🟨 | Someone who has not seen the code follows it |
-| #19 | The demo script, from the spec, with a declined card, as in kill-test 9 | 🟨 | Five clean runs in a row |
+| #19 | The demo from [the spec](docs/11-project-spec.md#the-demo-three-minutes): `demo/rehearse.sh`. Left: rehearse it on our own server | 🟨 | Five clean runs in a row |
 
 ## 29 to 30 December
 

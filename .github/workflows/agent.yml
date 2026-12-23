@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["feature/**"]
-    paths: ["demo/**", "killtests/04-three-copies.sh", "killtests/model.ts", "package*.json", ".github/workflows/agent.yml"]
+    paths: ["demo/**", "killtests/04-three-copies.sh", "killtests/09-declined.sh", "killtests/lib.sh", "killtests/model.ts", "package*.json", ".github/workflows/agent.yml"]
 permissions:
   contents: read
 concurrency:
@@ -21,12 +21,17 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts
       - run: infra/up.sh
-      - name: The demo, with a stand-in for the model
+      - name: Three copies, with a stand-in for the model
         timeout-minutes: 5
         run: |
           source .virtax/env
           echo "::add-mask::$VIRTAX_API_KEY"
           node killtests/model.ts 9400 &
           AGENT=yes ANTHROPIC_API_KEY=none ANTHROPIC_BASE_URL=http://127.0.0.1:9400 killtests/04-three-copies.sh
+      - name: The whole demo, with a stand-in for the model
+        timeout-minutes: 6
+        run: |
+          pgrep -f killtests/model.ts >/dev/null || { node killtests/model.ts 9400 & }
+          AGENT=yes ANTHROPIC_API_KEY=none ANTHROPIC_BASE_URL=http://127.0.0.1:9400 demo/rehearse.sh
       - if: always()
-        run: tail -n +1 .results/agent-*.steps
+        run: tail -n +1 .results/claude-*.steps

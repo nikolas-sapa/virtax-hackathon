@@ -21,6 +21,7 @@
   ol { list-style: none; margin-top: 12px; padding: 0; border-top: 1px solid var(--line); }
   li { padding: 1px 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   li i { font-style: normal; color: var(--soft); }
+  li.no { color: var(--bad); font-weight: 600; }
   .gone li, .gone .count { color: var(--soft); text-decoration: line-through; }
   @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr); gap: 28px; } .what { min-height: 0; } body { padding: 20px 16px; } }
 </style>
@@ -33,42 +34,43 @@
   // Everything shown was written by an agent or a receiver, so it only ever enters the page as text.
   const make = (tag, text = "", kind = "") => Object.assign(document.createElement(tag), { textContent: text, className: kind });
 
-  function row(body) {
-    const item = make("li");
+  function row({ what = "", body, kind = "" }) {
+    const item = make("li", what && `${what}  `, kind);
     let fields;
     try { fields = Object.entries(JSON.parse(body)); } catch { fields = []; }
-    if (!fields.length) item.textContent = body;
+    if (!fields.length) item.append(body);
     for (const [name, value] of fields) item.append(make("i", `${name} `), `${typeof value === "string" ? value : JSON.stringify(value)}  `);
     item.title = body;
     return item;
   }
-  function column(name, count, what, bodies, kind) {
+  function column(name, count, what, rows, kind) {
     const section = make("section", "", kind);
     const list = make("ol");
-    list.append(...bodies.map(row));
+    list.append(...rows.map(row));
     section.append(make("h2", name), make("p", String(count), "count"), make("p", what, "what"), list);
     return section;
   }
-  function copy({ machine, label, fate, effects }) {
+  function copy({ machine, label, fate, rewinds, effects }) {
     const name = label || machine;
-    const bodies = effects.map(({ body }) => body);
+    const rows = effects.map(({ what, body, state }) => ({ what, body, kind: state === "rejected" ? "no" : "" }));
     const before = effects.filter((effect) => effect.before).length;
-    if (fate === "waiting") return column(name, effects.length, `would be sent. ${before} of them asked for before the copy`, bodies, "");
+    if (fate === "waiting") return column(name, effects.length, `would be sent. ${before} of them asked for before the copy`, rows, "");
     const states = Object.entries(Object.groupBy(effects, ({ state }) => state)).map(([state, all]) => `${all.length} ${state}`);
-    return column(name, effects.length, `${fate}: ${states.join(", ") || "it had asked for nothing"}`, bodies, fate === "kept" ? "kept" : "gone");
+    const back = rewinds ? `, and put back ${rewinds === 1 ? "once" : `${rewinds} times`}` : "";
+    return column(name, effects.length, `${fate}${back}: ${states.join(", ") || "it had asked for nothing"}`, rows, fate === "kept" ? "kept" : "gone");
   }
 
-  let last = { view: null, at: "", paid: null }, shown = "";
+  let last = { view: null, at: "", paid: null, declined: [] }, shown = "";
   async function look() {
     let trouble = "";
     try {
       last = await (await fetch("/state")).json();
       if (last.trouble) trouble = "The gateway does not answer.";
     } catch { trouble = "This page's own server does not answer."; }
-    const { view, at, paid: log } = last;
+    const { view, at, paid: log, declined } = last;
     const since = at ? `The copies are as of ${new Date(at).toLocaleTimeString("en-GB")}.` : "Nothing is known of the copies.";
     document.getElementById("trouble").textContent = trouble && `${trouble} ${since}`;
-    const now = JSON.stringify([view, at !== "", log]);
+    const now = JSON.stringify([view, at !== "", log, declined]);
     if (now !== shown) {
       shown = now;
       const copies = view?.copies ?? [];
@@ -76,7 +78,9 @@
       const main = document.getElementById("main");
       main.style.setProperty("--columns", copies.length + 1);
       const paid = log ?? [];
-      main.replaceChildren(...copies.map(copy), column("The payment company’s log", paid.length, log === null ? "there is no such file" : paid.length ? `${paid.length === 1 ? "payment" : "payments"} made` : "it has heard nothing", paid, "log"));
+      main.replaceChildren(...copies.map(copy), column("The payment company’s log", paid.length,
+        log === null ? "there is no such file" : paid.length || declined.length ? `${paid.length === 1 ? "payment" : "payments"} made${declined.length ? `, ${declined.length} declined` : ""}` : "it has heard nothing",
+        [...declined.map((body) => ({ what: "declined", body, kind: "no" })), ...paid.map((body) => ({ body }))], "log"));
     }
     setTimeout(look, 300);
   }
