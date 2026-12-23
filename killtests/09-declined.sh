@@ -129,7 +129,8 @@ check "each of these orders got one parcel, which names its true charge" "$(jq -
 check "no id that we made up ever left" 0 "$(cat "$paid" "$paid.declined" "$paid.parcels" "$paid.again" | grep -c undoid || true)"
 holds "of the requests in doubt at the kill, at most one was asked for again" test "$(lines_of "$paid.again")" -le 1
 rewind=$(sudo journalctl -u undo-watcher --no-pager | sed -n 's/.*was guessed wrong: .* in \([0-9]*\) ms$/\1/p' | tail -1)
-holds "the watcher put it back at the first try" test -n "$rewind"
+holds "the watcher put it back" test -n "$rewind"
+check "and at the first try" 0 "$(sudo journalctl -u undo-watcher --no-pager | grep -cE 'did not go back|is not finished|cut short' || true)"
 saves=$(undo ls | awk '$2 == "sealed" || $2 == "void"' | grep -c '  guess$' || true)
 sudo journalctl -u undo-watcher --no-pager | sed -n 's/.*while a program waited, in \([0-9]*\) ms$/\1/p' >"$RESULTS/saves"
 

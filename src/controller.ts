@@ -23,9 +23,9 @@ const BUNDLES = ["/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem", "/et
 const TRUST = Object.fromEntries(["SSL_CERT_FILE", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "AWS_CA_BUNDLE"].map((name) => [name, CA]));
 
 /** Many times what the slowest checkpoint has taken us: one that still runs must not lose its gate. */
-const TAKE_OVER_MS = 15_000;
+const TAKE_OVER_MS = 30_000;
 /** virtax has no time limit of its own, and says nothing while it waits, as for room in its pool. */
-const PATIENCE_MS = 10_000;
+const PATIENCE_MS = 20_000;
 /** virtax saves a machine 63 times, the saves before it was copied included. The next one never ends, also when the
  *  old ones were removed. The watcher leaves a few of them to the person, who needs one for each review. */
 const SAVES = { person: 63, watcher: 60 };
@@ -124,7 +124,7 @@ export class Controller {
     }
   }
 
-  async checkpoint(machine: string, label?: string): Promise<{ checkpoint: string; ms: number }> {
+  async checkpoint(machine: string, label?: string): Promise<{ checkpoint: string; ms: number; savesLeft: number }> {
     const began = performance.now();
     const saves = savesOf((await this.#gateway.ledger()).segments, machine);
     const most = label === GUESS ? SAVES.watcher : SAVES.person;
@@ -133,19 +133,22 @@ export class Controller {
     if (closed?.is !== "gate-closed") throw new Error("the gateway did not close the gate");
     const { ticket } = closed;
     let point: OciPoint;
+    const { machine: machines, point: points } = this.#client;
+    const taken = machines.capture(machine as Machine["id"], { labels: { [LABEL]: "point" }, ...(label ? { name: label } : {}) });
     try {
       // Ready, not only taken: a point whose machine stops before it is ready is lost, and undo stops the machine.
-      point = await this.#soon(`saving ${machine}`, async (signal) =>
-        (await this.#client.machine.capture(machine as Machine["id"], { labels: { [LABEL]: "point" }, ...(label ? { name: label } : {}) }, { wait: true, signal })) as OciPoint);
+      point = await this.#soon(`saving ${machine}`, async (signal) => (await this.#client.waitForReady(await taken, { signal })) as OciPoint);
     } catch (error) {
       await this.#gateway.run({ do: "open-gate", machine, ticket });
+      // Only the wait was given up. virtax would still make the point, and one more at each new try, in a full pool.
+      await this.#soon("removing a save", async () => points.remove(await taken)).catch(() => undefined);
       throw error;
     }
     crashPoint("checkpoint-captured");
     const { event } = await this.#gateway.run({ do: "seal", machine, ticket, point: point.id, ...(label ? { label } : {}) });
     if (event?.is !== "sealed") throw new Error("the gateway did not seal the checkpoint");
     const { segments } = await this.#gateway.ledger();
-    return { checkpoint: segments.find((segment) => segment.point === point.id)!.id, ms: performance.now() - began };
+    return { checkpoint: segments.find((segment) => segment.point === point.id)!.id, ms: performance.now() - began, savesLeft: SAVES.person - saves - 1 };
   }
 
   /** The watcher and a person may save a machine at once: the second waits for the first. A gate that stays closed was
@@ -180,8 +183,13 @@ export class Controller {
 
   /** Does what an undo that was cut short left undone for the machine it had made. */
   async finish(machine: string, insteadOf: string): Promise<void> {
-    await this.#ready(machine as Machine["id"]);
-    await this.#replaced(insteadOf, machine);
+    // That machine may itself be gone by now, put back in its turn, or have ended: then the old one is all that is left.
+    const there = (await this.#client.machine.list({ labels: { [LABEL]: "machine" } })).find(({ id }) => id === machine);
+    const ready = there && !(there.kind === "oci" && there.ended) ? this.#ready(there.id, true) : undefined;
+    const [made, gone] = await Promise.allSettled([ready, this.#discard(insteadOf)]);
+    if (made.status === "rejected") throw made.reason;
+    if (gone.status === "rejected") throw gone.reason;
+    await this.#gateway.run({ do: "restored", machine });
   }
 
   /** The last of an undo. Only when the old machine is gone does the ledger hear that nothing is left to do. */
@@ -254,12 +262,14 @@ export class Controller {
         }
       }
     }
-    return this.#ready(made.id);
+    return this.#ready(made.id, labels[INSTEAD_OF] !== undefined);
   }
 
-  /** Until it runs, and is rid of its dead connections. */
-  async #ready(id: Machine["id"]): Promise<Machine> {
-    const running = await this.#soon(`starting ${id}`, (signal) => this.#client.machine.until(id, "running", { signal }));
+  /** Until it runs, and is rid of its dead connections. Only an undo gives up waiting: the watcher finishes it. Nobody
+   *  would finish a copy that a person asked for. */
+  async #ready(id: Machine["id"], undo: boolean): Promise<Machine> {
+    const { machine } = this.#client;
+    const running = await (undo ? this.#soon(`starting ${id}`, (signal) => machine.until(id, "running", { signal })) : machine.until(id, "running"));
     await this.#cut(id);
     return running;
   }
@@ -267,12 +277,13 @@ export class Controller {
   /** Waits for virtax, but not for ever: then it says for what, and how full the pool is, the usual reason. */
   async #soon<Done>(what: string, wait: (signal: AbortSignal) => Promise<Done>): Promise<Done> {
     const signal = AbortSignal.timeout(this.#patience);
+    const late = new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason as Error), { once: true }));
     try {
-      return await wait(signal);
+      return await Promise.race([wait(signal), late]);
     } catch (error) {
       if (!signal.aborted) throw error;
-      const { pool, poolUsed } = await this.#client.cluster.totals();
-      const full = pool ? `. Its storage pool is ${Math.round((Number(poolUsed) / Number(pool)) * 100)}% full` : "";
+      const totals = await Promise.race([this.#client.cluster.totals().catch(() => undefined), sleep(1_000, undefined, { ref: false })]);
+      const full = totals?.pool ? `. Its storage pool is ${Math.round((Number(totals.poolUsed) / Number(totals.pool)) * 100)}% full` : "";
       throw new Error(`virtax was not done with ${what} after ${this.#patience / 1000} s${full}`, { cause: error });
     }
   }
