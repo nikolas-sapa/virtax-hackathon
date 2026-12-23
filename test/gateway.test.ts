@@ -317,3 +317,26 @@ test("killed after a guessed request is taken and before the guess is served", a
   assert.match(told.text, /"answer":"200 ok"/);
   assert.equal((await effectOf(operate, "k1")).verdict, "wrong");
 });
+
+test("killed after the truth was told and before the program got it", async (t) => {
+  const { start, operate } = await setUp(t, { guess: "paid" });
+  const doomed = await start("after-told", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const first = siteAsk(doomed, "a", "k1");
+  await soon();
+  await seal(operate, "a");
+  const firstReply = await first;
+  assert.equal(firstReply.undo, "guess", "the program was given the guess");
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+  // The relay asks again with the same key. The gateway writes down that the program was told, and dies before it answers.
+  const again = siteAsk(doomed, "a", "k1");
+  await assert.rejects(again, "the program's connection dies with the gateway");
+  await doomed.ended;
+  const gateway = await start("", "api.payments.example");
+  assert.equal((await effectOf(operate, "k1")).told, true, "the telling is on the disk");
+  const told = await siteAsk(gateway, "a", "k1");
+  assert.equal(told.undo, "answer", "the truth, asked again with the same key");
+  assert.match(told.text, /"answer":"200 ok"/);
+  assert.equal((await effectOf(operate, "k1")).told, true, "told once, and said again without harm");
+});

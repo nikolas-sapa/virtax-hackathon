@@ -137,7 +137,10 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
       effectsOn(ledger, ledger.open.get(machine)!).findLast((effect) => (key ? effect.key === key : effect.key === undefined));
     const answer = (effect: Effect): void => {
       // The program has the true answer: this request no longer blocks the ones after it.
-      if (effect.verdict === "wrong") store.run({ do: "told", effect: effect.id });
+      if (effect.verdict === "wrong") {
+        store.run({ do: "told", effect: effect.id });
+        crashPoint("after-told");
+      }
       reply(response, 200, { status: effect.state, effect_id: effect.id, answer: effect.answer }, { "x-undo": "answer" });
     };
 
