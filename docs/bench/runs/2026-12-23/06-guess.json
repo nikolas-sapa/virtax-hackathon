@@ -1,0 +1,128 @@
+{
+  "test": "06-guess",
+  "at": "2026-12-23T22:10:24Z",
+  "run": "local",
+  "host": {
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.80GHz",
+    "cpus": 4,
+    "kernel": "7.0.0-1022-gcp",
+    "virtualization": "google"
+  },
+  "virtax": "0.1.19",
+  "pass": true,
+  "checks": [
+    {
+      "name": "the machine has the relay in it",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "nobody saved the machine, and the program was given the guess",
+      "wanted": "{\"status\":\"paid\"}",
+      "got": "{\"status\":\"paid\"}",
+      "pass": true
+    },
+    {
+      "name": "the payment company has heard nothing until the commit",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "the gateway says the guess was wrong",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "the company said declined, and was asked once",
+      "wanted": "declined;1",
+      "got": "declined;1",
+      "pass": true
+    },
+    {
+      "name": "nobody ran a command, and another machine has taken its place",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "after the rewind, the same process printed the true answer",
+      "wanted": "{\"status\":\"declined\"}",
+      "got": "{\"status\":\"declined\"}",
+      "pass": true
+    },
+    {
+      "name": "and it is the same process that asked",
+      "wanted": "7",
+      "got": "7",
+      "pass": true
+    },
+    {
+      "name": "the payment company was still asked once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "nothing had left that could not be taken back",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "the relay measured the wait for the true answer",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the second program was given the guess, and it was right",
+      "wanted": "{\"status\":\"paid\"}",
+      "got": "{\"status\":\"paid\"}",
+      "pass": true
+    },
+    {
+      "name": "the payment company has heard only the declined one so far",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "the gateway says the guess was right",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "the company was asked once for it too",
+      "wanted": "2",
+      "got": "2",
+      "pass": true
+    },
+    {
+      "name": "and it said paid",
+      "wanted": "paid",
+      "got": "paid",
+      "pass": true
+    },
+    {
+      "name": "the second machine was not rewound",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "its program got its answer, and it is the same process",
+      "wanted": "2",
+      "got": "2",
+      "pass": true
+    }
+  ],
+  "numbers": {
+    "charges_asked_once": 2,
+    "commit_to_true_answer_ms": 3062,
+    "answer_to_program_ms": 10.8
+  }
+}
