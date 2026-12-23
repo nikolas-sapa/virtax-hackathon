@@ -24,6 +24,10 @@ and we kill it at every step to try to prove otherwise.*
 3. At most one branch is committed at a time. Only an undo, which names what has left, can give up a committed one.
 4. The effects before a checkpoint are exactly those the machine remembers there: none missing, none extra.
 5. After a crash anywhere, 1 to 4 still hold. An effect whose fate cannot be known is called `unknown`, not guessed.
+6. A program is given a guess only where its route says so, and the reviewer sees each guess, with the fields the
+   comparison leaves out.
+7. When a guess was wrong, nothing that was asked for after the save leaves. The machine goes back to the moment it
+   asked, and gets the true answer. In doubt after a crash or a timeout, a person decides, as in 5.
 
 `test/histories.test.ts` checks these after every step of random histories.
 
