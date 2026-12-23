@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["feature/**"]
-    paths: ["bench.sh", "killtests/table.ts", "killtests/leftovers.ts", ".github/workflows/bench.yml"]
+    paths: ["bench.sh", "killtests/table.ts", "killtests/*.sh", "infra/up.sh", "killtests/leftovers.ts", ".github/workflows/bench.yml"]
 permissions:
   contents: read
 concurrency:

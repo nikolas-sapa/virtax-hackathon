@@ -49,6 +49,16 @@ image = \"$registry/undo-gateway@$digest\"
 config = { routes = $ROUTES, sites = { names = $(jq -nc '$ARGS.positional' --args "${sites[@]}"), ca = $(text ca.pem), cert = $(text site.pem), key = $(text site.key) } }
 variables = $VARIABLES
 "
+# Another gateway, with other settings, starts in the place of the one that runs. Until it does, the old one's socket is
+# still there: it must be newer than the settings.
+dir=${VIRTAX_DIR:-$PWD/.virtax}
+socket=/var/lib/virtax/services/host/undo/operator.sock
+mkdir -p "$dir"
+newer=()
+if ! cmp -s "$dir/service.toml" <<<"$VIRTAX_EXTRA_TOML"; then
+    newer=(-a "$socket" -nt "$dir/service.new")
+    cmp -s "$dir/service.new" <<<"$VIRTAX_EXTRA_TOML" || (umask 077; cat >"$dir/service.new" <<<"$VIRTAX_EXTRA_TOML")
+fi
 infra/virtax-up.sh
 # shellcheck disable=SC1091
 source "${VIRTAX_DIR:-$PWD/.virtax}/env"
@@ -59,15 +69,16 @@ infra/watcher.sh
 
 echo "up: waiting for the gateway"
 for _ in $(seq 60); do
-    sudo test -S /var/lib/virtax/services/host/undo/operator.sock && break
+    sudo test -S "$socket" "${newer[@]}" && break
     sleep 1
 done
-sudo test -S /var/lib/virtax/services/host/undo/operator.sock || {
+sudo test -S "$socket" "${newer[@]}" || {
     sudo cat /var/lib/virtax/services/host/undo/log || true
     sudo journalctl -u virtax-worker -n 30 --no-pager
     echo "up: the gateway did not start" >&2
     exit 1
 }
+[ ${#newer[@]} = 0 ] || mv "$dir/service.new" "$dir/service.toml"
 echo "up: the gateway listens on $GATEWAY"
 
 # Seen once on an Amazon server (#33): a machine could not reach the gateway at all, and we heard of it only

@@ -49,16 +49,28 @@ histories() (
     finish "$numbers"
 )
 
+# Sets the gateway up again when a test needs other routes than the one before it.
+routes=unknown
+gateway_for() { # TEST
+    local wanted
+    wanted=$(source killtests/routes.sh "$1"; echo "${ROUTES:-}")
+    [ "$wanted" != "$routes" ] || return 0
+    (source killtests/routes.sh "$1"; infra/up.sh >"$RESULTS/up.said" 2>&1) || { cat "$RESULTS/up.said" >&2; stop "the gateway could not be set up for $1"; }
+    routes=$wanted
+}
+
 failed=()
 tests=(00-histories)
 histories || failed+=(00-histories)
 for script in killtests/[0-9]*.sh; do
     test=$(basename "$script" .sh)
     tests+=("$test")
+    gateway_for "$test"
     node killtests/leftovers.ts note "$RESULTS/before"
     "$script" || failed+=("$test")
     node killtests/leftovers.ts remove "$RESULTS/before" || echo "bench: could not clean up after $test" >&2
 done
+gateway_for 01-platform # as infra/up.sh leaves it
 [ ${#failed[@]} = 0 ] || stop "NOTHING was published, because these failed: ${failed[*]}. Their results are in $RESULTS"
 
 mkdir -p "docs/bench/runs/$RUN"

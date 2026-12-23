@@ -35,15 +35,7 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts --omit=dev
       - name: Install virtax and the gateway
-        # The guess tests need a route that names a guess; the others run on the plain routes.
-        run: |
-          df -h /
-          if [ "${{ matrix.test }}" = "06-guess" ]; then
-            export ROUTES='{ "api.payments.example" = { url = "http://127.0.0.1:9300", guess = "{\"status\":\"paid\"}" } }' SITES=api.payments.example
-          elif [ "${{ matrix.test }}" = "09-declined" ]; then
-            export ROUTES='{ "api.payments.example" = { url = "http://127.0.0.1:9200", idempotent = true, guess = "{\"status\":\"paid\",\"id\":\"@id\"}" }, "api.shipping.example" = { url = "http://127.0.0.1:9200", idempotent = true } }' SITES="api.payments.example api.shipping.example"
-          fi
-          infra/up.sh
+        run: df -h / && source killtests/routes.sh ${{ matrix.test }} && infra/up.sh
       - name: ${{ matrix.test }}
         timeout-minutes: 5
         run: |

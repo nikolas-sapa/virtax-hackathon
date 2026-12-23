@@ -5,6 +5,7 @@ set -euo pipefail
 RESULTS=${RESULTS:-$PWD/.results}
 mkdir -p "$RESULTS"
 failed=0
+STARTED=$(date '+%F %T')
 
 say() { printf '\n== %s\n' "$*"; }
 now_ms() { echo $(($(date +%s%N) / 1000000)); }
@@ -32,6 +33,9 @@ from_point() {
     vx disk wait "$copy" >/dev/null
     vx machine create "$copy" --point "$1" --name "$2" --net "eth0=$3" "${@:4}" --wait --json | id
 }
+
+# What the watcher has said since this test began: the server may have been used before.
+watched() { sudo journalctl -u undo-watcher --since "$STARTED" --no-pager; }
 
 median() { sort -n | awk '{v[NR]=$1} END {print (NR%2) ? v[(NR+1)/2] : (v[NR/2]+v[NR/2+1])/2}'; }
 
