@@ -428,3 +428,45 @@ assert.equal(arrived.size, 1, "the good card's charge is stopped by the wrong gu
   assert.equal((await operate.ledger()).effects[1]!.verdict, "right", "the good card's true answer was what was guessed");
   assert.equal(arrived.size, 2, "the company was asked once for each card");
 });
+
+test("a person can settle by hand a truth the gateway could not place", async (t) => {
+  // The guess puts the charge's id one level deeper than the true answer has it. The gateway cannot find the
+  // true id in the answer, so nothing tells it what the made-up id stood for, and a later request that carries
+  // the made-up id waits for ever. A person settles the charge by hand, naming the true ids in order.
+  const answers = [500, 200]; // the charge is in doubt: nobody can tell what happened to it
+  const { start, operate, arrived } = await setUp(t, {
+    guess: JSON.stringify({ status: "paid", charge: { id: "@id" } }),
+    answer: () => answers.shift() ?? 200,
+    said: () => JSON.stringify({ status: "paid", id: "ch_true_9" }),
+  });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const charge = siteAsk(gateway, "a", "k1");
+  while ((await operate.ledger()).effects.length === 0) await soon();
+  await seal(operate, "a");
+  const madeUp = (JSON.parse((await charge).text) as { charge: { id: string } }).charge.id;
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+  while ((await operate.ledger()).effects[0]!.state !== "unknown") await soon();
+  assert.equal((await operate.ledger()).effects[0]!.truth, undefined, "the true id never landed: the answer does not fit the guess");
+
+  // The machine runs on, and a later request carries the id the program was given.
+  const refund = siteAsk(gateway, "a", "k2", JSON.stringify({ charge: madeUp }));
+  while ((await operate.ledger()).effects.length < 2) await soon();
+  await seal(operate, "a");
+  await refund;
+  const second = (await operate.ledger()).segments.findLast((segment) => segment.state === "sealed")!.id;
+  await operate.run({ do: "commit", checkpoint: second, manifest: (await operate.checkpoint(second)).manifest });
+  await soon();
+  assert.equal((await operate.ledger()).effects[1]!.state, "approved", "held back: nobody knows what the made-up id stood for");
+
+  // The ledger takes true ids only when they sit in the same places as the ones made up.
+  await assert.rejects(operate.run({ do: "settle", effect: (await operate.ledger()).effects[0]!.id, as: "sent", answer: "settled by hand", truth: ["one", "two"] }), /same places/);
+
+  // `undo settle EFFECT sent ch_true_9`: the true ids, in the same places as the ones made up.
+  await operate.run({ do: "settle", effect: (await operate.ledger()).effects[0]!.id, as: "sent", answer: `200 ${JSON.stringify({ status: "paid", id: "ch_true_9" })}`, truth: ["ch_true_9"] });
+  while ((await operate.ledger()).effects[1]!.state !== "sent") await soon();
+  const refundArrived = arrived.get((await operate.ledger()).effects[1]!.id)?.[0] ?? "";
+  assert.match(refundArrived, /ch_true_9/, "the true id went out in its place");
+  assert.doesNotMatch(refundArrived, /undoid/, "the made-up id never left");
+});
