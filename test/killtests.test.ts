@@ -29,7 +29,7 @@ test("a kill-test that is cut short says so, and names the command", () => {
 
 test("a failure inside a function is told as well, and one that the test allows for is not", () => {
   assert.match(run("save() { false; }\nsave").stderr, /^STOPPED .*: false \(status 1\)$/m);
-  const allowed = run('no() { false; }\nno || true\nif no; then :; fi\nuntil ! no; do :; done\nno 2>&1 &\nwait $! || true\nx=$(no; echo fine)\n[ "$x" = fine ]');
+  const allowed = run('no() { false; }\nno || true\nif no; then :; fi\nuntil ! no; do :; done\nno &\nwait $! || true\nx=$(no; echo fine)\n[ "$x" = fine ]');
   assert.equal(allowed.status, 0);
   assert.equal(allowed.stderr, "");
   assert.match(allowed.stdout, /the end/);
