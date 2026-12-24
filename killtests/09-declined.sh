@@ -105,7 +105,7 @@ for fix in "${fixes[@]}"; do
     printf '%-17s it holds %2d orders and would charge %2d times: %s\n' "$fix" "$(jq .orders <<<"$now")" "$(lines_of "$RESULTS/$fix.charges")" "$verdict"
     if [ "$verdict" = right ]; then candidates+=("$fix"); fi
 done
-# A shop can also die after it was judged.
+# A shop can also have died while the others were judged.
 for fix in "${candidates[@]}"; do
     if whole "${copy[$fix]}" "$pid" "$ORDERS"; then right=${right:-$fix} rights=$((rights + 1)); else echo "$fix: $DEAD"; fi
 done

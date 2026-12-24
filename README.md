@@ -28,7 +28,7 @@ read-comma        it holds 16 orders and would charge 16 times: right
 The payment company has heard nothing yet. We keep the third copy, and only its payments go out. We even kill our own gateway in the
 middle: another one starts and finishes the work, and nobody is charged twice.
 
-Those three fixes are scripts of ours. With `AGENT=yes` a real AI model repairs each copy, and has to find out itself what is wrong.
+Those three fixes are scripts of ours. With `AGENT=yes` a real AI model repairs each copy. It sees the shop's error, and has to find the repair itself.
 This is [a real run](docs/16-numbers.md#with-real-ai-models) with Claude Opus, Sonnet and Haiku:
 
 ```
