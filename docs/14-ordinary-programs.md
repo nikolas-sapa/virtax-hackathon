@@ -54,7 +54,7 @@ run of ours let it go. It is told the new address now, and waits for that first 
 And virtax gives an address again once its machine is gone. With every undo the machine takes turns between two of them, so a copy from an old save could
 get the very address that the machine had when it was saved. Then no connection looks old, and a program waits for ever again. Kill-test 12
 found this on 24 December. The save knows the address, so now such a copy only keeps it taken until there is another copy, and goes. The job that
-found it runs again on every push.
+found it runs again on every pull request.
 
 ## What it does not do
 

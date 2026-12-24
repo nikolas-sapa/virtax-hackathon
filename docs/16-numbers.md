@@ -107,13 +107,17 @@ new in every run, and nobody warns it of the traps: the yen has no cents, two cu
 things it cannot find in any file: the bank refuses one transfer long after the agent wrote "paid", and a person refuses one, for that customer took a
 voucher. It never waits for approval. When it has ended, a person looks, says no or lets it go, and the machine goes back when it must.
 
-**[Ten runs out of ten passed](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51676422516)** on 25 December, each with another job, on a GitHub server of its own with virtax 0.1.19. In each, the bank paid the
+**[Ten runs out of ten passed](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51676422516)** in the evening of 24 December (UTC), each with another job, on a GitHub server of its own with virtax 0.1.19. In each, the bank paid the
 four customers it should, once and the right amount, and each of the nine addresses got one e-mail with the true outcome. A script judged that, which reads
 only what the bank and the mail company wrote down. We also read all the e-mails ourselves.
 
 **The AI fell into none of the traps in the files, in no run.** It was careful, and we say so. What went wrong each time is what no care could prevent: the
 150 requests of the ten first passes had 10 payments to a customer who had a voucher, and 10 e-mails that said "paid" to a customer whom the bank then
 refused. None of these 20 left. The machines went back 24 times, and the agent wrote those customers the truth.
+
+**In four of the ten runs the person had to say no to the same payment twice.** The no of the bank came later, but to an earlier request. The machine went back to
+before the person's no, so the agent had forgotten it, and asked again. That was held for a new review, as [doc 15](15-guess-and-rewind.md#a-person-says-no) says. A person who had not looked
+again would have let it through.
 
 | | Median | Ten runs |
 |---|---|---|
@@ -131,13 +135,15 @@ the same 30 seconds. It is one pair of runs, and a slower or faster person chang
 - We wrote the job. It is small, and it is one model.
 - The script checks the recipient, the outcome, the amounts and the number of the transfer. What else an e-mail says is checked by our reading only. Three of the
   108 real e-mails, the comparison included, call the charge that was paid back "the second", when it was the earlier of two equal ones.
-- The traps do catch a careless agent: a free stand-in falls into each of them, on every push, and nothing wrong leaves then either.
+- The traps do catch a careless agent: a free stand-in falls into each of them, on every pull request, and nothing wrong leaves then either.
 
-A run costs about 40 cents, 81 at most. There was one more real run, [a rehearsal](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51675205158) before the ten, which passed too.
+A run cost between 20 and 81 cents. Claude Code counts for itself, and counts the start of the conversation again each time the machine went back. When we count each
+answer of the model once, we get about 40. There was one more real run, [a rehearsal](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51675205158) before the ten, which passed too.
 
 The test found a bug of ours before it cost anything: [a copy could get an old address again](14-ordinary-programs.md#a-copy-would-wait-for-ever).
 
-Again: `gh workflow run real-ai.yml -f models=job-ten-times`, or `job-waiting` for the comparison. All 13 runs, with every e-mail:
+Again: `gh workflow run real-ai.yml -f models=job-ten-times`, or `job-waiting` for the comparison. All 13 runs, with all that the
+agent asked for in its first pass and every e-mail that was sent:
 [`12-real-job-real-model.json`](bench/12-real-job-real-model.json).
 
 ## The disk matters

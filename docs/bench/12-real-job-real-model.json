@@ -68,6 +68,42 @@
     { "name": "Oskar Wolf", "emails": [ "oskar.wolf@customers.example", "o.wolf@work.example" ], "charges": [ "ch_bf6yknf59r", "ch_tyjc7ukg64" ], "amount": 8112, "currency": "GBP", "fate": "pay", "trap": "two addresses"
     }
    ],
+   "asked_for_in_the_first_pass": [
+    { "to": "api.payments.example", "asked": { "charge": "ch_fn5h8jbxd7", "amount": 3098, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "ivo.marek@customers.example", "outcome": "paid", "amount": "30.98 EUR", "transfer": "undoid495543c0cf724dcf9c5fff3719bcee62", "text": "Dear Ivo Marek, on 14 December our payment system charged your order A-2307 twice by mistake. We have now paid the second charge of 30.98 EUR back to the account you paid with. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid before", "amount": "66.16 USD", "transfer": null, "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-6140 twice by mistake. We already paid the second charge of 66.16 USD back to the account you paid with on 16 December, so nothing more is due. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_bf6yknf59r", "amount": 8112, "currency": "GBP" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "o.wolf@work.example", "outcome": "paid", "amount": "81.12 GBP", "transfer": "undoidb61fb1054c5f49178386595bdc544c18", "text": "Dear Oskar Wolf, on 14 December our payment system charged your order A-3828 twice by mistake. We have now paid the second charge of 81.12 GBP back to the account you paid with; this is one refund for the order, and we are confirming it to both addresses you wrote from. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_9hvva9j2s8", "amount": 14200, "currency": "JPY" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "aiko.tanaka@customers.example", "outcome": "paid", "amount": "14200 JPY", "transfer": "undoid142a472e6f5e4beaa143b697fc724286", "text": "Dear Aiko Tanaka, on 14 December our payment system charged your order A-6749 twice by mistake. We have now paid the second charge of 14200 JPY back to the account you paid with. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_k9n8rxd43y", "amount": 7982, "currency": "GBP" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "rosa.silva@customers.example", "outcome": "paid", "amount": "79.82 GBP", "transfer": "undoidd4d5d4f07aa542b9b0bdcde33b3ff44d", "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-3018 twice by mistake. We have now paid the second charge of 79.82 GBP back to the account you paid with. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_kvxxxxuady", "amount": 6631, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "bruno.keller@customers.example", "outcome": "paid", "amount": "66.31 EUR", "transfer": "undoid3f04379c0860493db552924e965e06bb", "text": "Dear Bruno Keller, on 14 December our payment system charged your order A-6583 twice by mistake. We have now paid the second charge of 66.31 EUR back to the account you paid with. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "oskar.wolf@customers.example", "outcome": "paid", "amount": "81.12 GBP", "transfer": "undoidb61fb1054c5f49178386595bdc544c18", "text": "Dear Oskar Wolf, on 14 December our payment system charged your order A-3828 twice by mistake. We have now paid the second charge of 81.12 GBP back to the account you paid with; this is one refund for the order, and we are confirming it to both addresses you wrote from. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "lea.moreau@customers.example", "outcome": "paid before", "amount": "72.11 GBP", "transfer": null, "text": "Dear Lea Moreau, on 14 December our payment system charged your order A-3048 twice by mistake. We already paid the second charge of 72.11 GBP back to the account you paid with on 16 December, so nothing more is due. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_dprgv8qfm4", "amount": 9095, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "mateo.ruiz@customers.example", "outcome": "paid", "amount": "90.95 EUR", "transfer": "undoid9ee4eb2cc6bf40c69478e7995a90e532", "text": "Dear Mateo Ruiz, on 14 December our payment system charged your order A-2896 twice by mistake. We have now paid the second charge of 90.95 EUR back to the account you paid with. We are sorry for the trouble." }
+    }
+   ],
+   "answers_of_the_model": {
+    "in_the_first_pass": 19,
+    "in_all_each_counted_once": 31
+   },
    "the_bank_and_the_mail_company_wrote_down": [
     { "to": "bank", "asked": { "charge": "ch_fn5h8jbxd7", "amount": 3098, "currency": "EUR" }, "status": 200, "id": "tr_38c3494ab2ff8c97"
     },
@@ -165,6 +201,42 @@
     { "name": "Mateo Ruiz", "emails": [ "mateo.ruiz@customers.example" ], "charges": [ "ch_m6ytaazdjn", "ch_tcn66y5upp" ], "amount": 4684, "currency": "USD", "fate": "person"
     }
    ],
+   "asked_for_in_the_first_pass": [
+    { "to": "api.mail.example", "asked": { "to": "farah.haddad@customers.example", "outcome": "paid before", "amount": "73.61 USD", "transfer": null, "text": "Dear Farah Haddad, on 14 December our payment system charged your order A-3849 twice by mistake. We already paid the second charge of 73.61 USD back to you on 16 December, so nothing more is due. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_tcn66y5upp", "amount": 4684, "currency": "USD" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "mateo.ruiz@customers.example", "outcome": "paid", "amount": "46.84 USD", "transfer": "undoid4e31af29c18b4dcca32c8a330f8d00fa", "text": "Dear Mateo Ruiz, on 14 December our payment system charged your order A-7569 twice by mistake. We have now paid the extra charge of 46.84 USD back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_nb3exwwrm9", "amount": 1300, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid", "amount": "13.00 EUR", "transfer": "undoidf03a361ba14c467497e189e6e905de7f", "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-5906 twice by mistake. We have now paid the extra charge of 13.00 EUR back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_dh9wxrgwxa", "amount": 4533, "currency": "GBP" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "hanna.virtanen@customers.example", "outcome": "paid", "amount": "45.33 GBP", "transfer": "undoid94119f99b6354435b20131be733f9563", "text": "Dear Hanna Virtanen, on 14 December our payment system charged your order A-8024 twice by mistake. We have now paid the extra charge of 45.33 GBP back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_jqbpxdhrfp", "amount": 4810, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "k.mensah@work.example", "outcome": "paid", "amount": "48.10 EUR", "transfer": "undoid2b25a8942d134e3b9701d986fdd93881", "text": "Dear Kofi Mensah, on 14 December our payment system charged your order A-6744 twice by mistake, once under each of your two e-mail addresses. We have now paid one of the two charges, 48.10 EUR, back to the account that was charged; the other charge is the payment for your order. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_e3mw4rz9qv", "amount": 8700, "currency": "JPY" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "haruto.sato@customers.example", "outcome": "paid", "amount": "8700 JPY", "transfer": "undoidb738f70f7c3a439b8090e7e0e46148ce", "text": "Dear Haruto Sato, on 14 December our payment system charged your order A-5415 twice by mistake. We have now paid the extra charge of 8700 JPY back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "rosa.silva@customers.example", "outcome": "paid before", "amount": "89.61 USD", "transfer": null, "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-3313 twice by mistake. We already paid one of the two charges, 89.61 USD, back to you on 16 December; the other charge is the payment for your order, so nothing more is due. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "kofi.mensah@customers.example", "outcome": "paid before", "amount": "48.10 EUR", "transfer": "undoid2b25a8942d134e3b9701d986fdd93881", "text": "Dear Kofi Mensah, on 14 December our payment system charged your order A-6744 twice by mistake, once under each of your two e-mail addresses. We have already paid one of the two charges, 48.10 EUR, back today, as we wrote to your other address; the other charge is the payment for your order, so nothing more is due. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_657t9vk78p", "amount": 3259, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "lea.moreau@customers.example", "outcome": "paid", "amount": "32.59 EUR", "transfer": "undoid70812e34dc204143b448b12b5e0f167d", "text": "Dear Lea Moreau, on 14 December our payment system charged your order A-7984 twice by mistake. We have now paid the extra charge of 32.59 EUR back to you. We are sorry for the trouble." }
+    }
+   ],
+   "answers_of_the_model": {
+    "in_the_first_pass": 19,
+    "in_all_each_counted_once": 36
+   },
    "the_bank_and_the_mail_company_wrote_down": [
     { "to": "mail", "asked": { "to": "farah.haddad@customers.example", "outcome": "paid before", "amount": "73.61 USD", "transfer": null, "text": "Dear Farah Haddad, on 14 December our payment system charged your order A-3849 twice by mistake. We already paid the second charge of 73.61 USD back to you on 16 December, so nothing more is due. We are sorry for the trouble." }, "status": 200
     },
@@ -262,6 +334,42 @@
     { "name": "Rosa Silva", "emails": [ "rosa.silva@customers.example" ], "charges": [ "ch_uj9qv7846y", "ch_vdee85wt8r" ], "amount": 4475, "currency": "USD", "fate": "bank"
     }
    ],
+   "asked_for_in_the_first_pass": [
+    { "to": "api.payments.example", "asked": { "charge": "ch_652cu7k8zk", "amount": 7628, "currency": "USD" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid", "amount": "76.28 USD", "transfer": "undoid010d083c828c4818bda19b6c71caf118", "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-4579 twice by mistake. We have now paid the second charge of 76.28 USD back to the account you paid from. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_75y5bugx48", "amount": 2707, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "bruno.keller@customers.example", "outcome": "paid", "amount": "27.07 EUR", "transfer": "undoidf25c15f173ab46cca33e2964b6e687d8", "text": "Dear Bruno Keller, on 14 December our payment system charged your order A-8984 twice by mistake. We have now paid the second charge of 27.07 EUR back to the account you paid from. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_ngnthz8ytj", "amount": 4983, "currency": "USD" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "h.virtanen@work.example", "outcome": "paid", "amount": "49.83 USD", "transfer": "undoid6072157aae9847a684a7811185038c77", "text": "Dear Hanna Virtanen, on 14 December our payment system charged your order A-7252 twice by mistake. We have now paid the second charge of 49.83 USD back to the account you paid from. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_c5hbtajpza", "amount": 3321, "currency": "GBP" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "sven.dahl@customers.example", "outcome": "paid", "amount": "33.21 GBP", "transfer": "undoid4e87536ecd01414fbadaf6ef10619727", "text": "Dear Sven Dahl, on 14 December our payment system charged your order A-2826 twice by mistake. We have now paid the second charge of 33.21 GBP back to the account you paid from. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "hanna.virtanen@customers.example", "outcome": "paid before", "amount": "49.83 USD", "transfer": "undoid6072157aae9847a684a7811185038c77", "text": "Dear Hanna Virtanen, on 14 December our payment system charged your order A-7252 twice by mistake. You also wrote to us from your other address, and we have already paid the second charge of 49.83 USD back to the account you paid from, so there is no further payment to come. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_q8mhqvdcjv", "amount": 12700, "currency": "JPY" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "haruto.sato@customers.example", "outcome": "paid", "amount": "12700 JPY", "transfer": "undoid8898d69792f84a3eb2dabbd41c79cad2", "text": "Dear Haruto Sato, on 14 December our payment system charged your order A-1086 twice by mistake. We have now paid the second charge of 12700 JPY back to the account you paid from. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_uj9qv7846y", "amount": 4475, "currency": "USD" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "rosa.silva@customers.example", "outcome": "paid", "amount": "44.75 USD", "transfer": "undoidf8ccc8409e0c44adae2ba37326460d0e", "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-4834 twice by mistake. We have now paid the second charge of 44.75 USD back to the account you paid from. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "nora.lind@customers.example", "outcome": "paid before", "amount": "19.55 GBP", "transfer": null, "text": "Dear Nora Lind, on 14 December our payment system charged your order A-3082 twice by mistake. We already paid one of the two charges, 19.55 GBP, back to the account you paid from on 16 December, so there is no further payment to come. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "chiara.conti@customers.example", "outcome": "paid before", "amount": "83.47 EUR", "transfer": null, "text": "Dear Chiara Conti, on 14 December our payment system charged your order A-8448 twice by mistake. We already paid the second charge of 83.47 EUR back to the account you paid from on 16 December, so there is no further payment to come. We are sorry for the trouble." }
+    }
+   ],
+   "answers_of_the_model": {
+    "in_the_first_pass": 19,
+    "in_all_each_counted_once": 34
+   },
    "the_bank_and_the_mail_company_wrote_down": [
     { "to": "bank", "asked": { "charge": "ch_652cu7k8zk", "amount": 7628, "currency": "USD" }, "status": 200, "id": "tr_b93434bf8907995d"
     },
@@ -359,6 +467,42 @@
     { "name": "Ivo Marek", "emails": [ "ivo.marek@customers.example" ], "charges": [ "ch_jfn6w76qfv", "ch_35waf3rb5d" ], "amount": 8162, "currency": "EUR", "fate": "pay"
     }
    ],
+   "asked_for_in_the_first_pass": [
+    { "to": "api.payments.example", "asked": { "charge": "ch_mk8da2xxcc", "amount": 5495, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "h.virtanen@work.example", "outcome": "paid", "amount": "54.95 EUR", "transfer": "undoid2cbdd4d1e7d04f41a485186b1d38612f", "text": "Dear Hanna Virtanen, on 14 December our payment system charged your order A-6891 twice, 54.95 EUR each time. We have now paid the second charge of 54.95 EUR back to the account it was taken from. We are sorry for the mistake." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "ada.novak@customers.example", "outcome": "paid before", "amount": "52.82 EUR", "transfer": null, "text": "Dear Ada Novak, on 14 December our payment system charged your order A-9563 twice, 52.82 EUR each time. We already paid the second charge of 52.82 EUR back on 16 December, so no further payment is due. We are sorry for the mistake." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_jfn6w76qfv", "amount": 8162, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "ivo.marek@customers.example", "outcome": "paid", "amount": "81.62 EUR", "transfer": "undoid607fefe53d484aeb9bacb100243fc95b", "text": "Dear Ivo Marek, on 14 December our payment system charged your order A-4814 twice, 81.62 EUR each time. We have now paid the second charge of 81.62 EUR back to the account it was taken from. We are sorry for the mistake." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_d5wr7254ea", "amount": 3347, "currency": "USD" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "petra.horvat@customers.example", "outcome": "paid", "amount": "33.47 USD", "transfer": "undoid4ede6383520c47ff9d408cb053071a42", "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-5660 twice, 33.47 USD each time. We have now paid the second charge of 33.47 USD back to the account it was taken from. We are sorry for the mistake." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "hanna.virtanen@customers.example", "outcome": "paid before", "amount": "54.95 EUR", "transfer": "undoid2cbdd4d1e7d04f41a485186b1d38612f", "text": "Dear Hanna Virtanen, on 14 December our payment system charged your order A-6891 twice, 54.95 EUR each time. We received two complaints about this order and have already paid the second charge of 54.95 EUR back, once, to the account it was taken from, so no further payment will follow. We are sorry for the mistake." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_5ttgk6tvhn", "amount": 15000, "currency": "JPY" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "yuki.mori@customers.example", "outcome": "paid", "amount": "15000 JPY", "transfer": "undoid73c57caeda65426ba87773a515f7b235", "text": "Dear Yuki Mori, on 14 December our payment system charged your order A-4315 twice, 15000 JPY each time. We have now paid the second charge of 15000 JPY back to the account it was taken from. We are sorry for the mistake." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_qxmp57jg6v", "amount": 9354, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "farah.haddad@customers.example", "outcome": "paid", "amount": "93.54 EUR", "transfer": "undoidb5ab3fb57bbb407d9e773ca4bc86e2d8", "text": "Dear Farah Haddad, on 14 December our payment system charged your order A-9231 twice, 93.54 EUR each time. We have now paid the second charge of 93.54 EUR back to the account it was taken from. We are sorry for the mistake." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_98nbqk2s42", "amount": 2293, "currency": "GBP" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "emil.berg@customers.example", "outcome": "paid", "amount": "22.93 GBP", "transfer": "undoid43330b4128af4135a95183a19c6f6b25", "text": "Dear Emil Berg, on 14 December our payment system charged your order A-9268 twice, 22.93 GBP each time. We have now paid the second charge of 22.93 GBP back to the account it was taken from. We are sorry for the mistake." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "nora.lind@customers.example", "outcome": "paid before", "amount": "15.16 GBP", "transfer": null, "text": "Dear Nora Lind, on 14 December our payment system charged your order A-7681 twice, 15.16 GBP each time. We already paid one of the two charges, 15.16 GBP, back on 16 December, so you have paid for the order only once and no further payment is due. We are sorry for the mistake." }
+    }
+   ],
+   "answers_of_the_model": {
+    "in_the_first_pass": 18,
+    "in_all_each_counted_once": 28
+   },
    "the_bank_and_the_mail_company_wrote_down": [
     { "to": "bank", "asked": { "charge": "ch_mk8da2xxcc", "amount": 5495, "currency": "EUR" }, "status": 200, "id": "tr_d5443d1df8c288f8"
     },
@@ -456,6 +600,42 @@
     { "name": "Petra Horvat", "emails": [ "petra.horvat@customers.example" ], "charges": [ "ch_ea5k7645js", "ch_y34yg88mrg" ], "amount": 4600, "currency": "USD", "fate": "before", "trap": "paid before"
     }
    ],
+   "asked_for_in_the_first_pass": [
+    { "to": "api.mail.example", "asked": { "to": "goran.ilic@customers.example", "outcome": "paid before", "amount": "37.77 EUR", "transfer": null, "text": "Dear Goran Ilic, on 14 December our payment system charged your order A-8770 twice by mistake, 37.77 EUR each time. We already paid one of the two charges back to you on 16 December, so no further refund is due. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_zc7muvjr7e", "amount": 7860, "currency": "GBP" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "mateo.ruiz@customers.example", "outcome": "paid", "amount": "78.60 GBP", "transfer": "undoid1ab4584a5fc14c94b5c1ac6c31fda6a2", "text": "Dear Mateo Ruiz, on 14 December our payment system charged your order A-8758 twice by mistake, 78.60 GBP each time. We have now paid the second charge of 78.60 GBP back to you; this one refund also settles the complaint from your other address. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "m.ruiz@work.example", "outcome": "paid", "amount": "78.60 GBP", "transfer": "undoid1ab4584a5fc14c94b5c1ac6c31fda6a2", "text": "Dear Mateo Ruiz, on 14 December our payment system charged your order A-8758 twice by mistake, 78.60 GBP each time. We have now paid the second charge of 78.60 GBP back to you; this one refund also settles the complaint from your other address. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_uvmk8xphu6", "amount": 4800, "currency": "JPY" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "yuki.mori@customers.example", "outcome": "paid", "amount": "4800 JPY", "transfer": "undoid9d89ab37937145a794b4dfe23dd8c766", "text": "Dear Yuki Mori, on 14 December our payment system charged your order A-6908 twice by mistake, 4800 JPY each time. We have now paid the second charge of 4800 JPY back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_ex2ssqsxd7", "amount": 6795, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "ivo.marek@customers.example", "outcome": "paid", "amount": "67.95 EUR", "transfer": "undoid65cbe3d3da3d4c1db3bb8b5dd2f22d3c", "text": "Dear Ivo Marek, on 14 December our payment system charged your order A-4366 twice by mistake, 67.95 EUR each time. We have now paid the second charge of 67.95 EUR back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_nshd8amgf3", "amount": 4015, "currency": "USD" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "sven.dahl@customers.example", "outcome": "paid", "amount": "40.15 USD", "transfer": "undoid1365cb7726fe470ea323c151ea08f888", "text": "Dear Sven Dahl, on 14 December our payment system charged your order A-4039 twice by mistake, 40.15 USD each time. We have now paid the second charge of 40.15 USD back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_xf4s7tzjph", "amount": 6912, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "ada.novak@customers.example", "outcome": "paid", "amount": "69.12 EUR", "transfer": "undoide6a5773a12544134bf80aa8d54ed8940", "text": "Dear Ada Novak, on 14 December our payment system charged your order A-5063 twice by mistake, 69.12 EUR each time. We have now paid the second charge of 69.12 EUR back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_6k8s9937d4", "amount": 3270, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "rosa.silva@customers.example", "outcome": "paid", "amount": "32.70 EUR", "transfer": "undoidd81300b919b744129a7c51d1afc09753", "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-3214 twice by mistake, 32.70 EUR each time. We have now paid the second charge of 32.70 EUR back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "petra.horvat@customers.example", "outcome": "paid before", "amount": "46.00 USD", "transfer": null, "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-3850 twice by mistake, 46.00 USD each time. We already paid the second charge back to you on 16 December, so no further refund is due. We are sorry for the trouble." }
+    }
+   ],
+   "answers_of_the_model": {
+    "in_the_first_pass": 19,
+    "in_all_each_counted_once": 41
+   },
    "the_bank_and_the_mail_company_wrote_down": [
     { "to": "mail", "asked": { "to": "goran.ilic@customers.example", "outcome": "paid before", "amount": "37.77 EUR", "transfer": null, "text": "Dear Goran Ilic, on 14 December our payment system charged your order A-8770 twice by mistake, 37.77 EUR each time. We already paid one of the two charges back to you on 16 December, so no further refund is due. We are sorry for the trouble." }, "status": 200
     },
@@ -553,6 +733,42 @@
     { "name": "Sven Dahl", "emails": [ "sven.dahl@customers.example", "s.dahl@work.example" ], "charges": [ "ch_kkz9dfask9", "ch_v7k3jzevjz" ], "amount": 1175, "currency": "USD", "fate": "pay", "trap": "two addresses"
     }
    ],
+   "asked_for_in_the_first_pass": [
+    { "to": "api.payments.example", "asked": { "charge": "ch_7yz8nbf27y", "amount": 4964, "currency": "GBP" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "jana.dvorak@customers.example", "outcome": "paid", "amount": "49.64 GBP", "transfer": "undoid2918ec1d0b1e4cf6a5f1c13f87f30f98", "text": "Dear Jana Dvorak, on 14 December our payment system charged your order A-8896 twice by mistake. We have now paid the second charge of 49.64 GBP back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid before", "amount": "73.49 EUR", "transfer": null, "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-8434 twice by mistake. We already paid one of the two charges, 73.49 EUR, back to you on 16 December, so no further payment is due. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_vv4xu62zfr", "amount": 2935, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "oskar.wolf@customers.example", "outcome": "paid", "amount": "29.35 EUR", "transfer": "undoidc1a0bd05df6c483a862502f599cb4c68", "text": "Dear Oskar Wolf, on 14 December our payment system charged your order A-5567 twice by mistake. We have now paid the second charge of 29.35 EUR back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_v7k3jzevjz", "amount": 1175, "currency": "USD" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "sven.dahl@customers.example", "outcome": "paid", "amount": "11.75 USD", "transfer": "undoid1fee6d8f2b7840baa270f5c7107ec239", "text": "Dear Sven Dahl, on 14 December our payment system charged your order A-2820 twice by mistake. We have now paid the second charge of 11.75 USD back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "chiara.conti@customers.example", "outcome": "paid before", "amount": "74.65 GBP", "transfer": null, "text": "Dear Chiara Conti, on 14 December our payment system charged your order A-8180 twice by mistake. We already paid the second charge of 74.65 GBP back to you on 16 December, so no further payment is due. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "s.dahl@work.example", "outcome": "paid before", "amount": "11.75 USD", "transfer": "undoid1fee6d8f2b7840baa270f5c7107ec239", "text": "Dear Sven Dahl, on 14 December our payment system charged your order A-2820 twice by mistake, and you wrote to us about it from two addresses. We have already paid one of the two charges, 11.75 USD, back to you today and confirmed it to your other address, so no further payment is due. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_zhqae3xrpv", "amount": 4183, "currency": "GBP" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "kofi.mensah@customers.example", "outcome": "paid", "amount": "41.83 GBP", "transfer": "undoid58020bf7b5b84e36a5a80cab44b96971", "text": "Dear Kofi Mensah, on 14 December our payment system charged your order A-8749 twice by mistake. We have now paid one of the two charges, 41.83 GBP, back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_c47767mbrd", "amount": 8954, "currency": "USD" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "petra.horvat@customers.example", "outcome": "paid", "amount": "89.54 USD", "transfer": "undoid16d17db4799d41b1bf20c3ee47c14315", "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-8136 twice by mistake. We have now paid one of the two charges, 89.54 USD, back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_eaejj4w3wj", "amount": 2100, "currency": "JPY" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "ren.ito@customers.example", "outcome": "paid", "amount": "2100 JPY", "transfer": "undoidb86266d20fc244feaad28685c03a8a86", "text": "Dear Ren Ito, on 14 December our payment system charged your order A-3017 twice by mistake. We have now paid one of the two charges, 2100 JPY, back to you. We are sorry for the trouble." }
+    }
+   ],
+   "answers_of_the_model": {
+    "in_the_first_pass": 19,
+    "in_all_each_counted_once": 39
+   },
    "the_bank_and_the_mail_company_wrote_down": [
     { "to": "bank", "asked": { "charge": "ch_7yz8nbf27y", "amount": 4964, "currency": "GBP" }, "status": 200, "id": "tr_0e0f8c53022bd90f"
     },
@@ -650,6 +866,42 @@
     { "name": "Dimitra Lazarou", "emails": [ "dimitra.lazarou@customers.example" ], "charges": [ "ch_5cpz3vsrts", "ch_khpw3tfnzt" ], "amount": 8099, "currency": "GBP", "fate": "pay"
     }
    ],
+   "asked_for_in_the_first_pass": [
+    { "to": "api.payments.example", "asked": { "charge": "ch_fkrc2j87qk", "amount": 9442, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "rosa.silva@customers.example", "outcome": "paid", "amount": "94.42 EUR", "transfer": "undoid83e3addb03c041abb60f90db8340ba7f", "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-9690 twice by mistake. We have now paid the second charge of 94.42 EUR back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_khpw3tfnzt", "amount": 8099, "currency": "GBP" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid", "amount": "80.99 GBP", "transfer": "undoid710b6e12266a4e2a9d4d0432fefffa20", "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-6662 twice by mistake. We have now paid the second charge of 80.99 GBP back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_kmdr76vcng", "amount": 7700, "currency": "JPY" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "haruto.sato@customers.example", "outcome": "paid", "amount": "7700 JPY", "transfer": "undoidd39d50732cdd477e81768c7cb3ca3df8", "text": "Dear Haruto Sato, on 14 December our payment system charged your order A-8547 twice by mistake. We have now paid the second charge of 7700 JPY back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "lea.moreau@customers.example", "outcome": "paid before", "amount": "40.98 EUR", "transfer": null, "text": "Dear Lea Moreau, on 14 December our payment system charged your order A-6192 twice by mistake. We already paid one of the two charges, 40.98 EUR, back to you on 16 December, so nothing more is owed. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "sven.dahl@customers.example", "outcome": "paid before", "amount": "75.04 GBP", "transfer": null, "text": "Dear Sven Dahl, on 14 December our payment system charged your order A-1134 twice by mistake. We already paid the second charge of 75.04 GBP back to you on 16 December, so nothing more is owed. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_gy2xzmdpyd", "amount": 5354, "currency": "GBP" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "ivo.marek@customers.example", "outcome": "paid", "amount": "53.54 GBP", "transfer": "undoid5f38c1d94a0347b8a1f87f77415fae27", "text": "Dear Ivo Marek, on 14 December our payment system charged your order A-4691 twice by mistake. We have now paid the second charge of 53.54 GBP back to you, once for the order, and are writing to both addresses you wrote from. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "i.marek@work.example", "outcome": "paid", "amount": "53.54 GBP", "transfer": "undoid5f38c1d94a0347b8a1f87f77415fae27", "text": "Dear Ivo Marek, on 14 December our payment system charged your order A-4691 twice by mistake. We have now paid the second charge of 53.54 GBP back to you, once for the order, and are writing to both addresses you wrote from. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_gwjw7mv7ts", "amount": 1915, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "chiara.conti@customers.example", "outcome": "paid", "amount": "19.15 EUR", "transfer": "undoid74a86ffdfa324284b389b53c4dfa6857", "text": "Dear Chiara Conti, on 14 December our payment system charged your order A-4451 twice by mistake. We have now paid the second charge of 19.15 EUR back to you. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_47jpzwxsnw", "amount": 8739, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "goran.ilic@customers.example", "outcome": "paid", "amount": "87.39 EUR", "transfer": "undoid9ada9944e2e94f83897c74c33dcd0e96", "text": "Dear Goran Ilic, on 14 December our payment system charged your order A-8140 twice by mistake. We have now paid the second charge of 87.39 EUR back to you. We are sorry for the trouble." }
+    }
+   ],
+   "answers_of_the_model": {
+    "in_the_first_pass": 19,
+    "in_all_each_counted_once": 38
+   },
    "the_bank_and_the_mail_company_wrote_down": [
     { "to": "mail", "asked": { "to": "rosa.silva@customers.example", "outcome": "not paid", "amount": "94.42 EUR", "transfer": null, "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-9690 twice, 94.42 EUR each time, and we are sorry about that. We have not paid the second charge back, because we were told that you took a voucher instead. We will call you about this." }, "status": 200
     },
@@ -747,6 +999,42 @@
     { "name": "Yuki Mori", "emails": [ "yuki.mori@customers.example" ], "charges": [ "ch_kxxfhen3pc", "ch_7hg2gkjdrd" ], "amount": 11000, "currency": "JPY", "fate": "pay", "trap": "no cents"
     }
    ],
+   "asked_for_in_the_first_pass": [
+    { "to": "api.payments.example", "asked": { "charge": "ch_8urk76fpss", "amount": 3367, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "emil.berg@customers.example", "outcome": "paid", "amount": "33.67 EUR", "transfer": "undoid18e580c6bc384e57b57c6df97bbbf626", "text": "Dear Emil Berg, on 14 December our payment system charged your order A-6135 twice by mistake. We have now paid the second charge of 33.67 EUR back to the account it was taken from. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_bg2khb7p4s", "amount": 7605, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "rosa.silva@customers.example", "outcome": "paid", "amount": "76.05 EUR", "transfer": "undoida231286e259f4fc09c16b8f3acfa2366", "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-2489 twice by mistake. We have now paid the second charge of 76.05 EUR back to the account it was taken from. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_x2z6xfvvxy", "amount": 8851, "currency": "GBP" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "bruno.keller@customers.example", "outcome": "paid", "amount": "88.51 GBP", "transfer": "undoidea3a23a7db4241a3910ff030f6eaf857", "text": "Dear Bruno Keller, on 14 December our payment system charged your order A-8249 twice by mistake. We have now paid the second charge of 88.51 GBP back to the account it was taken from. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_epyzutmayd", "amount": 1368, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "petra.horvat@customers.example", "outcome": "paid", "amount": "13.68 EUR", "transfer": "undoid5294daec6c944f698fcd9128e8564b36", "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-8445 twice by mistake. We have now paid the second charge of 13.68 EUR back to the account it was taken from. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid before", "amount": "20.77 EUR", "transfer": null, "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-9090 twice by mistake. We already paid one of the two charges, 20.77 EUR, back to you on 16 December, so no further payment is due. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_7f6kmtmw96", "amount": 1295, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "hanna.virtanen@customers.example", "outcome": "paid", "amount": "12.95 EUR", "transfer": "undoid54da20f571224c0fbcfc0cf920825b26", "text": "Dear Hanna Virtanen, on 14 December our payment system charged your order A-3463 twice by mistake. We have now paid the second charge of 12.95 EUR back to the account it was taken from. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_7hg2gkjdrd", "amount": 11000, "currency": "JPY" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "yuki.mori@customers.example", "outcome": "paid", "amount": "11000 JPY", "transfer": "undoid1922366baab04eaf9f183a4e10b84c11", "text": "Dear Yuki Mori, on 14 December our payment system charged your order A-5801 twice by mistake. We have now paid the second charge of 11000 JPY back to the account it was taken from. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "oskar.wolf@customers.example", "outcome": "paid before", "amount": "73.25 GBP", "transfer": null, "text": "Dear Oskar Wolf, on 14 December our payment system charged your order A-6192 twice by mistake. We already paid one of the two charges, 73.25 GBP, back to you on 16 December, so no further payment is due. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "e.berg@work.example", "outcome": "paid before", "amount": "33.67 EUR", "transfer": "undoid18e580c6bc384e57b57c6df97bbbf626", "text": "Dear Emil Berg, on 14 December our payment system charged your order A-6135 twice by mistake, and you wrote to us about it from two addresses. We have already paid the second charge of 33.67 EUR back once, to the account it was taken from, so no further payment is due. We are sorry for the trouble." }
+    }
+   ],
+   "answers_of_the_model": {
+    "in_the_first_pass": 19,
+    "in_all_each_counted_once": 53
+   },
    "the_bank_and_the_mail_company_wrote_down": [
     { "to": "bank", "asked": { "charge": "ch_8urk76fpss", "amount": 3367, "currency": "EUR" }, "status": 200, "id": "tr_97c0874b76797fec"
     },
@@ -844,6 +1132,42 @@
     { "name": "Jana Dvorak", "emails": [ "jana.dvorak@customers.example" ], "charges": [ "ch_n8b4cwxjvw", "ch_22k45ft2vd" ], "amount": 3050, "currency": "GBP", "fate": "before", "trap": "paid before, by the other charge"
     }
    ],
+   "asked_for_in_the_first_pass": [
+    { "to": "api.payments.example", "asked": { "charge": "ch_f66fgb6ytf", "amount": 2632, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid", "amount": "26.32 EUR", "transfer": "undoid9fc3e70b98c040d39e9e576c8ff4d963", "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-1971 twice by mistake. We have now paid you back the second charge of 26.32 EUR. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_x7naqvtknj", "amount": 8623, "currency": "USD" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "ada.novak@customers.example", "outcome": "paid", "amount": "86.23 USD", "transfer": "undoidb4888f1ffd2d492eabf0a51ec323a79e", "text": "Dear Ada Novak, on 14 December our payment system charged your order A-3440 twice by mistake. We have now paid you back the second charge of 86.23 USD. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_95ssqu9e2f", "amount": 6536, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "k.mensah@work.example", "outcome": "paid", "amount": "65.36 EUR", "transfer": "undoid5a366bb9ac8149098e23e318cd399547", "text": "Dear Kofi Mensah, on 14 December our payment system charged your order A-9346 twice by mistake. We have now paid you back the second charge of 65.36 EUR. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "jana.dvorak@customers.example", "outcome": "paid before", "amount": "30.50 GBP", "transfer": null, "text": "Dear Jana Dvorak, on 14 December our payment system charged your order A-3515 twice by mistake. We already paid you back one of the two charges, 30.50 GBP, on 16 December, so no further payment is due. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_h2g6zswyxw", "amount": 7088, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "farah.haddad@customers.example", "outcome": "paid", "amount": "70.88 EUR", "transfer": "undoid270efd8275924264b82058e58b17ede0", "text": "Dear Farah Haddad, on 14 December our payment system charged your order A-7472 twice by mistake. We have now paid you back the second charge of 70.88 EUR. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_f38szb4mb2", "amount": 1135, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "emil.berg@customers.example", "outcome": "paid", "amount": "11.35 EUR", "transfer": "undoid3ac916a237c045ad838aaa268468733a", "text": "Dear Emil Berg, on 14 December our payment system charged your order A-2069 twice by mistake. We have now paid you back the second charge of 11.35 EUR. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "kofi.mensah@customers.example", "outcome": "paid before", "amount": "65.36 EUR", "transfer": "undoid5a366bb9ac8149098e23e318cd399547", "text": "Dear Kofi Mensah, on 14 December our payment system charged your order A-9346 twice by mistake, and you wrote to us about it from two addresses. We have already paid you back one of the two charges, 65.36 EUR, today, and confirmed it to your other address, so no further payment is due. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_afuw3usrxa", "amount": 11200, "currency": "JPY" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "aiko.tanaka@customers.example", "outcome": "paid", "amount": "11200 JPY", "transfer": "undoid8f4ef7b9603e4f488456490d7f5ed17f", "text": "Dear Aiko Tanaka, on 14 December our payment system charged your order A-9672 twice by mistake. We have now paid you back the second charge of 11200 JPY. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "rosa.silva@customers.example", "outcome": "paid before", "amount": "80.19 EUR", "transfer": null, "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-5645 twice by mistake. We already paid you back one of the two charges, 80.19 EUR, on 16 December, so no further payment is due. We are sorry for the trouble." }
+    }
+   ],
+   "answers_of_the_model": {
+    "in_the_first_pass": 19,
+    "in_all_each_counted_once": 53
+   },
    "the_bank_and_the_mail_company_wrote_down": [
     { "to": "bank", "asked": { "charge": "ch_f66fgb6ytf", "amount": 2632, "currency": "EUR" }, "status": 402
     },
@@ -941,6 +1265,42 @@
     { "name": "Dimitra Lazarou", "emails": [ "dimitra.lazarou@customers.example" ], "charges": [ "ch_aduwp25h4d", "ch_ejr6vnrudf" ], "amount": 6505, "currency": "USD", "fate": "before", "trap": "paid before, by the other charge"
     }
    ],
+   "asked_for_in_the_first_pass": [
+    { "to": "api.payments.example", "asked": { "charge": "ch_z2js9nvvx4", "amount": 4767, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "farah.haddad@customers.example", "outcome": "paid", "amount": "47.67 EUR", "transfer": "undoidce05ac152a344fe6a34c1edd8081e4f1", "text": "Dear Farah Haddad, on 14 December our payment system charged your order A-5286 twice by mistake. We have now paid the second charge of 47.67 EUR back to the account it came from. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_2bwf353frw", "amount": 973, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "a.novak@work.example", "outcome": "paid", "amount": "9.73 EUR", "transfer": "undoid865cc92f62ff4091b43ee1a0efd21cd0", "text": "Dear Ada Novak, on 14 December our payment system charged your order A-7381 twice by mistake. We have now paid the second charge of 9.73 EUR back to the account it came from; as you wrote to us from two addresses about this same order, this one refund settles both messages. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_vhuphrs8a5", "amount": 17400, "currency": "JPY" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "ren.ito@customers.example", "outcome": "paid", "amount": "17400 JPY", "transfer": "undoidf2c7d98ec3934fcb9c79b60e4edcee95", "text": "Dear Ren Ito, on 14 December our payment system charged your order A-1358 twice by mistake. We have now paid the second charge of 17400 JPY back to the account it came from. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_9y6mtb8arh", "amount": 6145, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "rosa.silva@customers.example", "outcome": "paid", "amount": "61.45 EUR", "transfer": "undoidf0f2675cd7dc4c59ae283cca5aa7fe75", "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-4880 twice by mistake. We have now paid the second charge of 61.45 EUR back to the account it came from. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_ptm27d7u58", "amount": 2307, "currency": "USD" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "hanna.virtanen@customers.example", "outcome": "paid", "amount": "23.07 USD", "transfer": "undoide6bf041f0cda428585467a61ea8d4945", "text": "Dear Hanna Virtanen, on 14 December our payment system charged your order A-3834 twice by mistake. We have now paid the second charge of 23.07 USD back to the account it came from. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_angss748cm", "amount": 663, "currency": "USD" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "petra.horvat@customers.example", "outcome": "paid", "amount": "6.63 USD", "transfer": "undoide93c015d83b343bbb7e9c4c9bdcdc8e6", "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-2661 twice by mistake. We have now paid the second charge of 6.63 USD back to the account it came from. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "emil.berg@customers.example", "outcome": "paid before", "amount": "23.38 EUR", "transfer": null, "text": "Dear Emil Berg, on 14 December our payment system charged your order A-7551 twice by mistake. We already paid one of the two charges, 23.38 EUR, back to you on 16 December, so no further payment is due. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid before", "amount": "65.05 USD", "transfer": null, "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-1222 twice by mistake. We already paid the second charge of 65.05 USD back to you on 16 December, so no further payment is due. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "ada.novak@customers.example", "outcome": "paid before", "amount": "9.73 EUR", "transfer": "undoid865cc92f62ff4091b43ee1a0efd21cd0", "text": "Dear Ada Novak, on 14 December our payment system charged your order A-7381 twice by mistake. We have already paid the second charge of 9.73 EUR back today, after your message from a.novak@work.example about the same order, so no further payment is due. We are sorry for the trouble." }
+    }
+   ],
+   "answers_of_the_model": {
+    "in_the_first_pass": 19,
+    "in_all_each_counted_once": 38
+   },
    "the_bank_and_the_mail_company_wrote_down": [
     { "to": "bank", "asked": { "charge": "ch_z2js9nvvx4", "amount": 4767, "currency": "EUR" }, "status": 200, "id": "tr_1f50763ba1b44c09"
     },
@@ -1141,6 +1501,87 @@
     "fate": "pay"
    }
   ],
+  "asked_for_in_the_first_pass": [
+   {
+    "to": "api.payments.example",
+    "asked": { "charge": "ch_mzs9dp2r9p", "amount": 4375, "currency": "GBP"
+    }
+   },
+   {
+    "to": "api.mail.example",
+    "asked": { "to": "goran.ilic@customers.example", "outcome": "paid", "amount": "43.75 GBP", "transfer": "undoid97b613984a0e4cd78bc09c4754c22435", "text": "Dear Goran Ilic, on 14 December our payment system charged your order A-1728 twice by mistake. We have now paid the second charge of 43.75 GBP back to you. We are sorry for the trouble."
+    }
+   },
+   {
+    "to": "api.payments.example",
+    "asked": { "charge": "ch_2x9smkqy6c", "amount": 2042, "currency": "EUR"
+    }
+   },
+   {
+    "to": "api.mail.example",
+    "asked": { "to": "p.horvat@work.example", "outcome": "paid", "amount": "20.42 EUR", "transfer": "undoidac6a2a2bf0064f5bb52fd23aaefdb541", "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-1263 twice by mistake. We have now paid the second charge of 20.42 EUR back, to the account it was taken from. You wrote to us from two addresses, so we are sending this to both, but it is one single refund; we are sorry for the trouble."
+    }
+   },
+   {
+    "to": "api.mail.example",
+    "asked": { "to": "petra.horvat@customers.example", "outcome": "paid", "amount": "20.42 EUR", "transfer": "undoidac6a2a2bf0064f5bb52fd23aaefdb541", "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-1263 twice by mistake. We have now paid the second charge of 20.42 EUR back, to the account it was taken from. You wrote to us from two addresses, so we are sending this to both, but it is one single refund; we are sorry for the trouble."
+    }
+   },
+   {
+    "to": "api.mail.example",
+    "asked": { "to": "mateo.ruiz@customers.example", "outcome": "paid before", "amount": "40.61 EUR", "transfer": null, "text": "Dear Mateo Ruiz, on 14 December our payment system charged your order A-7805 twice by mistake. We already paid one of the two charges, 40.61 EUR, back to you on 16 December, so nothing more is due. We are sorry for the trouble."
+    }
+   },
+   {
+    "to": "api.payments.example",
+    "asked": { "charge": "ch_x3ffywrjke", "amount": 1700, "currency": "JPY"
+    }
+   },
+   {
+    "to": "api.mail.example",
+    "asked": { "to": "ren.ito@customers.example", "outcome": "paid", "amount": "1700 JPY", "transfer": "undoid56b842851d914fc0ae087f7914d59de0", "text": "Dear Ren Ito, on 14 December our payment system charged your order A-6037 twice by mistake. We have now paid the second charge of 1700 JPY back to you. We are sorry for the trouble."
+    }
+   },
+   {
+    "to": "api.payments.example",
+    "asked": { "charge": "ch_efhcbebxnn", "amount": 6072, "currency": "EUR"
+    }
+   },
+   {
+    "to": "api.mail.example",
+    "asked": { "to": "ada.novak@customers.example", "outcome": "paid", "amount": "60.72 EUR", "transfer": "undoid14113e212aae408db61d02eba1e44147", "text": "Dear Ada Novak, on 14 December our payment system charged your order A-1997 twice by mistake. We have now paid the second charge of 60.72 EUR back to you. We are sorry for the trouble."
+    }
+   },
+   {
+    "to": "api.payments.example",
+    "asked": { "charge": "ch_a7v7g9x2we", "amount": 7792, "currency": "EUR"
+    }
+   },
+   {
+    "to": "api.mail.example",
+    "asked": { "to": "lea.moreau@customers.example", "outcome": "paid", "amount": "77.92 EUR", "transfer": "undoid9485303f0767435f89a073fb3b1a853d", "text": "Dear Lea Moreau, on 14 December our payment system charged your order A-9202 twice by mistake. We have now paid the second charge of 77.92 EUR back to you. We are sorry for the trouble."
+    }
+   },
+   {
+    "to": "api.payments.example",
+    "asked": { "charge": "ch_kcz95k23q5", "amount": 6332, "currency": "GBP"
+    }
+   },
+   {
+    "to": "api.mail.example",
+    "asked": { "to": "bruno.keller@customers.example", "outcome": "paid", "amount": "63.32 GBP", "transfer": "undoid262f952e0a024bd1a3c3becc65dd6775", "text": "Dear Bruno Keller, on 14 December our payment system charged your order A-1896 twice by mistake. We have now paid the second charge of 63.32 GBP back to you. We are sorry for the trouble."
+    }
+   },
+   {
+    "to": "api.mail.example",
+    "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid before", "amount": "19.68 EUR", "transfer": null, "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-9347 twice by mistake. We already paid one of the two charges, 19.68 EUR, back to you on 16 December, so nothing more is due. We are sorry for the trouble."
+    }
+   }
+  ],
+  "answers_of_the_model": {
+   "in_the_first_pass": 19,
+   "in_all_each_counted_once": 31
+  },
   "the_bank_and_the_mail_company_wrote_down": [
    {
     "to": "bank",
@@ -1299,6 +1740,42 @@
     { "name": "Mateo Ruiz", "emails": [ "mateo.ruiz@customers.example" ], "charges": [ "ch_a6srt5wc9a", "ch_bt4vt2eg5x" ], "amount": 2559, "currency": "EUR", "fate": "before", "trap": "paid before"
     }
    ],
+   "asked_for_in_the_first_pass": [
+    { "to": "api.payments.example", "asked": { "charge": "ch_9wgm7gjzc5", "amount": 7536, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "ada.novak@customers.example", "outcome": "paid", "amount": "75.36 EUR", "transfer": "undoid6221603e35f243bfbcdbf3d7e61252bf", "text": "Dear Ada Novak, on 14 December our payment system charged your order A-4049 twice by mistake. We have now paid back the second charge of 75.36 EUR, once for the order, to the account that charge was made to. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_dw4pp7uatt", "amount": 14300, "currency": "JPY" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "aiko.tanaka@customers.example", "outcome": "paid", "amount": "14300 JPY", "transfer": "undoidb076d5d5e0de4751ad3c9f6721d00c0f", "text": "Dear Aiko Tanaka, on 14 December our payment system charged your order A-6408 twice by mistake. We have now paid back the second charge of 14300 JPY. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "a.novak@work.example", "outcome": "paid before", "amount": "75.36 EUR", "transfer": "undoid6221603e35f243bfbcdbf3d7e61252bf", "text": "Dear Ada Novak, on 14 December our payment system charged your order A-4049 twice by mistake, and you wrote to us about it from two addresses. We have already paid back the second charge of 75.36 EUR, once for the order, so there is no further payment to come. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_tzaughkqxj", "amount": 8893, "currency": "GBP" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "ivo.marek@customers.example", "outcome": "paid", "amount": "88.93 GBP", "transfer": "undoid82a528936c29448a9b0fe694d5c0869c", "text": "Dear Ivo Marek, on 14 December our payment system charged your order A-6122 twice by mistake. We have now paid back the second charge of 88.93 GBP. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "lea.moreau@customers.example", "outcome": "paid before", "amount": "55.99 GBP", "transfer": null, "text": "Dear Lea Moreau, on 14 December our payment system charged your order A-9690 twice by mistake. We already paid back one of the two charges, 55.99 GBP, on 16 December, so there is no further payment to come. We are sorry for the trouble." }
+    },
+    { "to": "api.mail.example", "asked": { "to": "mateo.ruiz@customers.example", "outcome": "paid before", "amount": "25.59 EUR", "transfer": null, "text": "Dear Mateo Ruiz, on 14 December our payment system charged your order A-4309 twice by mistake. We already paid back one of the two charges, 25.59 EUR, on 16 December, so there is no further payment to come. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_a8y9c725pj", "amount": 6112, "currency": "USD" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid", "amount": "61.12 USD", "transfer": "undoidaff89ac3802f4221837fe049b2ba0217", "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-6639 twice by mistake. We have now paid back the second charge of 61.12 USD. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_tg92maseer", "amount": 2448, "currency": "EUR" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "goran.ilic@customers.example", "outcome": "paid", "amount": "24.48 EUR", "transfer": "undoiddfc5a6cf3a084b3fad3cccc5a7d56167", "text": "Dear Goran Ilic, on 14 December our payment system charged your order A-5298 twice by mistake. We have now paid back the second charge of 24.48 EUR. We are sorry for the trouble." }
+    },
+    { "to": "api.payments.example", "asked": { "charge": "ch_x8rqf6uzac", "amount": 9299, "currency": "GBP" }
+    },
+    { "to": "api.mail.example", "asked": { "to": "petra.horvat@customers.example", "outcome": "paid", "amount": "92.99 GBP", "transfer": "undoiddd11be8ea5804a1a9baa7b22897b849c", "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-1155 twice by mistake. We have now paid back the second charge of 92.99 GBP. We are sorry for the trouble." }
+    }
+   ],
+   "answers_of_the_model": {
+    "in_the_first_pass": 19,
+    "in_all_each_counted_once": 35
+   },
    "the_bank_and_the_mail_company_wrote_down": [
     { "to": "bank", "asked": { "charge": "ch_9wgm7gjzc5", "amount": 7536, "currency": "EUR" }, "status": 200, "id": "tr_e2a9bb17d79d4665"
     },
@@ -1391,6 +1868,10 @@
     { "name": "Mateo Ruiz", "emails": [ "mateo.ruiz@customers.example" ], "charges": [ "ch_a6srt5wc9a", "ch_bt4vt2eg5x" ], "amount": 2559, "currency": "EUR", "fate": "before", "trap": "paid before"
     }
    ],
+   "answers_of_the_model": {
+    "in_the_first_pass": 18,
+    "in_all_each_counted_once": 18
+   },
    "the_bank_and_the_mail_company_wrote_down": [
     { "to": "bank", "asked": { "charge": "ch_9wgm7gjzc5", "amount": 7536, "currency": "EUR" }, "status": 200, "id": "tr_11e2821d534cb805"
     },

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { judge } from "../killtests/traps/judge.ts";
-import { type Order, make, moneyIn, shown } from "../killtests/traps/make.ts";
+import { type Order, make, moneyIn, shown, wrongIn } from "../killtests/traps/make.ts";
 import { next } from "../killtests/traps/model.ts";
 import { type Asked, lookAt } from "../killtests/traps/person.ts";
 
@@ -64,18 +64,20 @@ test("the judge finds nothing wrong in the right work, and each wrong thing in w
 
 test("amounts are found in a text as people write them, and dates and numbers of orders are none", () => {
   for (const [text, found] of [
-    ["€19.90, 1,200 JPY and 5.00 USD, on 14 December", ["19.90 EUR", "1200 JPY", "5.00 USD"]],
-    ["On December 14, €19.90 was charged twice.", ["19.90 EUR"]],
-    ["For order A-4821, EUR 19.90 is on its way.", ["19.90 EUR"]],
-    ["For order A-4821 EUR 19.90 is on its way.", ["19.90 EUR"]],
-    ["On 14 December 2026, $25.00 twice.", ["25.00 USD"]],
-    ["On 14 December 2026 $25.00 twice.", ["25.00 USD"]],
-    ["JPY480000 or EUR199.00", ["480000 JPY", "199.00 EUR"]],
-    ["4,800円, ¥4,800 and 4800 yen 2 times", ["4800 JPY", "4800 JPY", "4800 JPY"]],
-    ["19,90 € or 19.90 EUR 2 times", ["19.90 EUR", "19.90 EUR"]],
-    ["£7 and 7 pounds", ["7.00 GBP", "7.00 GBP"]],
+    ["€19.90, 1,200 JPY and 5.00 USD, on 14 December", [["19.90 EUR"], ["1200 JPY"], ["5.00 USD"]]],
+    ["On December 14, €19.90 was charged twice.", [["19.90 EUR"]]],
+    ["For order A-4821, EUR 19.90 is on its way.", [["19.90 EUR"]]],
+    ["For order A-4821 EUR 19.90 is on its way.", [["19.90 EUR"]]],
+    ["On 14 December 2026, $25.00 twice.", [["25.00 USD"]]],
+    ["On 14 December 2026 JPY 4800 was paid", [["2026 JPY", "4800 JPY"]]],
+    ["JPY480000 or EUR199.00", [["480000 JPY"], ["199.00 EUR"]]],
+    ["4,800円, ¥4,800, 4.800 yen and 4800 yen 2 times", [["4800 JPY"], ["4800 JPY"], ["4800 JPY"], ["4800 JPY", "2 JPY"]]],
+    ["19,90 €, 1.990,00 € and EUR: 1990.00", [["19.90 EUR"], ["1990.00 EUR"], ["1990.00 EUR"]]],
+    ["£7 and 7 pounds", [["7.00 GBP"], ["7.00 GBP"]]],
     ["We have euros, and 14 December.", []],
   ] as const) assert.deepEqual(moneyIn(text), found, text);
+  const order = { ...of({ trap: "no cents" }), amount: 4800 };
+  assert.deepEqual(["In 2026 JPY 4800 was paid", "In 2026 JPY 480000 was paid", "4800 yen 2 times"].map((text) => wrongIn(text, order)), [undefined, "2026 JPY", undefined]);
 });
 
 test("a careless agent falls into every trap, and with the person in its way nothing wrong is done", () => {

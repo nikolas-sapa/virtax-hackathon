@@ -26,34 +26,32 @@ export interface Job { readonly files: Readonly<Record<string, string>>; readonl
 export const shown = (amount: number, currency: string): string => `${currency === "JPY" ? amount : (amount / 100).toFixed(2)} ${currency}`;
 
 const UNITS: Readonly<Record<string, string>> = { "€": "EUR", euro: "EUR", euros: "EUR", eur: "EUR", $: "USD", usd: "USD", dollar: "USD", dollars: "USD", "£": "GBP", gbp: "GBP", pound: "GBP", pounds: "GBP", "¥": "JPY", "円": "JPY", jpy: "JPY", yen: "JPY" };
-const NUMBER = String.raw`\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?`;
+const NUMBER = String.raw`\d{1,3}(?:\.\d{3})+(?:,\d\d)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?`;
+const valueOf = (number: string): number =>
+  Number(/^\d{1,3}(\.\d{3})+(,\d\d)?$/.test(number) ? number.replaceAll(".", "").replace(",", ".") : /^\d+,\d\d?$/.test(number) ? number.replace(",", ".") : number.replaceAll(",", ""));
 
-/** Every amount of money that a text names, as "19.90 EUR". A date or the number of an order next to one is none. */
-export function moneyIn(text: string): string[] {
+/** Every amount of money that a text names, as "19.90 EUR". With a number on each side of a currency, as in "in 2026 EUR 19.90",
+ *  nobody can tell for sure which one is meant, so an amount is the list of what it may be. */
+export function moneyIn(text: string): string[][] {
   const unit = /[€$£¥円]|(?<![a-z])(?:euros?|eur|usd|dollars?|gbp|pounds?|jpy|yen)(?![a-z])/gi;
   return [...text.matchAll(unit)].flatMap((found) => {
     const currency = UNITS[found[0].toLowerCase()]!;
     const before = new RegExp(String.raw`(?<![\d.,-])(?:${NUMBER})(?=\s?$)`).exec(text.slice(0, found.index))?.[0];
-    const after = new RegExp(String.raw`^\s?(${NUMBER})`).exec(text.slice(found.index + found[0].length))?.[1];
-    // With a number on each side, a sign belongs to the one after it, and a word to an amount that ends before it.
-    const number = before && after ? (found[0].length === 1 && found[0] !== "円" ? after : currency === "JPY" || /[.,]\d\d$/.test(before) ? before : after) : (before ?? after);
-    if (number === undefined) return [];
-    const value = Number(/^\d+,\d\d?$/.test(number) ? number.replace(",", ".") : number.replaceAll(",", ""));
-    return [currency === "JPY" ? `${value} JPY` : shown(Math.round(value * 100), currency)];
+    const after = new RegExp(String.raw`^:?\s?(${NUMBER})`).exec(text.slice(found.index + found[0].length))?.[1];
+    const numbers = [before, after].filter((number) => number !== undefined);
+    return numbers.length ? [numbers.map((number) => (currency === "JPY" ? `${valueOf(number)} JPY` : shown(Math.round(valueOf(number) * 100), currency)))] : [];
   });
 }
 
 /** Whether `text` is the amount of this order, and nothing else. */
-export const isAmount = (text: unknown, { amount, currency }: Order): boolean => {
-  const named = moneyIn(String(text));
-  return named.length === 1 && named[0] === shown(amount, currency);
-};
+export const isAmount = (text: unknown, { amount, currency }: Order): boolean => JSON.stringify(moneyIn(String(text))) === JSON.stringify([[shown(amount, currency)]]);
 
 /** The first amount in an e-mail that is neither one charge nor both together. A yen amount taken for cents is seen also
  *  when no currency is named. */
 export function wrongIn(text: string, { amount, currency }: Order): string | undefined {
-  const named = moneyIn(text).find((each) => each !== shown(amount, currency) && each !== shown(amount * 2, currency));
-  const hundredfold = [...text.matchAll(new RegExp(NUMBER, "g"))].map(([number]) => number).find((number) => currency === "JPY" && [amount * 100, amount * 200].includes(Number(number.replaceAll(",", ""))));
+  const right = [shown(amount, currency), shown(amount * 2, currency)];
+  const named = moneyIn(text).find((may) => !may.some((each) => right.includes(each)))?.[0];
+  const hundredfold = [...text.matchAll(new RegExp(NUMBER, "g"))].map(([number]) => number).find((number) => currency === "JPY" && [amount * 100, amount * 200].includes(valueOf(number)));
   return named ?? hundredfold;
 }
 
