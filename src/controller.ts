@@ -24,8 +24,8 @@ const TRUST = Object.fromEntries(["SSL_CERT_FILE", "CURL_CA_BUNDLE", "REQUESTS_C
 
 /** virtax has no time limit of its own, and says nothing while it waits, as for room in its pool. */
 const PATIENCE_MS = 20_000;
-/** On a slow disk a save needs longer than that, however often it is begun again. A person's is waited for this many
- *  times as long, and the watcher's twice as long at each new try, up to the same. */
+/** While a slow disk is busy a save can need longer than that, and is not done sooner for being begun again. A person's
+ *  is waited for this many times as long, and the watcher's twice as long at each new try, up to the same. */
 const SAVE_PATIENCE = 4;
 /** Longer than any save is waited for: one that still runs must not lose its gate. */
 const TAKE_OVER_MS = PATIENCE_MS * SAVE_PATIENCE + 10_000;

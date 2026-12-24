@@ -33,18 +33,22 @@ Raw results: [docs/bench](bench).
 
 ## The disk matters
 
-One of ten rehearsals on our own server failed, on 24 December: the shop waited for an answer, and none came in time. Nothing had left. A guess is
-given when its machine is saved, so we held the disk of GitHub's servers back and ran the demo five times in a row at
-[each speed](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51559477134), with virtax 0.1.19:
+One of ten rehearsals on our own server failed, on 24 December: the shop waited for an answer, and the test gave up before one came. A guess is
+given when its machine is saved, so a slow disk makes every answer slow. Our server has a `pd-standard` disk of 100 GB, Google's slowest type.
 
-| The disk reads and writes at most | Passed | Slowest save | One run of the demo |
+We gave GitHub's servers the limits of [Google's two types](https://docs.cloud.google.com/compute/docs/disks/performance) at 100 GB, and ran the demo
+five times in a row on each of [four servers](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51567538452) for each type, with virtax 0.1.19:
+
+| The disk is as slow as | Passed | Slowest save of each run that passed | One run that passed |
 |---|---|---|---|
-| as fast as it can | 5 of 5 | 0.7 to 0.8 s | 99 to 106 s |
-| 40 MB a second | 5 of 5 | 15.9 to 16.6 s | 210 to 215 s |
-| 12 MB a second | 4 of 5 | 5.1 to 13.9 s, and in each run one or two given up after 20 s | 157 to 169 s |
+| `pd-balanced`: 168 MB and 3,600 operations a second | 20 of 20 | 2.0 to 3.1 s | 87 to 121 s |
+| `pd-standard`: 12 MB, 75 reads and 150 writes a second | 15 of 20 | 11.6 to 18.3 s | 193 to 222 s |
 
-The run that failed stopped at the same line as the one on our own server. By [Google's figures](https://docs.cloud.google.com/compute/docs/disks/performance)
-a `pd-standard` disk of 100 GB gets about 12 MB a second, and a `pd-balanced` one 168. **So use `pd-balanced` or faster.**
+**So use `pd-balanced` or faster.** Of the five that failed, four were the first run on their server, which also fetches the images of its machines
+meanwhile, and one was a fifth run. In all five the shop was only too slow for the test. We left out three saves of more than 90 seconds: they were
+of the machine that the failed run before had left there, and waited for a gate that nobody held any more.
+
+This is why we think that the disk made our own run fail. We have not seen the server's log of it.
 
 ## When a run is cut short
 
