@@ -11,8 +11,8 @@ const command = (answers: string[]): string => {
 
 test("a refund that was refused makes it write another e-mail and another report", () => {
   assert.match(command([]), /ch_ada_4417.*bank\/v1\/refunds$/);
-  assert.match(command([PAID, QUEUED, PAID]), /bruno@.*"refunded":true.*mail\/v1\/mails$/);
-  assert.match(command([PAID, QUEUED, REFUSED]), /bruno@.*"refunded":false/);
+  assert.match(command([PAID, QUEUED, PAID]), /bruno@.*"refunded":true,"refund":"x".*mail\/v1\/mails$/);
+  assert.match(command([PAID, QUEUED, REFUSED]), /bruno@.*"refunded":false,"refund":null/);
   assert.match(command([PAID, QUEUED, REFUSED, QUEUED, PAID, QUEUED]), /'Ada refunded' 'Bruno refused' 'Chiara refunded' > \/work\/report\.txt$/);
   assert.equal(command([PAID, QUEUED, PAID, QUEUED, PAID, QUEUED, ""]), "Done.");
 });

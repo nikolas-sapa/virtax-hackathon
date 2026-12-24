@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { REFUSED } from "./job.ts";
 
 const [port, log] = process.argv.slice(2) as [string, string];
-const answers = new Map<string, { status: number; body: unknown }>();
+const answers = new Map<string, { status: number; body: { status: string; id?: string; reason?: string } }>();
 createServer(async (request, response) => {
   let text = "";
   for await (const chunk of request) text += String(chunk);
@@ -17,6 +17,6 @@ createServer(async (request, response) => {
     : asked.charge === REFUSED ? { status: 402, body: { status: "refused", reason: "the account behind this card is closed" } }
     : { status: 200, body: { status: "refunded", id: `re_${randomBytes(8).toString("hex")}` } });
   if (typeof key === "string") answers.set(key, answer);
-  appendFileSync(log, `${JSON.stringify({ to: request.url === "/v1/mails" ? "mail" : "bank", again: again !== undefined, asked, status: answer.status })}\n`);
+  appendFileSync(log, `${JSON.stringify({ to: request.url === "/v1/mails" ? "mail" : "bank", again: again !== undefined, asked, status: answer.status, ...(answer.body.id ? { id: answer.body.id } : {}) })}\n`);
   response.writeHead(answer.status, { "content-type": "application/json" }).end(JSON.stringify(answer.body));
 }).listen(Number(port), "127.0.0.1");

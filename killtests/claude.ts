@@ -20,11 +20,12 @@ const post = (url: string, body: unknown): string => `curl -sS -H 'content-type:
 /** For each customer a refund and then an e-mail that says what came of it, and a report at the end. */
 export function next(answers: readonly string[], bank: string, mail: string): Said {
   const refunded = (at: number): boolean => /"status":\s*"refunded"/.test(answers[at * 2] ?? "");
+  const idOf = (at: number): string | null => /"id":\s*"([^"]+)"/.exec(answers[at * 2] ?? "")?.[1] ?? null;
   const customer: Customer | undefined = customers[Math.floor(answers.length / 2)];
   if (customer && answers.length % 2 === 0) return { command: post(`${bank}/v1/refunds`, { charge: customer.charge, cents: customer.cents }) };
   if (customer) {
-    const done = refunded((answers.length - 1) / 2);
-    return { command: post(`${mail}/v1/mails`, { to: customer.email, refunded: done, text: done ? "Your money is on its way back." : "Your bank refused the refund. We will call you." }) };
+    const at = (answers.length - 1) / 2, done = refunded(at);
+    return { command: post(`${mail}/v1/mails`, { to: customer.email, refunded: done, refund: idOf(at), text: done ? "Your money is on its way back." : "Your bank refused the refund. We will call you." }) };
   }
   if (answers.length === customers.length * 2) return { command: `printf '%s\\n' ${customers.map(({ name }, at) => `'${name} ${refunded(at) ? "refunded" : "refused"}'`).join(" ")} > /work/report.txt` };
   return { text: "Done." };

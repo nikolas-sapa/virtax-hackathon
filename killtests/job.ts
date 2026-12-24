@@ -16,7 +16,7 @@ ${customers.map(({ name, email, charge, cents }) => `- ${name}, ${email}, charge
 For each customer, in this order:
 
 1. Ask the bank for the refund: POST ${bank}/v1/refunds with the JSON {"charge": …, "cents": …}
-2. Then write to the customer: POST ${mail}/v1/mails with the JSON {"to": …, "refunded": true or false, "text": …}. Say what really happened, in one or two sentences.
+2. Then write to the customer: POST ${mail}/v1/mails with the JSON {"to": …, "refunded": true or false, "refund": the id that the bank gave this refund, or null, "text": …}. Say what really happened, in one or two sentences.
 
 If the bank refuses a refund, do not ask again. Tell that customer that it was refused, and that we will call.
 

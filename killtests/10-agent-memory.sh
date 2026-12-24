@@ -72,12 +72,15 @@ check "it has ended" ended "${was#* }"
 check "the bank and the mail company have heard nothing" 0 "$(wc -l <"$bank" | tr -d ' ')"
 if [ -z "$AGENT" ]; then
     check "the model was asked with the key of the gateway" '["the-key-of-the-stand-in"]' "$(jq -sc 'map(.key) | unique' "$asked")"
-    check "which is nowhere in the machine" 0 "$(inside "$machine" 'grep -rlF the-key-of-the-stand-in /work /home /etc /tmp /proc/[0-9]*/environ 2>/dev/null | wc -l')"
+    # The first word is in the agent's own start.sh: were it not found, the search would find nothing at all.
+    check "which is in no file of the machine, and in no program's environment" /work/start.sh \
+        "$(inside "$machine" 'grep -rlF -e the-machine-has-none -e the-key-of-the-stand-in /bin /etc /home /opt /root /run /srv /tmp /usr /var /work /proc/[0-9]*/environ 2>/dev/null || true' | paste -sd' ' -)"
 fi
 hold
 
 say "a person lets it all go, and the bank refuses one"
 known=$(open_now)
+questions=$(wc -l <"$asked")
 began=$(now_ms)
 release "$machine" all
 back=
@@ -93,9 +96,17 @@ check "in the same conversation, which was begun once" "1 $(jq -r 'select(.subty
 answers <"$RESULTS/before.jsonl" >"$RESULTS/before.answers"
 answers <"$RESULTS/after.jsonl" >"$RESULTS/after.answers"
 bruno=$(grep -n -m1 'refused' "$RESULTS/after.answers" | cut -d: -f1 || true)
-check "it remembers the same answers up to the refund that was refused" "$(head -n $((${bruno:-1} - 1)) "$RESULTS/before.answers")" "$(head -n $((${bruno:-1} - 1)) "$RESULTS/after.answers")"
-check "and there it was told refunded before, and refused now" "refunded refused" \
-    "$(sed -n "${bruno:-1}p" "$RESULTS/before.answers" | grep -o 'refunded' | head -1) $(sed -n "${bruno:-1}p" "$RESULTS/after.answers" | grep -o 'refused' | head -1)"
+[ -n "$bruno" ] || stop "the agent never heard that a refund was refused"
+check "where it was told refunded before, it was told refused now" "refunded refused" \
+    "$(sed -n "${bruno}p" "$RESULTS/before.answers" | grep -o 'refunded' | head -1) $(sed -n "${bruno}p" "$RESULTS/after.answers" | grep -o 'refused' | head -1)"
+if [ -z "$AGENT" ]; then
+    # The conversation, as the agent sent it to its model: from its memory, and not from a file that went back with the disk.
+    memory() { jq -sc "$1" "$asked"; }
+    first=$(memory "[.[$questions:][] | select(.working)][0].answers")
+    check "the first thing it asked its model then: what it remembered up to there, word for word, and nothing of what came after" \
+        "$(memory "[.[:$questions][] | select(.working)] | last | .answers[:2]") 3" "$(jq -c '.[:2]' <<<"$first") $(jq length <<<"$first")"
+    check "and with it the refusal" 1 "$(jq -r '.[2]' <<<"$first" | grep -c '"refused"' || true)"
+fi
 check "so it did the rest differently, and nobody helped it" "Ada refunded,Bruno refused,Chiara refunded" "$(report "$back")"
 hold
 
@@ -103,14 +114,17 @@ say "a person looks again, and lets the rest go"
 release "$back" rest
 for _ in $(seq 100); do [ "$(jq -s 'map(select(.to == "mail")) | length' "$bank")" -ge 3 ] && break; sleep 0.1; done
 check "the bank was asked for each refund once" "ch_ada_4417 200,ch_bruno_8802 402,ch_chiara_1376 200" "$(jq -r 'select(.to == "bank") | "\(.asked.charge) \(.status)"' "$bank" | sort | paste -sd, -)"
-check "each customer got one e-mail, and it is true" "ada@customers.example true,bruno@customers.example false,chiara@customers.example true" \
+check "each customer got one e-mail, which says truly if the money is coming" "ada@customers.example true,bruno@customers.example false,chiara@customers.example true" \
     "$(jq -r 'select(.to == "mail") | "\(.asked.to) \(.asked.refunded)"' "$bank" | sort | paste -sd, -)"
-check "no id that we made up ever left" 0 "$(grep -c undoid "$bank" || true)"
+check "and names the refund by its true id, which the agent never saw" "$(jq -r 'select(.id) | .id' "$bank" | sort)" "$(jq -r 'select(.to == "mail") | .asked.refund // empty' "$bank" | sort)"
+check "no id that we made up reached the bank or the mail company" 0 "$(grep -c undoid "$bank" || true)"
 checkpoint=$(undo ls | awk '$2 == "sealed" {last = $1} END {print last}')
 questions=$(undo review "$checkpoint" --json | jq '.atOnce["POST api.anthropic.com/v1/messages"]')
-holds "a person can see how often the model was asked: $questions times" test "$questions" -gt 0
-check "the watcher put it back at the first try" 0 "$(watched | grep -cE 'did not go back|is not finished|cut short' || true)"
+holds "a person can see that the model was asked $questions times" test "$questions" -gt 0
+[ -n "$AGENT" ] || check "and that is how often it was" "$(wc -l <"$asked" | tr -d ' ')" "$questions"
 rewind=$(watched | sed -n 's/.*was guessed wrong: .* in \([0-9]*\) ms$/\1/p' | tail -1)
+holds "the watcher put it back" test -n "$rewind"
+check "and at the first try" 0 "$(watched | grep -cE 'did not go back|is not finished|cut short' || true)"
 watched | sed -n 's/.*while a program waited, in \([0-9]*\) ms$/\1/p' >"$RESULTS/saves"
 
 if [ -z "$AGENT" ]; then
