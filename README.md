@@ -62,16 +62,17 @@ eff_7  held  api.payments.example
 
 ## Try it
 
-**On a Mac or Linux computer** with Node 24 or later. This needs no virtax, and runs our tests, random crashes included:
+**On a Mac or Linux computer** with Node 24 or later (Ubuntu 26.04's own `apt` ships an older one; NodeSource's setup script installs 24: `curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt-get install -y nodejs`). This needs no virtax, and runs our tests, random crashes included:
 
 ```sh
+git clone https://github.com/nikolas-sapa/virtax-hackathon && cd virtax-hackathon
 npm ci --ignore-scripts && npm run check && npm test
 ```
 
-The tests also use `openssl`, `curl` and `python3`.
+The tests also use `openssl`, `curl`, `python3`, and `gcc` with a C toolchain (`sudo apt-get install -y build-essential` on Ubuntu): one test compiles a small C program.
 
 **The whole demo**, on a Linux server that you can spare: x86-64 with KVM, kernel 6.17 or later (Ubuntu 26.04 has it), 100 GB of [fast disk](docs/16-numbers.md#the-disk-matters),
-Docker that your user may use (be in the `docker` group), Node 24, `jq`, `curl`, and `sudo` without a password. It installs virtax on that server. The screen is at `http://127.0.0.1:8090` while it runs.
+Docker that your user may use (on Ubuntu: `sudo apt-get install -y docker.io buildx && sudo usermod -aG docker $USER`, then log in again), Node 24, `jq`, `curl`, and `sudo` without a password. It installs virtax on that server. The screen is at `http://127.0.0.1:8090` while it runs.
 
 ```sh
 npm ci --ignore-scripts
