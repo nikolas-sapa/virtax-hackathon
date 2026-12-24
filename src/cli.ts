@@ -49,13 +49,15 @@ async function withMachines<Answer>(use: (controller: Controller) => Promise<Ans
 switch (verb) {
   case "start": {
     const dashes = rest.indexOf("--");
-    const size = (flag: string): number => {
-      const at = rest.indexOf(flag);
-      if (at < 0 || (dashes >= 0 && at > dashes)) return 1;
-      if (!/^[1-9]\d*$/.test(rest[at + 1] ?? "")) need(rest.length);
-      return Number(rest[at + 1]);
-    };
-    const cpus = size("--cpus"), memory = GiB(size("--memory"));
+    const size: Record<string, number> = { "--cpus": 1, "--memory": 1 };
+    const words = dashes < 0 ? rest : rest.slice(0, dashes);
+    // Mistyped, it must not start a machine of another size, or under the name "--cpus".
+    if (words.slice(0, 2).some((word) => word.startsWith("-"))) need(rest.length);
+    for (let at = 2; at < words.length; at += 2) {
+      if (!(words[at]! in size) || !/^[1-9]\d*$/.test(words[at + 1] ?? "")) need(rest.length);
+      size[words[at]!] = Number(words[at + 1]);
+    }
+    const cpus = size["--cpus"]!, memory = GiB(size["--memory"]!);
     const machine = await withMachines((c) => c.start({ name: need(0), image: need(1), cpus, memory, ...(dashes < 0 ? {} : { args: rest.slice(dashes + 1) }) }));
     console.log(machine.id);
     break;

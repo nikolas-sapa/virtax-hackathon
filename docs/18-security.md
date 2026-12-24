@@ -23,6 +23,28 @@
   so some saw a broken connection and no answer. Nothing was held or sent by it. A test that failed now and then showed it. Now the answer
   is given at once, and the gateway hangs up when the program is done, after 32 MiB, or after 10 seconds.
 
+## The hole for an agent's model
+
+Added on 24 December, for [#78](https://github.com/nikolas-sapa/virtax-hackathon/issues/78). An agent that runs inside a machine has to ask its
+model, and a question can be neither held nor guessed. So a route can name requests that go out at once:
+
+```toml
+"api.anthropic.com" = { url = "https://api.anthropic.com", token = "MODEL_KEY", header = "x-api-key", atOnce = ["POST /v1/messages"] }
+```
+
+**What holds** ([`test/at-once.test.ts`](../test/at-once.test.ts)): only a person who sets up the gateway can write such a route. Any other path or
+method of that website is refused. Every other website is held as before. The key is added in the gateway, and is not in the machine or in the ledger; a key that the
+program sends is thrown away. Each question is written down before it leaves, `undo review` and `undo ls` say how many there were, undone histories
+included, and one agent may ask 10,000 times, 16 at once.
+
+**What does not hold there:**
+
+- What the agent writes to its model has left. No undo takes it back, and it can hold anything that the agent has read.
+- **The model's company can act for the agent.** Some have tools of their own that open web pages or call other servers. An agent that writes its
+  requests itself could ask for such a tool, and that would not pass our gateway. We do not look inside the questions. Turn such tools off for the key,
+  where its owner can.
+- It costs money, and only the company's own spending limit stops that.
+
 ## If the key to virtax leaks
 
 It is the key in `.virtax/.virtax-state/api-key`. Virtax has no smaller keys: its documentation says that

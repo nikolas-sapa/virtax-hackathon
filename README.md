@@ -131,6 +131,7 @@ The hard part is that the machine and the outside world must always agree, also 
 | The watcher | A service that saves a machine while a program in it waits for a guess, and puts it back when the guess was wrong. | [`src/watcher.ts`](src/watcher.ts) | It keeps no notes: killed anywhere, it is started again, asks the ledger what is left to do, and finishes it. |
 | The relay | Inside the machine, between the programs and the gateway. Only for routes that name a guess. | [`guest/relay.py`](guest/relay.py) | A program's connection to it stays inside the machine, so it lives on in a copy, and the program notices nothing of a rewind. |
 | Ordinary programs' connections | `curl`, `wget`, Python and Node send no key, so a checkpoint must never fall between a request and its answer. | [`src/lines.ts`](src/lines.ts) | While a machine's gate is closed, new requests wait; the gate counts as closed only once every request taken has its answer read. |
+| Asking at once | An agent's question to its model can be neither held nor guessed. Where a person's route says so, it goes out and the answer streams back. | [`src/at-once.ts`](src/at-once.ts) | It is counted on disk before its first byte leaves, and the model's key is added outside the machine. |
 | The sender | Releases committed effects to the outside, one at a time, in order. | [`src/sender.ts`](src/sender.ts) | An effect is on disk as `sending` before the first byte leaves. |
 | The dead-connection closer | After an undo or a fork, closes the connections a copy brought along, whose address it no longer has. | [`guest/cut.c`](guest/cut.c) | Takes each stale socket from the process that holds it (`pidfd_getfd`) and shuts it down; the program sees what it sees when any server breaks off. |
 | The command line | The operator's commands: `start`, `checkpoint`, `ls`, `fork`, `review`, `commit`, `back`, `settle`, `pass`, `told`, `clean`. | [`src/cli.ts`](src/cli.ts) | Only root may open the gateway's socket. A refusal is said in one line. |
@@ -141,7 +142,7 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 
 ## What it promises
 
-1. Nothing leaves that was not committed, and a commit releases exactly what was reviewed.
+1. Nothing leaves that was not committed, and a commit releases exactly what was reviewed. The one exception is a website that a person named to be asked at once, such as an AI agent's own model, and there only the requests they named. `undo review` says how many there were.
 2. An effect discarded by an undo never leaves. One that had already left is named by the undo.
 3. At most one branch is committed at a time. Only an undo, which names what has left, can give up a committed one.
 4. The effects before a checkpoint are exactly those the machine remembers there.
@@ -153,6 +154,7 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 
 - What was sent stays sent. If the third of five fails, two have left and the rest wait for you.
 - **A "no" blocks everything behind it** until you say `undo pass`, unless the program has already heard it.
+- What an agent writes to its own model has left, also from a history that is undone. The model's company can read it, and [can act on it](docs/18-security.md#the-hole-for-an-agents-model).
 - Only what goes through the gateway is held. That is HTTP and HTTPS, not a mail server or a database outside the machine.
 - A machine can be saved 63 times, and each guess uses one. So it is not for long work yet.
 - Real AI models have repaired this one shop only, in five runs. That says little of how they do elsewhere.

@@ -8,6 +8,8 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
+import { connect } from "node:tls";
+import { UNDER_WAY } from "../src/at-once.ts";
 import { type Command, MOST, decide, empty, evolve } from "../src/ledger.ts";
 import { operator } from "../src/operator.ts";
 
@@ -67,7 +69,7 @@ async function setUp(t: TestContext, answer: RequestListener = (_, response) => 
     return (await operate.ledger()).segments.findLast((segment) => segment.state === "sealed")!.id;
   };
   const undo = (...words: string[]) => spawnSync(process.execPath, [join(import.meta.dirname, "../src/cli.ts"), ...words], { env: { PATH: process.env["PATH"], UNDO_SOCKET: join(home, "operator.sock") }, encoding: "utf8" }).stdout;
-  return { home, arrived, gateway, start, ask, whole, operate, seal, undo };
+  return { home, at, arrived, gateway, start, ask, whole, operate, seal, undo };
 }
 
 test("the request goes out at once with our key, and the answer comes back in the pieces it came in", async (t) => {
@@ -164,10 +166,33 @@ test("a program that hangs up ends the question, and a question too large is ref
   answer.once("error", () => {});
   gone.abort();
   await over;
-  const refused = await ask("a", "", { headers: { "content-length": String(33 * 1024 * 1024) } }).catch((error: Error) => error);
+  const refused = await ask("a", "", { headers: { "content-length": String(9 * 1024 * 1024) } }).catch((error: Error) => error);
   assert.ok(!(refused instanceof Error) && refused.statusCode === 413);
   refused.destroy();
   assert.equal(arrived.length, 1);
+});
+
+test("a machine has only so many questions under way, and an old client is refused", async (t) => {
+  const waiting: (() => void)[] = [];
+  const { ask, whole, operate, at, home } = await setUp(t, (_, response) => void waiting.push(() => response.end("ok")));
+  await operate.run({ do: "begin", machine: "b" });
+  const first = Array.from({ length: UNDER_WAY }, () => ask("a"));
+  while (waiting.length < UNDER_WAY) await new Promise((done) => setTimeout(done, 10));
+  assert.equal((await ask("a")).statusCode, 429);
+  const other = ask("b");
+  while (waiting.length < UNDER_WAY + 1) await new Promise((done) => setTimeout(done, 10));
+  for (const answer of waiting.splice(0)) answer();
+  for (const answer of [...first, other]) assert.equal(await whole(await answer), "ok");
+  const next = ask("a");
+  while (waiting.length < 1) await new Promise((done) => setTimeout(done, 10));
+  waiting[0]!();
+  assert.equal((await next).statusCode, 200, "and it goes on when they are done");
+
+  const old = connect({ host: "127.0.0.1", port: at.port, servername: MODEL, ca: readFileSync(join(home, "ca.pem")) });
+  old.write(`POST /v1/messages HTTP/1.0\r\nhost: ${MODEL}\r\nx-test-machine: a\r\ncontent-length: 2\r\n\r\n{}`);
+  let said = "";
+  for await (const chunk of old) said += String(chunk);
+  assert.match(said, /^HTTP\/1\.1 505 /);
 });
 
 test("one agent cannot ask for ever, whatever it was put back from", () => {

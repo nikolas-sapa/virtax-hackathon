@@ -60,10 +60,10 @@ const refuse = (response: ServerResponse, error: unknown): void => {
   console.error(error);
   reply(response, 500, { error: "internal" });
 };
-async function read(request: IncomingMessage): Promise<Buffer> {
+async function read(request: IncomingMessage, largest = LARGEST): Promise<Buffer> {
   const chunks: Buffer[] = [];
   const within = (size: number): void => {
-    if (size > LARGEST) throw new Refused("too-large", `a request may have ${LARGEST} bytes`);
+    if (size > largest) throw new Refused("too-large", `a request may have ${largest} bytes`);
   };
   within(Number(request.headers["content-length"] ?? 0));
   let size = 0;
@@ -218,7 +218,7 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
       if (route?.atOnce) {
         const asks = await whoIs(address);
         if (asks === undefined) throw new Refused("unknown-machine", "this machine has no open history");
-        return await askAtOnce(store, site, route, asks, webOf(request, false), request, response, reply);
+        return await askAtOnce(store, site, route, asks, webOf(request, false), request, response, { read, reply });
       }
       const body = await read(request);
       // Asked after the body is in. A connection stays with the machine that opened it, whoever has the address later.
