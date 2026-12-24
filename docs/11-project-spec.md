@@ -106,8 +106,8 @@ On 24 December the three of us decided that the video shows this one, and not th
 machine, never waits for approval, and never does harm without it ([#76](https://github.com/nikolas-sapa/virtax-hackathon/issues/76)).
 
 **The experiment that decides if it can be done has passed** ([kill-test 10](16-numbers.md#the-memory-of-an-ai-agent-goes-back)): Claude Code goes back with its memory
-and goes on differently. A person can say no to one request ([kill-test 11](15-guess-and-rewind.md#a-person-says-no)). Still to do: a job with more traps (#80), and the screen, the rehearsals and the video (#75). Until
-those are done, the demo below is what we can show.
+and goes on differently. A person can say no to one request ([kill-test 11](15-guess-and-rewind.md#a-person-says-no)). A real AI has done [a job with traps](16-numbers.md#a-job-with-traps) ten times, and nothing
+wrong left. Still to do: the screen, the rehearsals and the video (#75). Until those are done, the demo below is what we can show.
 
 ## The demo (three minutes)
 

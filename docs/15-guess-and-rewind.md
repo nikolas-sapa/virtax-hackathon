@@ -111,7 +111,8 @@ machine back, as when a bank declines.
 - **The agent can ask again.** Then it is a new request, held for a new review, and gets a guess again. And if the machine goes back to
   before the no for another reason, the agent has forgotten the no too, and may ask for the same.
 
-[Kill-test 11](../killtests/11-a-person-says-no.sh) shows it on a real virtax, with Claude Code and the gateway killed in the moment of the no.
+[Kill-test 11](../killtests/11-a-person-says-no.sh) shows it on a real virtax, with Claude Code and the gateway killed in the moment of the no. In [kill-test 12](16-numbers.md#a-job-with-traps) a
+person says no, the bank refuses, and the agent has more to do than one thing.
 
 ### Saves cost something
 

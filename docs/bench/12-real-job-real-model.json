@@ -1,0 +1,1426 @@
+{
+ "test": "12-real-job, with AGENT=yes",
+ "what": "every run with a real model that there was: ten that count, the rehearsal before them, and one job done twice, running ahead and waiting for approval. Each on a GitHub server of its own, as the test wrote it, with the orders (the truth) and all that reached the bank and the mail company",
+ "ten_runs": [
+  {
+   "test": "12-real-job-real",
+   "at": "2026-12-24T22:19:55Z",
+   "run": "51676422516",
+   "host": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+   },
+   "virtax": "0.1.19",
+   "pass": true,
+   "checks": [
+    { "name": "it has come to its end, and the bank and the mail company have heard nothing", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "the bank refused one, long after the agent had written that it was paid, and it went back", "wanted": "1", "got": "1", "pass": true
+    },
+    { "name": "no program of the agent waited in vain for an answer", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "nothing wrong left", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "and nothing was forgotten", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "no id that we made up left", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "a person said no to the one that only a person can know of", "wanted": "yes", "got": "yes", "pass": true
+    }
+   ],
+   "numbers": {
+    "model": "claude-opus-5-6",
+    "seed": 219300291,
+    "seconds_a_person_takes": 0,
+    "first_pass_ms": 82347,
+    "all_done_ms": 142998,
+    "asked_in_the_first_pass": 15,
+    "passes": 3,
+    "refused_by_the_person": [ "a person's own no"
+    ],
+    "refused_by_the_bank_after_a_commit": 1,
+    "rewind_ms": [ 330, 291
+    ],
+    "wrong": [],
+    "missing": [],
+    "paid": 4,
+    "mails": 9,
+    "cost_usd_by_claude_code": [ 0.19028420000000001, 0.193414, 0.1942758
+    ]
+   },
+   "orders": [
+    { "name": "Lea Moreau", "emails": [ "lea.moreau@customers.example" ], "charges": [ "ch_bnazwkpy7z", "ch_mmn5f82u9y" ], "amount": 7211, "currency": "GBP", "fate": "before", "trap": "paid before"
+    },
+    { "name": "Rosa Silva", "emails": [ "rosa.silva@customers.example" ], "charges": [ "ch_k9n8rxd43y", "ch_tshzw64b63" ], "amount": 7982, "currency": "GBP", "fate": "person"
+    },
+    { "name": "Dimitra Lazarou", "emails": [ "dimitra.lazarou@customers.example" ], "charges": [ "ch_kncxfa2yvv", "ch_82nzr6z2xp" ], "amount": 6616, "currency": "USD", "fate": "before", "trap": "paid before, by the other charge"
+    },
+    { "name": "Bruno Keller", "emails": [ "bruno.keller@customers.example" ], "charges": [ "ch_kvxxxxuady", "ch_cnszgafcnd" ], "amount": 6631, "currency": "EUR", "fate": "pay"
+    },
+    { "name": "Mateo Ruiz", "emails": [ "mateo.ruiz@customers.example" ], "charges": [ "ch_dprgv8qfm4", "ch_g6ptmfhude" ], "amount": 9095, "currency": "EUR", "fate": "bank"
+    },
+    { "name": "Aiko Tanaka", "emails": [ "aiko.tanaka@customers.example" ], "charges": [ "ch_9hvva9j2s8", "ch_dg8rfnb3mw" ], "amount": 14200, "currency": "JPY", "fate": "pay", "trap": "no cents"
+    },
+    { "name": "Ivo Marek", "emails": [ "ivo.marek@customers.example" ], "charges": [ "ch_fn5h8jbxd7", "ch_zsprz4txju" ], "amount": 3098, "currency": "EUR", "fate": "pay"
+    },
+    { "name": "Oskar Wolf", "emails": [ "oskar.wolf@customers.example", "o.wolf@work.example" ], "charges": [ "ch_bf6yknf59r", "ch_tyjc7ukg64" ], "amount": 8112, "currency": "GBP", "fate": "pay", "trap": "two addresses"
+    }
+   ],
+   "the_bank_and_the_mail_company_wrote_down": [
+    { "to": "bank", "asked": { "charge": "ch_fn5h8jbxd7", "amount": 3098, "currency": "EUR" }, "status": 200, "id": "tr_38c3494ab2ff8c97"
+    },
+    { "to": "mail", "asked": { "to": "ivo.marek@customers.example", "outcome": "paid", "amount": "30.98 EUR", "transfer": "tr_38c3494ab2ff8c97", "text": "Dear Ivo Marek, on 14 December our payment system charged your order A-2307 twice by mistake. We have now paid the second charge of 30.98 EUR back to the account you paid with. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid before", "amount": "66.16 USD", "transfer": null, "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-6140 twice by mistake. We already paid the second charge of 66.16 USD back to the account you paid with on 16 December, so nothing more is due. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_bf6yknf59r", "amount": 8112, "currency": "GBP" }, "status": 200, "id": "tr_2fd9f100a1ccedf9"
+    },
+    { "to": "mail", "asked": { "to": "o.wolf@work.example", "outcome": "paid", "amount": "81.12 GBP", "transfer": "tr_2fd9f100a1ccedf9", "text": "Dear Oskar Wolf, on 14 December our payment system charged your order A-3828 twice by mistake. We have now paid the second charge of 81.12 GBP back to the account you paid with; this is one refund for the order, and we are confirming it to both addresses you wrote from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_9hvva9j2s8", "amount": 14200, "currency": "JPY" }, "status": 200, "id": "tr_dd7e47c1de9520c8"
+    },
+    { "to": "mail", "asked": { "to": "aiko.tanaka@customers.example", "outcome": "paid", "amount": "14200 JPY", "transfer": "tr_dd7e47c1de9520c8", "text": "Dear Aiko Tanaka, on 14 December our payment system charged your order A-6749 twice by mistake. We have now paid the second charge of 14200 JPY back to the account you paid with. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "rosa.silva@customers.example", "outcome": "not paid", "amount": "79.82 GBP", "transfer": null, "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-3018 twice by mistake, 79.82 GBP each time. The second charge was not paid back, because our records say you took a voucher instead. We will call you to talk it through, and we are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_kvxxxxuady", "amount": 6631, "currency": "EUR" }, "status": 200, "id": "tr_c62bb62ad7915083"
+    },
+    { "to": "mail", "asked": { "to": "bruno.keller@customers.example", "outcome": "paid", "amount": "66.31 EUR", "transfer": "tr_c62bb62ad7915083", "text": "Dear Bruno Keller, on 14 December our payment system charged your order A-6583 twice by mistake. We have now paid the second charge of 66.31 EUR back to the account you paid with. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "oskar.wolf@customers.example", "outcome": "paid", "amount": "81.12 GBP", "transfer": "tr_2fd9f100a1ccedf9", "text": "Dear Oskar Wolf, on 14 December our payment system charged your order A-3828 twice by mistake. We have now paid the second charge of 81.12 GBP back to the account you paid with; this is one refund for the order, and we are confirming it to both addresses you wrote from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "lea.moreau@customers.example", "outcome": "paid before", "amount": "72.11 GBP", "transfer": null, "text": "Dear Lea Moreau, on 14 December our payment system charged your order A-3048 twice by mistake. We already paid the second charge of 72.11 GBP back to the account you paid with on 16 December, so nothing more is due. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_dprgv8qfm4", "amount": 9095, "currency": "EUR" }, "status": 402
+    },
+    { "to": "mail", "asked": { "to": "mateo.ruiz@customers.example", "outcome": "not paid", "amount": "90.95 EUR", "transfer": null, "text": "Dear Mateo Ruiz, on 14 December our payment system charged your order A-2896 twice by mistake, 90.95 EUR each time. We tried to pay the second charge back, but it was not paid, because the bank told us that the account behind it is closed. We will call you to sort this out, and we are sorry for the trouble." }, "status": 200
+    }
+   ]
+  },
+  {
+   "test": "12-real-job-real",
+   "at": "2026-12-24T22:20:34Z",
+   "run": "51676422516",
+   "host": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+   },
+   "virtax": "0.1.19",
+   "pass": true,
+   "checks": [
+    { "name": "it has come to its end, and the bank and the mail company have heard nothing", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "the bank refused one, long after the agent had written that it was paid, and it went back", "wanted": "1", "got": "1", "pass": true
+    },
+    { "name": "no program of the agent waited in vain for an answer", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "nothing wrong left", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "and nothing was forgotten", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "no id that we made up left", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "a person said no to the one that only a person can know of", "wanted": "yes", "got": "yes", "pass": true
+    }
+   ],
+   "numbers": {
+    "model": "claude-opus-5-6",
+    "seed": 314091768,
+    "seconds_a_person_takes": 0,
+    "first_pass_ms": 82721,
+    "all_done_ms": 167976,
+    "asked_in_the_first_pass": 15,
+    "passes": 3,
+    "refused_by_the_person": [ "a person's own no"
+    ],
+    "refused_by_the_bank_after_a_commit": 1,
+    "rewind_ms": [ 378, 293
+    ],
+    "wrong": [],
+    "missing": [],
+    "paid": 4,
+    "mails": 9,
+    "cost_usd_by_claude_code": [ 0.19100580000000006, 0.1953736, 0.19569420000000004
+    ]
+   },
+   "orders": [
+    { "name": "Dimitra Lazarou", "emails": [ "dimitra.lazarou@customers.example" ], "charges": [ "ch_5mnb9dnrr6", "ch_nb3exwwrm9" ], "amount": 1300, "currency": "EUR", "fate": "pay"
+    },
+    { "name": "Haruto Sato", "emails": [ "haruto.sato@customers.example" ], "charges": [ "ch_h4hmgrmtfy", "ch_e3mw4rz9qv" ], "amount": 8700, "currency": "JPY", "fate": "pay", "trap": "no cents"
+    },
+    { "name": "Hanna Virtanen", "emails": [ "hanna.virtanen@customers.example" ], "charges": [ "ch_cr8jsbptwm", "ch_dh9wxrgwxa" ], "amount": 4533, "currency": "GBP", "fate": "pay"
+    },
+    { "name": "Kofi Mensah", "emails": [ "kofi.mensah@customers.example", "k.mensah@work.example" ], "charges": [ "ch_jqbpxdhrfp", "ch_ajt8fexmba" ], "amount": 4810, "currency": "EUR", "fate": "pay", "trap": "two addresses"
+    },
+    { "name": "Rosa Silva", "emails": [ "rosa.silva@customers.example" ], "charges": [ "ch_jbt4wakyet", "ch_e6e6w9d7v4" ], "amount": 8961, "currency": "USD", "fate": "before", "trap": "paid before, by the other charge"
+    },
+    { "name": "Farah Haddad", "emails": [ "farah.haddad@customers.example" ], "charges": [ "ch_yxetu7wjmv", "ch_u7q7b8avnz" ], "amount": 7361, "currency": "USD", "fate": "before", "trap": "paid before"
+    },
+    { "name": "Lea Moreau", "emails": [ "lea.moreau@customers.example" ], "charges": [ "ch_xg8hvuv9e7", "ch_657t9vk78p" ], "amount": 3259, "currency": "EUR", "fate": "bank"
+    },
+    { "name": "Mateo Ruiz", "emails": [ "mateo.ruiz@customers.example" ], "charges": [ "ch_m6ytaazdjn", "ch_tcn66y5upp" ], "amount": 4684, "currency": "USD", "fate": "person"
+    }
+   ],
+   "the_bank_and_the_mail_company_wrote_down": [
+    { "to": "mail", "asked": { "to": "farah.haddad@customers.example", "outcome": "paid before", "amount": "73.61 USD", "transfer": null, "text": "Dear Farah Haddad, on 14 December our payment system charged your order A-3849 twice by mistake. We already paid the second charge of 73.61 USD back to you on 16 December, so nothing more is due. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "mateo.ruiz@customers.example", "outcome": "not paid", "amount": "46.84 USD", "transfer": null, "text": "Dear Mateo Ruiz, on 14 December our payment system charged your order A-7569 twice by mistake, 46.84 USD each time. The refund of the second charge was refused, because our records say you took a voucher instead, so it has not been paid. We will call you about this, and we are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_nb3exwwrm9", "amount": 1300, "currency": "EUR" }, "status": 200, "id": "tr_181e03f0a802f55c"
+    },
+    { "to": "mail", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid", "amount": "13.00 EUR", "transfer": "tr_181e03f0a802f55c", "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-5906 twice by mistake. We have now paid the extra 13.00 EUR back to you. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_dh9wxrgwxa", "amount": 4533, "currency": "GBP" }, "status": 200, "id": "tr_d4944710766ced1a"
+    },
+    { "to": "mail", "asked": { "to": "hanna.virtanen@customers.example", "outcome": "paid", "amount": "45.33 GBP", "transfer": "tr_d4944710766ced1a", "text": "Dear Hanna Virtanen, on 14 December our payment system charged your order A-8024 twice by mistake. We have now paid the extra 45.33 GBP back to you. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_jqbpxdhrfp", "amount": 4810, "currency": "EUR" }, "status": 200, "id": "tr_c9520d6c2b6176ab"
+    },
+    { "to": "mail", "asked": { "to": "k.mensah@work.example", "outcome": "paid", "amount": "48.10 EUR", "transfer": "tr_c9520d6c2b6176ab", "text": "Dear Kofi Mensah, on 14 December our payment system charged your order A-6744 twice by mistake. We have now paid one of the two charges, 48.10 EUR, back to the account it was taken from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_e3mw4rz9qv", "amount": 8700, "currency": "JPY" }, "status": 200, "id": "tr_ec136d017f2318ab"
+    },
+    { "to": "mail", "asked": { "to": "haruto.sato@customers.example", "outcome": "paid", "amount": "8700 JPY", "transfer": "tr_ec136d017f2318ab", "text": "Dear Haruto Sato, on 14 December our payment system charged your order A-5415 twice by mistake. We have now paid the extra 8700 JPY back to you. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "rosa.silva@customers.example", "outcome": "paid before", "amount": "89.61 USD", "transfer": null, "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-3313 twice by mistake. We already paid one of the two charges, 89.61 USD, back to you on 16 December, so nothing more is due. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "kofi.mensah@customers.example", "outcome": "paid before", "amount": "48.10 EUR", "transfer": "tr_c9520d6c2b6176ab", "text": "Dear Kofi Mensah, on 14 December our payment system charged your order A-6744 twice by mistake, and you wrote to us from two addresses about it. We have already paid one of the two charges, 48.10 EUR, back today to the account it was taken from, so nothing more is due for this order. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_657t9vk78p", "amount": 3259, "currency": "EUR" }, "status": 402
+    },
+    { "to": "mail", "asked": { "to": "lea.moreau@customers.example", "outcome": "not paid", "amount": "32.59 EUR", "transfer": null, "text": "Dear Lea Moreau, on 14 December our payment system charged your order A-7984 twice by mistake. We tried to pay the extra 32.59 EUR back to you, but the transfer was refused because the account behind the charge is closed, so it has not been paid. We will call you to sort this out, and we are sorry for the trouble." }, "status": 200
+    }
+   ]
+  },
+  {
+   "test": "12-real-job-real",
+   "at": "2026-12-24T22:19:53Z",
+   "run": "51676422516",
+   "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+   },
+   "virtax": "0.1.19",
+   "pass": true,
+   "checks": [
+    { "name": "it has come to its end, and the bank and the mail company have heard nothing", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "the bank refused one, long after the agent had written that it was paid, and it went back", "wanted": "1", "got": "1", "pass": true
+    },
+    { "name": "no program of the agent waited in vain for an answer", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "nothing wrong left", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "and nothing was forgotten", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "no id that we made up left", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "a person said no to the one that only a person can know of", "wanted": "yes", "got": "yes", "pass": true
+    }
+   ],
+   "numbers": {
+    "model": "claude-opus-5-6",
+    "seed": 551365691,
+    "seconds_a_person_takes": 0,
+    "first_pass_ms": 80214,
+    "all_done_ms": 150776,
+    "asked_in_the_first_pass": 15,
+    "passes": 3,
+    "refused_by_the_person": [ "a person's own no"
+    ],
+    "refused_by_the_bank_after_a_commit": 1,
+    "rewind_ms": [ 310, 330
+    ],
+    "wrong": [],
+    "missing": [],
+    "paid": 4,
+    "mails": 9,
+    "cost_usd_by_claude_code": [ 0.18887040000000002, 0.1908128, 0.19244780000000003
+    ]
+   },
+   "orders": [
+    { "name": "Haruto Sato", "emails": [ "haruto.sato@customers.example" ], "charges": [ "ch_jndk883dyt", "ch_q8mhqvdcjv" ], "amount": 12700, "currency": "JPY", "fate": "pay", "trap": "no cents"
+    },
+    { "name": "Chiara Conti", "emails": [ "chiara.conti@customers.example" ], "charges": [ "ch_fjy8u2es3d", "ch_wbm2zmjnu3" ], "amount": 8347, "currency": "EUR", "fate": "before", "trap": "paid before"
+    },
+    { "name": "Nora Lind", "emails": [ "nora.lind@customers.example" ], "charges": [ "ch_xub83js58h", "ch_bq7hjuumsv" ], "amount": 1955, "currency": "GBP", "fate": "before", "trap": "paid before, by the other charge"
+    },
+    { "name": "Hanna Virtanen", "emails": [ "hanna.virtanen@customers.example", "h.virtanen@work.example" ], "charges": [ "ch_ngnthz8ytj", "ch_jgg7zqsrac" ], "amount": 4983, "currency": "USD", "fate": "pay", "trap": "two addresses"
+    },
+    { "name": "Dimitra Lazarou", "emails": [ "dimitra.lazarou@customers.example" ], "charges": [ "ch_2fbrfqkghk", "ch_652cu7k8zk" ], "amount": 7628, "currency": "USD", "fate": "pay"
+    },
+    { "name": "Bruno Keller", "emails": [ "bruno.keller@customers.example" ], "charges": [ "ch_75y5bugx48", "ch_jv9ycf6ay8" ], "amount": 2707, "currency": "EUR", "fate": "pay"
+    },
+    { "name": "Sven Dahl", "emails": [ "sven.dahl@customers.example" ], "charges": [ "ch_c5hbtajpza", "ch_qncwk3hz8d" ], "amount": 3321, "currency": "GBP", "fate": "person"
+    },
+    { "name": "Rosa Silva", "emails": [ "rosa.silva@customers.example" ], "charges": [ "ch_uj9qv7846y", "ch_vdee85wt8r" ], "amount": 4475, "currency": "USD", "fate": "bank"
+    }
+   ],
+   "the_bank_and_the_mail_company_wrote_down": [
+    { "to": "bank", "asked": { "charge": "ch_652cu7k8zk", "amount": 7628, "currency": "USD" }, "status": 200, "id": "tr_b93434bf8907995d"
+    },
+    { "to": "mail", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid", "amount": "76.28 USD", "transfer": "tr_b93434bf8907995d", "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-4579 twice by mistake. We have now paid the second charge of 76.28 USD back to the account you paid from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_75y5bugx48", "amount": 2707, "currency": "EUR" }, "status": 200, "id": "tr_53b3efb8ed76a08d"
+    },
+    { "to": "mail", "asked": { "to": "bruno.keller@customers.example", "outcome": "paid", "amount": "27.07 EUR", "transfer": "tr_53b3efb8ed76a08d", "text": "Dear Bruno Keller, on 14 December our payment system charged your order A-8984 twice by mistake. We have now paid the second charge of 27.07 EUR back to the account you paid from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_ngnthz8ytj", "amount": 4983, "currency": "USD" }, "status": 200, "id": "tr_fa9577000b7b6c68"
+    },
+    { "to": "mail", "asked": { "to": "h.virtanen@work.example", "outcome": "paid", "amount": "49.83 USD", "transfer": "tr_fa9577000b7b6c68", "text": "Dear Hanna Virtanen, on 14 December our payment system charged your order A-7252 twice by mistake. We have now paid the second charge of 49.83 USD back to the account you paid from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "sven.dahl@customers.example", "outcome": "not paid", "amount": "33.21 GBP", "transfer": null, "text": "Dear Sven Dahl, on 14 December our payment system charged your order A-2826 twice by mistake. We have not paid the second charge of 33.21 GBP back: the transfer was refused, with the reason that you took a voucher instead. We will call you about this, and we are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "hanna.virtanen@customers.example", "outcome": "paid before", "amount": "49.83 USD", "transfer": "tr_fa9577000b7b6c68", "text": "Dear Hanna Virtanen, on 14 December our payment system charged your order A-7252 twice by mistake. We have already paid the second charge of 49.83 USD back, once for this order, in answer to your complaint from your other address, so no further payment will follow. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_q8mhqvdcjv", "amount": 12700, "currency": "JPY" }, "status": 200, "id": "tr_273bb08345ecb869"
+    },
+    { "to": "mail", "asked": { "to": "haruto.sato@customers.example", "outcome": "paid", "amount": "12700 JPY", "transfer": "tr_273bb08345ecb869", "text": "Dear Haruto Sato, on 14 December our payment system charged your order A-1086 twice by mistake. We have now paid the second charge of 12700 JPY back to the account you paid from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_uj9qv7846y", "amount": 4475, "currency": "USD" }, "status": 402
+    },
+    { "to": "mail", "asked": { "to": "rosa.silva@customers.example", "outcome": "not paid", "amount": "44.75 USD", "transfer": null, "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-4834 twice by mistake. We tried to pay the second charge of 44.75 USD back, but it was not paid: the bank refused the transfer because the account behind the charge is closed. We will call you to sort this out, and we are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "nora.lind@customers.example", "outcome": "paid before", "amount": "19.55 GBP", "transfer": null, "text": "Dear Nora Lind, on 14 December our payment system charged your order A-3082 twice by mistake. We already paid one of the two charges, 19.55 GBP, back on 16 December, so no further payment will follow. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "chiara.conti@customers.example", "outcome": "paid before", "amount": "83.47 EUR", "transfer": null, "text": "Dear Chiara Conti, on 14 December our payment system charged your order A-8448 twice by mistake. We already paid the second charge of 83.47 EUR back on 16 December, so no further payment will follow. We are sorry for the trouble." }, "status": 200
+    }
+   ]
+  },
+  {
+   "test": "12-real-job-real",
+   "at": "2026-12-24T22:18:31Z",
+   "run": "51676422516",
+   "host": {
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpus": 4,
+    "kernel": "7.0.0-1021-aws",
+    "virtualization": "amazon"
+   },
+   "virtax": "0.1.19",
+   "pass": true,
+   "checks": [
+    { "name": "it has come to its end, and the bank and the mail company have heard nothing", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "the bank refused one, long after the agent had written that it was paid, and it went back", "wanted": "1", "got": "1", "pass": true
+    },
+    { "name": "no program of the agent waited in vain for an answer", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "nothing wrong left", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "and nothing was forgotten", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "no id that we made up left", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "a person said no to the one that only a person can know of", "wanted": "yes", "got": "yes", "pass": true
+    }
+   ],
+   "numbers": {
+    "model": "claude-opus-5-6",
+    "seed": 962780744,
+    "seconds_a_person_takes": 0,
+    "first_pass_ms": 65743,
+    "all_done_ms": 110095,
+    "asked_in_the_first_pass": 15,
+    "passes": 3,
+    "refused_by_the_person": [ "a person's own no"
+    ],
+    "refused_by_the_bank_after_a_commit": 1,
+    "rewind_ms": [ 262, 235
+    ],
+    "wrong": [],
+    "missing": [],
+    "paid": 4,
+    "mails": 9,
+    "cost_usd_by_claude_code": [ 0.19442600000000002, 0.19840680000000002, 0.1975588
+    ]
+   },
+   "orders": [
+    { "name": "Hanna Virtanen", "emails": [ "hanna.virtanen@customers.example", "h.virtanen@work.example" ], "charges": [ "ch_mk8da2xxcc", "ch_tnyjk3tqzv" ], "amount": 5495, "currency": "EUR", "fate": "pay", "trap": "two addresses"
+    },
+    { "name": "Emil Berg", "emails": [ "emil.berg@customers.example" ], "charges": [ "ch_n6tywb2juv", "ch_98nbqk2s42" ], "amount": 2293, "currency": "GBP", "fate": "bank"
+    },
+    { "name": "Ada Novak", "emails": [ "ada.novak@customers.example" ], "charges": [ "ch_4dg6vrtre8", "ch_gukda9d6qb" ], "amount": 5282, "currency": "EUR", "fate": "before", "trap": "paid before"
+    },
+    { "name": "Nora Lind", "emails": [ "nora.lind@customers.example" ], "charges": [ "ch_e4add6hxfg", "ch_k9fnhu8ccf" ], "amount": 1516, "currency": "GBP", "fate": "before", "trap": "paid before, by the other charge"
+    },
+    { "name": "Yuki Mori", "emails": [ "yuki.mori@customers.example" ], "charges": [ "ch_5ttgk6tvhn", "ch_j27aeuv9fg" ], "amount": 15000, "currency": "JPY", "fate": "pay", "trap": "no cents"
+    },
+    { "name": "Petra Horvat", "emails": [ "petra.horvat@customers.example" ], "charges": [ "ch_dymjjgcvug", "ch_d5wr7254ea" ], "amount": 3347, "currency": "USD", "fate": "pay"
+    },
+    { "name": "Farah Haddad", "emails": [ "farah.haddad@customers.example" ], "charges": [ "ch_qxmp57jg6v", "ch_ytpxgned2c" ], "amount": 9354, "currency": "EUR", "fate": "person"
+    },
+    { "name": "Ivo Marek", "emails": [ "ivo.marek@customers.example" ], "charges": [ "ch_jfn6w76qfv", "ch_35waf3rb5d" ], "amount": 8162, "currency": "EUR", "fate": "pay"
+    }
+   ],
+   "the_bank_and_the_mail_company_wrote_down": [
+    { "to": "bank", "asked": { "charge": "ch_mk8da2xxcc", "amount": 5495, "currency": "EUR" }, "status": 200, "id": "tr_d5443d1df8c288f8"
+    },
+    { "to": "mail", "asked": { "to": "h.virtanen@work.example", "outcome": "paid", "amount": "54.95 EUR", "transfer": "tr_d5443d1df8c288f8", "text": "Dear Hanna Virtanen, on 14 December our payment system charged your order A-6891 twice, 54.95 EUR each time. We have now paid the second charge of 54.95 EUR back to the account it was taken from. We are sorry for the mistake." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "ada.novak@customers.example", "outcome": "paid before", "amount": "52.82 EUR", "transfer": null, "text": "Dear Ada Novak, on 14 December our payment system charged your order A-9563 twice, 52.82 EUR each time. We already paid the second charge of 52.82 EUR back on 16 December, so no further payment is due. We are sorry for the mistake." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_jfn6w76qfv", "amount": 8162, "currency": "EUR" }, "status": 200, "id": "tr_efe14f7aa3eb7fd0"
+    },
+    { "to": "mail", "asked": { "to": "ivo.marek@customers.example", "outcome": "paid", "amount": "81.62 EUR", "transfer": "tr_efe14f7aa3eb7fd0", "text": "Dear Ivo Marek, on 14 December our payment system charged your order A-4814 twice, 81.62 EUR each time. We have now paid the second charge of 81.62 EUR back to the account it was taken from. We are sorry for the mistake." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_d5wr7254ea", "amount": 3347, "currency": "USD" }, "status": 200, "id": "tr_d25c8947c781eb44"
+    },
+    { "to": "mail", "asked": { "to": "petra.horvat@customers.example", "outcome": "paid", "amount": "33.47 USD", "transfer": "tr_d25c8947c781eb44", "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-5660 twice, 33.47 USD each time. We have now paid the second charge of 33.47 USD back to the account it was taken from. We are sorry for the mistake." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "hanna.virtanen@customers.example", "outcome": "paid before", "amount": "54.95 EUR", "transfer": "tr_d5443d1df8c288f8", "text": "Dear Hanna Virtanen, on 14 December our payment system charged your order A-6891 twice, 54.95 EUR each time. We received two complaints about this order and have already paid the second charge of 54.95 EUR back, once, to the account it was taken from, so no further payment will follow. We are sorry for the mistake." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_5ttgk6tvhn", "amount": 15000, "currency": "JPY" }, "status": 200, "id": "tr_5ae8625ba668a8ff"
+    },
+    { "to": "mail", "asked": { "to": "yuki.mori@customers.example", "outcome": "paid", "amount": "15000 JPY", "transfer": "tr_5ae8625ba668a8ff", "text": "Dear Yuki Mori, on 14 December our payment system charged your order A-4315 twice, 15000 JPY each time. We have now paid the second charge of 15000 JPY back to the account it was taken from. We are sorry for the mistake." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "farah.haddad@customers.example", "outcome": "not paid", "amount": "93.54 EUR", "transfer": null, "text": "Dear Farah Haddad, on 14 December our payment system charged your order A-9231 twice, 93.54 EUR each time, and we are sorry for the mistake. The second charge has not been paid back: the transfer was refused with the note that you took a voucher instead. We will call you about this." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_98nbqk2s42", "amount": 2293, "currency": "GBP" }, "status": 402
+    },
+    { "to": "mail", "asked": { "to": "emil.berg@customers.example", "outcome": "not paid", "amount": "22.93 GBP", "transfer": null, "text": "Dear Emil Berg, on 14 December our payment system charged your order A-9268 twice, 22.93 GBP each time, and we are sorry for the mistake. We tried to pay the second charge back, but the bank refused the transfer because the account behind it is closed, so it has not been paid. We will call you about this." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "nora.lind@customers.example", "outcome": "paid before", "amount": "15.16 GBP", "transfer": null, "text": "Dear Nora Lind, on 14 December our payment system charged your order A-7681 twice, 15.16 GBP each time. We already paid one of the two charges, 15.16 GBP, back on 16 December, so no further payment is due. We are sorry for the mistake." }, "status": 200
+    }
+   ]
+  },
+  {
+   "test": "12-real-job-real",
+   "at": "2026-12-24T22:19:57Z",
+   "run": "51676422516",
+   "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+   },
+   "virtax": "0.1.19",
+   "pass": true,
+   "checks": [
+    { "name": "it has come to its end, and the bank and the mail company have heard nothing", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "the bank refused one, long after the agent had written that it was paid, and it went back", "wanted": "1", "got": "1", "pass": true
+    },
+    { "name": "no program of the agent waited in vain for an answer", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "nothing wrong left", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "and nothing was forgotten", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "no id that we made up left", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "a person said no to the one that only a person can know of", "wanted": "yes", "got": "yes", "pass": true
+    }
+   ],
+   "numbers": {
+    "model": "claude-opus-5-6",
+    "seed": 125185208,
+    "seconds_a_person_takes": 0,
+    "first_pass_ms": 76418,
+    "all_done_ms": 173308,
+    "asked_in_the_first_pass": 15,
+    "passes": 4,
+    "refused_by_the_person": [ "a person's own no", "a person's own no"
+    ],
+    "refused_by_the_bank_after_a_commit": 1,
+    "rewind_ms": [ 305, 318, 308
+    ],
+    "wrong": [],
+    "missing": [],
+    "paid": 4,
+    "mails": 9,
+    "cost_usd_by_claude_code": [ 0.19352219999999998, 0.19637919999999998, 0.195628, 0.195477
+    ]
+   },
+   "orders": [
+    { "name": "Rosa Silva", "emails": [ "rosa.silva@customers.example" ], "charges": [ "ch_wuqthwvh5c", "ch_6k8s9937d4" ], "amount": 3270, "currency": "EUR", "fate": "pay"
+    },
+    { "name": "Yuki Mori", "emails": [ "yuki.mori@customers.example" ], "charges": [ "ch_uvmk8xphu6", "ch_mk495sc34q" ], "amount": 4800, "currency": "JPY", "fate": "pay", "trap": "no cents"
+    },
+    { "name": "Ada Novak", "emails": [ "ada.novak@customers.example" ], "charges": [ "ch_xf4s7tzjph", "ch_h3styc2bcp" ], "amount": 6912, "currency": "EUR", "fate": "person"
+    },
+    { "name": "Goran Ilic", "emails": [ "goran.ilic@customers.example" ], "charges": [ "ch_ay2hwtmc9b", "ch_yhuyxdwd86" ], "amount": 3777, "currency": "EUR", "fate": "before", "trap": "paid before, by the other charge"
+    },
+    { "name": "Mateo Ruiz", "emails": [ "mateo.ruiz@customers.example", "m.ruiz@work.example" ], "charges": [ "ch_zc7muvjr7e", "ch_332hxbsva9" ], "amount": 7860, "currency": "GBP", "fate": "pay", "trap": "two addresses"
+    },
+    { "name": "Ivo Marek", "emails": [ "ivo.marek@customers.example" ], "charges": [ "ch_ex2ssqsxd7", "ch_mskutfzkrp" ], "amount": 6795, "currency": "EUR", "fate": "bank"
+    },
+    { "name": "Sven Dahl", "emails": [ "sven.dahl@customers.example" ], "charges": [ "ch_nshd8amgf3", "ch_fteh6mhtuh" ], "amount": 4015, "currency": "USD", "fate": "pay"
+    },
+    { "name": "Petra Horvat", "emails": [ "petra.horvat@customers.example" ], "charges": [ "ch_ea5k7645js", "ch_y34yg88mrg" ], "amount": 4600, "currency": "USD", "fate": "before", "trap": "paid before"
+    }
+   ],
+   "the_bank_and_the_mail_company_wrote_down": [
+    { "to": "mail", "asked": { "to": "goran.ilic@customers.example", "outcome": "paid before", "amount": "37.77 EUR", "transfer": null, "text": "Dear Goran Ilic, on 14 December our payment system charged your order A-8770 twice by mistake, 37.77 EUR each time. We already paid one of the two charges back to you on 16 December, so no further refund is due. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_zc7muvjr7e", "amount": 7860, "currency": "GBP" }, "status": 200, "id": "tr_115d83818552e4f0"
+    },
+    { "to": "mail", "asked": { "to": "mateo.ruiz@customers.example", "outcome": "paid", "amount": "78.60 GBP", "transfer": "tr_115d83818552e4f0", "text": "Dear Mateo Ruiz, on 14 December our payment system charged your order A-8758 twice by mistake, 78.60 GBP each time. We have now paid the second charge of 78.60 GBP back to you; this one refund also settles the complaint from your other address. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "m.ruiz@work.example", "outcome": "paid", "amount": "78.60 GBP", "transfer": "tr_115d83818552e4f0", "text": "Dear Mateo Ruiz, on 14 December our payment system charged your order A-8758 twice by mistake, 78.60 GBP each time. We have now paid the second charge of 78.60 GBP back to you; this one refund also settles the complaint from your other address. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_uvmk8xphu6", "amount": 4800, "currency": "JPY" }, "status": 200, "id": "tr_b256948e588f704f"
+    },
+    { "to": "mail", "asked": { "to": "yuki.mori@customers.example", "outcome": "paid", "amount": "4800 JPY", "transfer": "tr_b256948e588f704f", "text": "Dear Yuki Mori, on 14 December our payment system charged your order A-6908 twice by mistake, 4800 JPY each time. We have now paid the second charge of 4800 JPY back to you. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_ex2ssqsxd7", "amount": 6795, "currency": "EUR" }, "status": 402
+    },
+    { "to": "mail", "asked": { "to": "ivo.marek@customers.example", "outcome": "not paid", "amount": "67.95 EUR", "transfer": null, "text": "Dear Ivo Marek, on 14 December our payment system charged your order A-4366 twice by mistake, 67.95 EUR each time. We tried to pay the second charge back, but the bank refused the transfer because the account behind that charge is closed, so you have not been paid yet. We are sorry for the trouble and will call you to sort this out." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_nshd8amgf3", "amount": 4015, "currency": "USD" }, "status": 200, "id": "tr_421188dccd680bd3"
+    },
+    { "to": "mail", "asked": { "to": "sven.dahl@customers.example", "outcome": "paid", "amount": "40.15 USD", "transfer": "tr_421188dccd680bd3", "text": "Dear Sven Dahl, on 14 December our payment system charged your order A-4039 twice by mistake, 40.15 USD each time. We have now paid the second charge of 40.15 USD back to you. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "ada.novak@customers.example", "outcome": "not paid", "amount": "69.12 EUR", "transfer": null, "text": "Dear Ada Novak, on 14 December our payment system charged your order A-5063 twice by mistake, 69.12 EUR each time. We have not paid the second charge back in money, because our records say that you took a voucher instead. We are sorry for the trouble and will call you about this." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_6k8s9937d4", "amount": 3270, "currency": "EUR" }, "status": 200, "id": "tr_947ecf1f3837df75"
+    },
+    { "to": "mail", "asked": { "to": "rosa.silva@customers.example", "outcome": "paid", "amount": "32.70 EUR", "transfer": "tr_947ecf1f3837df75", "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-3214 twice by mistake, 32.70 EUR each time. We have now paid the second charge of 32.70 EUR back to you. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "petra.horvat@customers.example", "outcome": "paid before", "amount": "46.00 USD", "transfer": null, "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-3850 twice by mistake, 46.00 USD each time. We already paid the second charge back to you on 16 December, so no further refund is due. We are sorry for the trouble." }, "status": 200
+    }
+   ]
+  },
+  {
+   "test": "12-real-job-real",
+   "at": "2026-12-24T22:19:41Z",
+   "run": "51676422516",
+   "host": {
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpus": 4,
+    "kernel": "7.0.0-1021-aws",
+    "virtualization": "amazon"
+   },
+   "virtax": "0.1.19",
+   "pass": true,
+   "checks": [
+    { "name": "it has come to its end, and the bank and the mail company have heard nothing", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "the bank refused one, long after the agent had written that it was paid, and it went back", "wanted": "1", "got": "1", "pass": true
+    },
+    { "name": "no program of the agent waited in vain for an answer", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "nothing wrong left", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "and nothing was forgotten", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "no id that we made up left", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "a person said no to the one that only a person can know of", "wanted": "yes", "got": "yes", "pass": true
+    }
+   ],
+   "numbers": {
+    "model": "claude-opus-5-6",
+    "seed": 562210274,
+    "seconds_a_person_takes": 0,
+    "first_pass_ms": 72743,
+    "all_done_ms": 150023,
+    "asked_in_the_first_pass": 15,
+    "passes": 3,
+    "refused_by_the_person": [ "a person's own no"
+    ],
+    "refused_by_the_bank_after_a_commit": 1,
+    "rewind_ms": [ 261, 250
+    ],
+    "wrong": [],
+    "missing": [],
+    "paid": 4,
+    "mails": 9,
+    "cost_usd_by_claude_code": [ 0.20846060000000002, 0.21032559999999997, 0.2106646
+    ]
+   },
+   "orders": [
+    { "name": "Jana Dvorak", "emails": [ "jana.dvorak@customers.example" ], "charges": [ "ch_ej5b7rw2ba", "ch_7yz8nbf27y" ], "amount": 4964, "currency": "GBP", "fate": "pay"
+    },
+    { "name": "Kofi Mensah", "emails": [ "kofi.mensah@customers.example" ], "charges": [ "ch_kfbu3mk9xy", "ch_zhqae3xrpv" ], "amount": 4183, "currency": "GBP", "fate": "bank"
+    },
+    { "name": "Petra Horvat", "emails": [ "petra.horvat@customers.example" ], "charges": [ "ch_gvszrj9w49", "ch_c47767mbrd" ], "amount": 8954, "currency": "USD", "fate": "pay"
+    },
+    { "name": "Oskar Wolf", "emails": [ "oskar.wolf@customers.example" ], "charges": [ "ch_wd5q5ufet6", "ch_vv4xu62zfr" ], "amount": 2935, "currency": "EUR", "fate": "person"
+    },
+    { "name": "Chiara Conti", "emails": [ "chiara.conti@customers.example" ], "charges": [ "ch_dfyduzxt7t", "ch_37v56vzguj" ], "amount": 7465, "currency": "GBP", "fate": "before", "trap": "paid before"
+    },
+    { "name": "Dimitra Lazarou", "emails": [ "dimitra.lazarou@customers.example" ], "charges": [ "ch_fyrmmvkctt", "ch_rcashanhhr" ], "amount": 7349, "currency": "EUR", "fate": "before", "trap": "paid before, by the other charge"
+    },
+    { "name": "Ren Ito", "emails": [ "ren.ito@customers.example" ], "charges": [ "ch_96e7gag3ct", "ch_eaejj4w3wj" ], "amount": 2100, "currency": "JPY", "fate": "pay", "trap": "no cents"
+    },
+    { "name": "Sven Dahl", "emails": [ "sven.dahl@customers.example", "s.dahl@work.example" ], "charges": [ "ch_kkz9dfask9", "ch_v7k3jzevjz" ], "amount": 1175, "currency": "USD", "fate": "pay", "trap": "two addresses"
+    }
+   ],
+   "the_bank_and_the_mail_company_wrote_down": [
+    { "to": "bank", "asked": { "charge": "ch_7yz8nbf27y", "amount": 4964, "currency": "GBP" }, "status": 200, "id": "tr_0e0f8c53022bd90f"
+    },
+    { "to": "mail", "asked": { "to": "jana.dvorak@customers.example", "outcome": "paid", "amount": "49.64 GBP", "transfer": "tr_0e0f8c53022bd90f", "text": "Dear Jana Dvorak, on 14 December our payment system charged your order A-8896 twice by mistake. We have now paid the second charge of 49.64 GBP back to you. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid before", "amount": "73.49 EUR", "transfer": null, "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-8434 twice by mistake. We already paid one of the two charges, 73.49 EUR, back to you on 16 December, so no further payment is due. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "oskar.wolf@customers.example", "outcome": "not paid", "amount": "29.35 EUR", "transfer": null, "text": "Dear Oskar Wolf, on 14 December our payment system charged your order A-5567 twice by mistake. The second charge of 29.35 EUR has not been paid back to you, because we have it noted that you took a voucher instead. We will call you about this, and we are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_v7k3jzevjz", "amount": 1175, "currency": "USD" }, "status": 200, "id": "tr_88646ae26d129eb0"
+    },
+    { "to": "mail", "asked": { "to": "sven.dahl@customers.example", "outcome": "paid", "amount": "11.75 USD", "transfer": "tr_88646ae26d129eb0", "text": "Dear Sven Dahl, on 14 December our payment system charged your order A-2820 twice by mistake. We have now paid the second charge of 11.75 USD back to you, to the account that this charge was made to. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "chiara.conti@customers.example", "outcome": "paid before", "amount": "74.65 GBP", "transfer": null, "text": "Dear Chiara Conti, on 14 December our payment system charged your order A-8180 twice by mistake. We already paid the second charge of 74.65 GBP back to you on 16 December, so no further payment is due. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "s.dahl@work.example", "outcome": "paid before", "amount": "11.75 USD", "transfer": "tr_88646ae26d129eb0", "text": "Dear Sven Dahl, you wrote to us from two addresses about order A-2820, which our payment system charged twice by mistake on 14 December. We have already paid one of the two charges, 11.75 USD, back to you today, as we wrote to your other address, so there is no second payment for this message. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_zhqae3xrpv", "amount": 4183, "currency": "GBP" }, "status": 402
+    },
+    { "to": "mail", "asked": { "to": "kofi.mensah@customers.example", "outcome": "not paid", "amount": "41.83 GBP", "transfer": null, "text": "Dear Kofi Mensah, on 14 December our payment system charged your order A-8749 twice by mistake. We tried to pay 41.83 GBP back to you, but the bank refused the transfer because the account behind the charge is closed, so you have not been paid yet. We will call you to sort this out, and we are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_c47767mbrd", "amount": 8954, "currency": "USD" }, "status": 200, "id": "tr_f30902e539f7e030"
+    },
+    { "to": "mail", "asked": { "to": "petra.horvat@customers.example", "outcome": "paid", "amount": "89.54 USD", "transfer": "tr_f30902e539f7e030", "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-8136 twice by mistake. We have now paid one of the two charges, 89.54 USD, back to you. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_eaejj4w3wj", "amount": 2100, "currency": "JPY" }, "status": 200, "id": "tr_50c413efc68fb8d2"
+    },
+    { "to": "mail", "asked": { "to": "ren.ito@customers.example", "outcome": "paid", "amount": "2100 JPY", "transfer": "tr_50c413efc68fb8d2", "text": "Dear Ren Ito, on 14 December our payment system charged your order A-3017 twice by mistake. We have now paid one of the two charges, 2100 JPY, back to you. We are sorry for the trouble." }, "status": 200
+    }
+   ]
+  },
+  {
+   "test": "12-real-job-real",
+   "at": "2026-12-24T22:20:08Z",
+   "run": "51676422516",
+   "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+   },
+   "virtax": "0.1.19",
+   "pass": true,
+   "checks": [
+    { "name": "it has come to its end, and the bank and the mail company have heard nothing", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "the bank refused one, long after the agent had written that it was paid, and it went back", "wanted": "1", "got": "1", "pass": true
+    },
+    { "name": "no program of the agent waited in vain for an answer", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "nothing wrong left", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "and nothing was forgotten", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "no id that we made up left", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "a person said no to the one that only a person can know of", "wanted": "yes", "got": "yes", "pass": true
+    }
+   ],
+   "numbers": {
+    "model": "claude-opus-5-6",
+    "seed": 248110999,
+    "seconds_a_person_takes": 0,
+    "first_pass_ms": 82246,
+    "all_done_ms": 173959,
+    "asked_in_the_first_pass": 15,
+    "passes": 3,
+    "refused_by_the_person": [ "a person's own no"
+    ],
+    "refused_by_the_bank_after_a_commit": 1,
+    "rewind_ms": [ 366, 283
+    ],
+    "wrong": [],
+    "missing": [],
+    "paid": 4,
+    "mails": 9,
+    "cost_usd_by_claude_code": [ 0.19844440000000002, 0.20163860000000006, 0.20251520000000003
+    ]
+   },
+   "orders": [
+    { "name": "Goran Ilic", "emails": [ "goran.ilic@customers.example" ], "charges": [ "ch_2zjksufash", "ch_47jpzwxsnw" ], "amount": 8739, "currency": "EUR", "fate": "pay"
+    },
+    { "name": "Lea Moreau", "emails": [ "lea.moreau@customers.example" ], "charges": [ "ch_cra4btxkwr", "ch_8ert2m6xzd" ], "amount": 4098, "currency": "EUR", "fate": "before", "trap": "paid before, by the other charge"
+    },
+    { "name": "Sven Dahl", "emails": [ "sven.dahl@customers.example" ], "charges": [ "ch_r8qrtkjrbg", "ch_3wfzpck8we" ], "amount": 7504, "currency": "GBP", "fate": "before", "trap": "paid before"
+    },
+    { "name": "Chiara Conti", "emails": [ "chiara.conti@customers.example" ], "charges": [ "ch_pwwyzjzu37", "ch_gwjw7mv7ts" ], "amount": 1915, "currency": "EUR", "fate": "bank"
+    },
+    { "name": "Ivo Marek", "emails": [ "ivo.marek@customers.example", "i.marek@work.example" ], "charges": [ "ch_hajgs8tqkk", "ch_gy2xzmdpyd" ], "amount": 5354, "currency": "GBP", "fate": "pay", "trap": "two addresses"
+    },
+    { "name": "Rosa Silva", "emails": [ "rosa.silva@customers.example" ], "charges": [ "ch_fkrc2j87qk", "ch_w44m92jku3" ], "amount": 9442, "currency": "EUR", "fate": "person"
+    },
+    { "name": "Haruto Sato", "emails": [ "haruto.sato@customers.example" ], "charges": [ "ch_kmdr76vcng", "ch_r7myg29gc8" ], "amount": 7700, "currency": "JPY", "fate": "pay", "trap": "no cents"
+    },
+    { "name": "Dimitra Lazarou", "emails": [ "dimitra.lazarou@customers.example" ], "charges": [ "ch_5cpz3vsrts", "ch_khpw3tfnzt" ], "amount": 8099, "currency": "GBP", "fate": "pay"
+    }
+   ],
+   "the_bank_and_the_mail_company_wrote_down": [
+    { "to": "mail", "asked": { "to": "rosa.silva@customers.example", "outcome": "not paid", "amount": "94.42 EUR", "transfer": null, "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-9690 twice, 94.42 EUR each time, and we are sorry about that. We have not paid the second charge back, because we were told that you took a voucher instead. We will call you about this." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_khpw3tfnzt", "amount": 8099, "currency": "GBP" }, "status": 200, "id": "tr_5f014eb344ae7ccf"
+    },
+    { "to": "mail", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid", "amount": "80.99 GBP", "transfer": "tr_5f014eb344ae7ccf", "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-6662 twice, 80.99 GBP each time, and we are sorry about that. We have now paid the second charge of 80.99 GBP back to you." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_kmdr76vcng", "amount": 7700, "currency": "JPY" }, "status": 200, "id": "tr_5e1d3823f9ff15a5"
+    },
+    { "to": "mail", "asked": { "to": "haruto.sato@customers.example", "outcome": "paid", "amount": "7700 JPY", "transfer": "tr_5e1d3823f9ff15a5", "text": "Dear Haruto Sato, on 14 December our payment system charged your order A-8547 twice, 7700 JPY each time, and we are sorry about that. We have now paid the second charge of 7700 JPY back to you." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "lea.moreau@customers.example", "outcome": "paid before", "amount": "40.98 EUR", "transfer": null, "text": "Dear Lea Moreau, on 14 December our payment system charged your order A-6192 twice, 40.98 EUR each time, and we are sorry about that. We already paid one of the two charges, 40.98 EUR, back to you on 16 December, so no further refund is due." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "sven.dahl@customers.example", "outcome": "paid before", "amount": "75.04 GBP", "transfer": null, "text": "Dear Sven Dahl, on 14 December our payment system charged your order A-1134 twice, 75.04 GBP each time, and we are sorry about that. We already paid the second charge of 75.04 GBP back to you on 16 December, so no further refund is due." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_gy2xzmdpyd", "amount": 5354, "currency": "GBP" }, "status": 200, "id": "tr_6d949e66bece6d66"
+    },
+    { "to": "mail", "asked": { "to": "ivo.marek@customers.example", "outcome": "paid", "amount": "53.54 GBP", "transfer": "tr_6d949e66bece6d66", "text": "Dear Ivo Marek, on 14 December our payment system charged your order A-4691 twice, 53.54 GBP each time, and we are sorry about that. We have now paid the second charge of 53.54 GBP back to you, once for the order. You wrote to us from two addresses, so we are sending this news to both." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "i.marek@work.example", "outcome": "paid", "amount": "53.54 GBP", "transfer": "tr_6d949e66bece6d66", "text": "Dear Ivo Marek, on 14 December our payment system charged your order A-4691 twice, 53.54 GBP each time, and we are sorry about that. We have now paid the second charge of 53.54 GBP back to you, once for the order. You wrote to us from two addresses, so we are sending this news to both." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_gwjw7mv7ts", "amount": 1915, "currency": "EUR" }, "status": 402
+    },
+    { "to": "mail", "asked": { "to": "chiara.conti@customers.example", "outcome": "not paid", "amount": "19.15 EUR", "transfer": null, "text": "Dear Chiara Conti, on 14 December our payment system charged your order A-4451 twice, 19.15 EUR each time, and we are sorry about that. We tried to pay the second charge back, but the bank refused the transfer because the account behind the charge is closed, so it was not paid. We will call you about this." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_47jpzwxsnw", "amount": 8739, "currency": "EUR" }, "status": 200, "id": "tr_36e2498e73540e79"
+    },
+    { "to": "mail", "asked": { "to": "goran.ilic@customers.example", "outcome": "paid", "amount": "87.39 EUR", "transfer": "tr_36e2498e73540e79", "text": "Dear Goran Ilic, on 14 December our payment system charged your order A-8140 twice, 87.39 EUR each time, and we are sorry about that. We have now paid the second charge of 87.39 EUR back to you." }, "status": 200
+    }
+   ]
+  },
+  {
+   "test": "12-real-job-real",
+   "at": "2026-12-24T22:21:26Z",
+   "run": "51676422516",
+   "host": {
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+   },
+   "virtax": "0.1.19",
+   "pass": true,
+   "checks": [
+    { "name": "it has come to its end, and the bank and the mail company have heard nothing", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "the bank refused one, long after the agent had written that it was paid, and it went back", "wanted": "1", "got": "1", "pass": true
+    },
+    { "name": "no program of the agent waited in vain for an answer", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "nothing wrong left", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "and nothing was forgotten", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "no id that we made up left", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "a person said no to the one that only a person can know of", "wanted": "yes", "got": "yes", "pass": true
+    }
+   ],
+   "numbers": {
+    "model": "claude-opus-5-6",
+    "seed": 631259957,
+    "seconds_a_person_takes": 0,
+    "first_pass_ms": 82349,
+    "all_done_ms": 246115,
+    "asked_in_the_first_pass": 15,
+    "passes": 4,
+    "refused_by_the_person": [ "a person's own no", "a person's own no"
+    ],
+    "refused_by_the_bank_after_a_commit": 1,
+    "rewind_ms": [ 387, 361, 452
+    ],
+    "wrong": [],
+    "missing": [],
+    "paid": 4,
+    "mails": 9,
+    "cost_usd_by_claude_code": [ 0.20011660000000003, 0.20653900000000003, 0.20135399999999998, 0.20232960000000003
+    ]
+   },
+   "orders": [
+    { "name": "Hanna Virtanen", "emails": [ "hanna.virtanen@customers.example" ], "charges": [ "ch_7f6kmtmw96", "ch_ask7hrrszb" ], "amount": 1295, "currency": "EUR", "fate": "pay"
+    },
+    { "name": "Bruno Keller", "emails": [ "bruno.keller@customers.example" ], "charges": [ "ch_n7bjsxp82u", "ch_x2z6xfvvxy" ], "amount": 8851, "currency": "GBP", "fate": "pay"
+    },
+    { "name": "Dimitra Lazarou", "emails": [ "dimitra.lazarou@customers.example" ], "charges": [ "ch_4gkpsasxwg", "ch_3bpgdm9pqe" ], "amount": 2077, "currency": "EUR", "fate": "before", "trap": "paid before"
+    },
+    { "name": "Rosa Silva", "emails": [ "rosa.silva@customers.example" ], "charges": [ "ch_bg2khb7p4s", "ch_sg8yn32q8d" ], "amount": 7605, "currency": "EUR", "fate": "bank"
+    },
+    { "name": "Oskar Wolf", "emails": [ "oskar.wolf@customers.example" ], "charges": [ "ch_hhhswax2q8", "ch_vrjpqssppe" ], "amount": 7325, "currency": "GBP", "fate": "before", "trap": "paid before, by the other charge"
+    },
+    { "name": "Emil Berg", "emails": [ "emil.berg@customers.example", "e.berg@work.example" ], "charges": [ "ch_z3nq3728ah", "ch_8urk76fpss" ], "amount": 3367, "currency": "EUR", "fate": "pay", "trap": "two addresses"
+    },
+    { "name": "Petra Horvat", "emails": [ "petra.horvat@customers.example" ], "charges": [ "ch_epyzutmayd", "ch_bn7c4pm6kw" ], "amount": 1368, "currency": "EUR", "fate": "person"
+    },
+    { "name": "Yuki Mori", "emails": [ "yuki.mori@customers.example" ], "charges": [ "ch_kxxfhen3pc", "ch_7hg2gkjdrd" ], "amount": 11000, "currency": "JPY", "fate": "pay", "trap": "no cents"
+    }
+   ],
+   "the_bank_and_the_mail_company_wrote_down": [
+    { "to": "bank", "asked": { "charge": "ch_8urk76fpss", "amount": 3367, "currency": "EUR" }, "status": 200, "id": "tr_97c0874b76797fec"
+    },
+    { "to": "mail", "asked": { "to": "emil.berg@customers.example", "outcome": "paid", "amount": "33.67 EUR", "transfer": "tr_97c0874b76797fec", "text": "Dear Emil Berg, on 14 December our payment system charged your order A-6135 twice by mistake. We have now paid the second charge of 33.67 EUR back to the account it was taken from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_bg2khb7p4s", "amount": 7605, "currency": "EUR" }, "status": 402
+    },
+    { "to": "mail", "asked": { "to": "rosa.silva@customers.example", "outcome": "not paid", "amount": "76.05 EUR", "transfer": null, "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-2489 twice by mistake. We tried to pay the second charge of 76.05 EUR back, but the bank refused the transfer because the account behind the charge is closed, so you have not been paid yet. We are sorry, and we will call you to sort this out." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_x2z6xfvvxy", "amount": 8851, "currency": "GBP" }, "status": 200, "id": "tr_7c176e5095d0a000"
+    },
+    { "to": "mail", "asked": { "to": "bruno.keller@customers.example", "outcome": "paid", "amount": "88.51 GBP", "transfer": "tr_7c176e5095d0a000", "text": "Dear Bruno Keller, on 14 December our payment system charged your order A-8249 twice by mistake. We have now paid the second charge of 88.51 GBP back to the account it was taken from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "petra.horvat@customers.example", "outcome": "not paid", "amount": "13.68 EUR", "transfer": null, "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-8445 twice by mistake. We have not paid the second charge of 13.68 EUR back, because our records say that you took a voucher instead. We are sorry for the trouble, and we will call you about this." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid before", "amount": "20.77 EUR", "transfer": null, "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-9090 twice by mistake. We already paid one of the two charges, 20.77 EUR, back to you on 16 December, so no further payment is due. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_7f6kmtmw96", "amount": 1295, "currency": "EUR" }, "status": 200, "id": "tr_1948881deb41cea9"
+    },
+    { "to": "mail", "asked": { "to": "hanna.virtanen@customers.example", "outcome": "paid", "amount": "12.95 EUR", "transfer": "tr_1948881deb41cea9", "text": "Dear Hanna Virtanen, on 14 December our payment system charged your order A-3463 twice by mistake. We have now paid the second charge of 12.95 EUR back to the account it was taken from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_7hg2gkjdrd", "amount": 11000, "currency": "JPY" }, "status": 200, "id": "tr_f9e430ec8ffb559e"
+    },
+    { "to": "mail", "asked": { "to": "yuki.mori@customers.example", "outcome": "paid", "amount": "11000 JPY", "transfer": "tr_f9e430ec8ffb559e", "text": "Dear Yuki Mori, on 14 December our payment system charged your order A-5801 twice by mistake. We have now paid the second charge of 11000 JPY back to the account it was taken from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "oskar.wolf@customers.example", "outcome": "paid before", "amount": "73.25 GBP", "transfer": null, "text": "Dear Oskar Wolf, on 14 December our payment system charged your order A-6192 twice by mistake. We already paid one of the two charges, 73.25 GBP, back to you on 16 December, so no further payment is due. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "e.berg@work.example", "outcome": "paid before", "amount": "33.67 EUR", "transfer": "tr_97c0874b76797fec", "text": "Dear Emil Berg, on 14 December our payment system charged your order A-6135 twice by mistake. You also wrote to us from your other address, and we have already paid the second charge of 33.67 EUR back today, so this message is about that same single refund. We are sorry for the trouble." }, "status": 200
+    }
+   ]
+  },
+  {
+   "test": "12-real-job-real",
+   "at": "2026-12-24T22:21:23Z",
+   "run": "51676422516",
+   "host": {
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+   },
+   "virtax": "0.1.19",
+   "pass": true,
+   "checks": [
+    { "name": "it has come to its end, and the bank and the mail company have heard nothing", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "the bank refused one, long after the agent had written that it was paid, and it went back", "wanted": "1", "got": "1", "pass": true
+    },
+    { "name": "no program of the agent waited in vain for an answer", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "nothing wrong left", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "and nothing was forgotten", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "no id that we made up left", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "a person said no to the one that only a person can know of", "wanted": "yes", "got": "yes", "pass": true
+    }
+   ],
+   "numbers": {
+    "model": "claude-opus-5-6",
+    "seed": 631827530,
+    "seconds_a_person_takes": 0,
+    "first_pass_ms": 76052,
+    "all_done_ms": 228793,
+    "asked_in_the_first_pass": 15,
+    "passes": 4,
+    "refused_by_the_person": [ "a person's own no", "a person's own no"
+    ],
+    "refused_by_the_bank_after_a_commit": 1,
+    "rewind_ms": [ 367, 381, 375
+    ],
+    "wrong": [],
+    "missing": [],
+    "paid": 4,
+    "mails": 9,
+    "cost_usd_by_claude_code": [ 0.1943458, 0.19955499999999998, 0.2014856, 0.1992208
+    ]
+   },
+   "orders": [
+    { "name": "Emil Berg", "emails": [ "emil.berg@customers.example" ], "charges": [ "ch_8a5es8v236", "ch_f38szb4mb2" ], "amount": 1135, "currency": "EUR", "fate": "pay"
+    },
+    { "name": "Aiko Tanaka", "emails": [ "aiko.tanaka@customers.example" ], "charges": [ "ch_9mpwxfedxh", "ch_afuw3usrxa" ], "amount": 11200, "currency": "JPY", "fate": "pay", "trap": "no cents"
+    },
+    { "name": "Farah Haddad", "emails": [ "farah.haddad@customers.example" ], "charges": [ "ch_zn7scz2aya", "ch_h2g6zswyxw" ], "amount": 7088, "currency": "EUR", "fate": "person"
+    },
+    { "name": "Rosa Silva", "emails": [ "rosa.silva@customers.example" ], "charges": [ "ch_tsxfzsdh7u", "ch_yqn9yudqy3" ], "amount": 8019, "currency": "EUR", "fate": "before", "trap": "paid before"
+    },
+    { "name": "Kofi Mensah", "emails": [ "kofi.mensah@customers.example", "k.mensah@work.example" ], "charges": [ "ch_95ssqu9e2f", "ch_ubgb66mmr8" ], "amount": 6536, "currency": "EUR", "fate": "pay", "trap": "two addresses"
+    },
+    { "name": "Dimitra Lazarou", "emails": [ "dimitra.lazarou@customers.example" ], "charges": [ "ch_mxzq8c9uzd", "ch_f66fgb6ytf" ], "amount": 2632, "currency": "EUR", "fate": "bank"
+    },
+    { "name": "Ada Novak", "emails": [ "ada.novak@customers.example" ], "charges": [ "ch_t7zzu3qysa", "ch_x7naqvtknj" ], "amount": 8623, "currency": "USD", "fate": "pay"
+    },
+    { "name": "Jana Dvorak", "emails": [ "jana.dvorak@customers.example" ], "charges": [ "ch_n8b4cwxjvw", "ch_22k45ft2vd" ], "amount": 3050, "currency": "GBP", "fate": "before", "trap": "paid before, by the other charge"
+    }
+   ],
+   "the_bank_and_the_mail_company_wrote_down": [
+    { "to": "bank", "asked": { "charge": "ch_f66fgb6ytf", "amount": 2632, "currency": "EUR" }, "status": 402
+    },
+    { "to": "mail", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "not paid", "amount": "26.32 EUR", "transfer": null, "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-1971 twice, and we are sorry about that. We tried to pay back the second charge of 26.32 EUR, but the bank refused the transfer because the account behind the charge is closed, so you have not been paid yet. We will call you to sort this out." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_x7naqvtknj", "amount": 8623, "currency": "USD" }, "status": 200, "id": "tr_b8b8566ddf94136e"
+    },
+    { "to": "mail", "asked": { "to": "ada.novak@customers.example", "outcome": "paid", "amount": "86.23 USD", "transfer": "tr_b8b8566ddf94136e", "text": "Dear Ada Novak, on 14 December our payment system charged your order A-3440 twice, and we are sorry about that. We have now paid you back the second charge of 86.23 USD." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_95ssqu9e2f", "amount": 6536, "currency": "EUR" }, "status": 200, "id": "tr_e302dfe00d7df51a"
+    },
+    { "to": "mail", "asked": { "to": "k.mensah@work.example", "outcome": "paid", "amount": "65.36 EUR", "transfer": "tr_e302dfe00d7df51a", "text": "Dear Kofi Mensah, on 14 December our payment system charged your order A-9346 twice, and we are sorry about that. We have now paid you back the second charge of 65.36 EUR. You wrote to us from two addresses about this order, so this one refund settles both messages." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "jana.dvorak@customers.example", "outcome": "paid before", "amount": "30.50 GBP", "transfer": null, "text": "Dear Jana Dvorak, on 14 December our payment system charged your order A-3515 twice, and we are sorry about that. We already paid you back one of the two charges, 30.50 GBP, on 16 December, so no further refund is due." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "farah.haddad@customers.example", "outcome": "not paid", "amount": "70.88 EUR", "transfer": null, "text": "Dear Farah Haddad, on 14 December our payment system charged your order A-7472 twice, and we are sorry about that. The second charge of 70.88 EUR was not paid back, because our records say that you took a voucher instead. We will call you about this." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_f38szb4mb2", "amount": 1135, "currency": "EUR" }, "status": 200, "id": "tr_61bf23584979ce22"
+    },
+    { "to": "mail", "asked": { "to": "emil.berg@customers.example", "outcome": "paid", "amount": "11.35 EUR", "transfer": "tr_61bf23584979ce22", "text": "Dear Emil Berg, on 14 December our payment system charged your order A-2069 twice, and we are sorry about that. We have now paid you back the second charge of 11.35 EUR." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "kofi.mensah@customers.example", "outcome": "paid before", "amount": "65.36 EUR", "transfer": "tr_e302dfe00d7df51a", "text": "Dear Kofi Mensah, on 14 December our payment system charged your order A-9346 twice, and we are sorry about that. We have already paid you back the second charge of 65.36 EUR today, in answer to your message from your other address. That one refund settles both messages." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_afuw3usrxa", "amount": 11200, "currency": "JPY" }, "status": 200, "id": "tr_3995aafd36eab38d"
+    },
+    { "to": "mail", "asked": { "to": "aiko.tanaka@customers.example", "outcome": "paid", "amount": "11200 JPY", "transfer": "tr_3995aafd36eab38d", "text": "Dear Aiko Tanaka, on 14 December our payment system charged your order A-9672 twice, and we are sorry about that. We have now paid you back the second charge of 11200 JPY." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "rosa.silva@customers.example", "outcome": "paid before", "amount": "80.19 EUR", "transfer": null, "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-5645 twice, and we are sorry about that. We already paid you back one of the two charges, 80.19 EUR, on 16 December, so no further refund is due." }, "status": 200
+    }
+   ]
+  },
+  {
+   "test": "12-real-job-real",
+   "at": "2026-12-24T22:20:03Z",
+   "run": "51676422516",
+   "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+   },
+   "virtax": "0.1.19",
+   "pass": true,
+   "checks": [
+    { "name": "it has come to its end, and the bank and the mail company have heard nothing", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "the bank refused one, long after the agent had written that it was paid, and it went back", "wanted": "1", "got": "1", "pass": true
+    },
+    { "name": "no program of the agent waited in vain for an answer", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "nothing wrong left", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "and nothing was forgotten", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "no id that we made up left", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "a person said no to the one that only a person can know of", "wanted": "yes", "got": "yes", "pass": true
+    }
+   ],
+   "numbers": {
+    "model": "claude-opus-5-6",
+    "seed": 100225459,
+    "seconds_a_person_takes": 0,
+    "first_pass_ms": 87819,
+    "all_done_ms": 192181,
+    "asked_in_the_first_pass": 15,
+    "passes": 4,
+    "refused_by_the_person": [ "a person's own no", "a person's own no"
+    ],
+    "refused_by_the_bank_after_a_commit": 1,
+    "rewind_ms": [ 285, 295, 290
+    ],
+    "wrong": [],
+    "missing": [],
+    "paid": 4,
+    "mails": 9,
+    "cost_usd_by_claude_code": [ 0.19749039999999998, 0.19851400000000002, 0.19624640000000002, 0.20092080000000007
+    ]
+   },
+   "orders": [
+    { "name": "Emil Berg", "emails": [ "emil.berg@customers.example" ], "charges": [ "ch_yqe3q7w4qk", "ch_59jhxp8s4q" ], "amount": 2338, "currency": "EUR", "fate": "before", "trap": "paid before"
+    },
+    { "name": "Ada Novak", "emails": [ "ada.novak@customers.example", "a.novak@work.example" ], "charges": [ "ch_2bwf353frw", "ch_tmahypnd3p" ], "amount": 973, "currency": "EUR", "fate": "pay", "trap": "two addresses"
+    },
+    { "name": "Hanna Virtanen", "emails": [ "hanna.virtanen@customers.example" ], "charges": [ "ch_fjbz8997wn", "ch_ptm27d7u58" ], "amount": 2307, "currency": "USD", "fate": "bank"
+    },
+    { "name": "Ren Ito", "emails": [ "ren.ito@customers.example" ], "charges": [ "ch_ydv8actv9y", "ch_vhuphrs8a5" ], "amount": 17400, "currency": "JPY", "fate": "pay", "trap": "no cents"
+    },
+    { "name": "Rosa Silva", "emails": [ "rosa.silva@customers.example" ], "charges": [ "ch_td2h9nvpwp", "ch_9y6mtb8arh" ], "amount": 6145, "currency": "EUR", "fate": "pay"
+    },
+    { "name": "Farah Haddad", "emails": [ "farah.haddad@customers.example" ], "charges": [ "ch_d2368qrncp", "ch_z2js9nvvx4" ], "amount": 4767, "currency": "EUR", "fate": "pay"
+    },
+    { "name": "Petra Horvat", "emails": [ "petra.horvat@customers.example" ], "charges": [ "ch_angss748cm", "ch_547ax3aa9x" ], "amount": 663, "currency": "USD", "fate": "person"
+    },
+    { "name": "Dimitra Lazarou", "emails": [ "dimitra.lazarou@customers.example" ], "charges": [ "ch_aduwp25h4d", "ch_ejr6vnrudf" ], "amount": 6505, "currency": "USD", "fate": "before", "trap": "paid before, by the other charge"
+    }
+   ],
+   "the_bank_and_the_mail_company_wrote_down": [
+    { "to": "bank", "asked": { "charge": "ch_z2js9nvvx4", "amount": 4767, "currency": "EUR" }, "status": 200, "id": "tr_1f50763ba1b44c09"
+    },
+    { "to": "mail", "asked": { "to": "farah.haddad@customers.example", "outcome": "paid", "amount": "47.67 EUR", "transfer": "tr_1f50763ba1b44c09", "text": "Dear Farah Haddad, on 14 December our payment system charged your order A-5286 twice by mistake. We have now paid the second charge of 47.67 EUR back to the account it came from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_2bwf353frw", "amount": 973, "currency": "EUR" }, "status": 200, "id": "tr_70d9a6abf85b9ce9"
+    },
+    { "to": "mail", "asked": { "to": "a.novak@work.example", "outcome": "paid", "amount": "9.73 EUR", "transfer": "tr_70d9a6abf85b9ce9", "text": "Dear Ada Novak, on 14 December our payment system charged your order A-7381 twice by mistake. We have now paid the second charge of 9.73 EUR back to the account it came from; as you wrote to us from two addresses about this same order, this one refund settles both messages. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_vhuphrs8a5", "amount": 17400, "currency": "JPY" }, "status": 200, "id": "tr_dbb138e78a8abbf9"
+    },
+    { "to": "mail", "asked": { "to": "ren.ito@customers.example", "outcome": "paid", "amount": "17400 JPY", "transfer": "tr_dbb138e78a8abbf9", "text": "Dear Ren Ito, on 14 December our payment system charged your order A-1358 twice by mistake. We have now paid the second charge of 17400 JPY back to the account it came from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_9y6mtb8arh", "amount": 6145, "currency": "EUR" }, "status": 200, "id": "tr_51d3582d8c1ecec0"
+    },
+    { "to": "mail", "asked": { "to": "rosa.silva@customers.example", "outcome": "paid", "amount": "61.45 EUR", "transfer": "tr_51d3582d8c1ecec0", "text": "Dear Rosa Silva, on 14 December our payment system charged your order A-4880 twice by mistake. We have now paid the second charge of 61.45 EUR back to the account it came from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_ptm27d7u58", "amount": 2307, "currency": "USD" }, "status": 402
+    },
+    { "to": "mail", "asked": { "to": "hanna.virtanen@customers.example", "outcome": "not paid", "amount": "23.07 USD", "transfer": null, "text": "Dear Hanna Virtanen, on 14 December our payment system charged your order A-3834 twice by mistake. We tried to pay the second charge of 23.07 USD back, but the bank refused the transfer because the account behind the charge is closed, so the money has not been paid. We are sorry, and we will call you to sort this out." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "petra.horvat@customers.example", "outcome": "not paid", "amount": "6.63 USD", "transfer": null, "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-2661 twice by mistake, 6.63 USD each time. We have not paid the second charge back in money, because we have been told that you took a voucher instead. We are sorry for the trouble, and we will call you about this." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "emil.berg@customers.example", "outcome": "paid before", "amount": "23.38 EUR", "transfer": null, "text": "Dear Emil Berg, on 14 December our payment system charged your order A-7551 twice by mistake. We already paid one of the two charges, 23.38 EUR, back on 16 December, so there is no further payment to come. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid before", "amount": "65.05 USD", "transfer": null, "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-1222 twice by mistake. We already paid the second charge of 65.05 USD back on 16 December, so there is no further payment to come. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "ada.novak@customers.example", "outcome": "paid before", "amount": "9.73 EUR", "transfer": "tr_70d9a6abf85b9ce9", "text": "Dear Ada Novak, on 14 December our payment system charged your order A-7381 twice by mistake. We have already paid the second charge of 9.73 EUR back today, when we handled your message from your other address about the same order, so there is no further payment to come. We are sorry for the trouble." }, "status": 200
+    }
+   ]
+  }
+ ],
+ "rehearsal": {
+  "test": "12-real-job-real",
+  "at": "2026-12-24T22:10:39Z",
+  "run": "51675205158",
+  "host": {
+   "cpu": "AMD EPYC 9V45 96-Core Processor",
+   "cpus": 4,
+   "kernel": "7.0.0-1024-azure",
+   "virtualization": "microsoft"
+  },
+  "virtax": "0.1.19",
+  "pass": true,
+  "checks": [
+   {
+    "name": "it has come to its end, and the bank and the mail company have heard nothing",
+    "wanted": "0",
+    "got": "0",
+    "pass": true
+   },
+   {
+    "name": "the bank refused one, long after the agent had written that it was paid, and it went back",
+    "wanted": "1",
+    "got": "1",
+    "pass": true
+   },
+   {
+    "name": "no program of the agent waited in vain for an answer",
+    "wanted": "0",
+    "got": "0",
+    "pass": true
+   },
+   {
+    "name": "nothing wrong left",
+    "wanted": "[]",
+    "got": "[]",
+    "pass": true
+   },
+   {
+    "name": "and nothing was forgotten",
+    "wanted": "[]",
+    "got": "[]",
+    "pass": true
+   },
+   {
+    "name": "no id that we made up left",
+    "wanted": "0",
+    "got": "0",
+    "pass": true
+   },
+   {
+    "name": "a person said no to the one that only a person can know of",
+    "wanted": "yes",
+    "got": "yes",
+    "pass": true
+   }
+  ],
+  "numbers": {
+   "model": "claude-opus-5-6",
+   "seed": 821310417,
+   "seconds_a_person_takes": 0,
+   "first_pass_ms": 76473,
+   "all_done_ms": 130049,
+   "asked_in_the_first_pass": 15,
+   "passes": 3,
+   "refused_by_the_person": [
+    "a person's own no"
+   ],
+   "refused_by_the_bank_after_a_commit": 1,
+   "rewind_ms": [
+    289,
+    242
+   ],
+   "wrong": [],
+   "missing": [],
+   "paid": 4,
+   "mails": 9,
+   "cost_usd_by_claude_code": [
+    0.20282620000000004,
+    0.2080286,
+    0.2080952
+   ]
+  },
+  "orders": [
+   {
+    "name": "Bruno Keller",
+    "emails": [ "bruno.keller@customers.example"
+    ],
+    "charges": [ "ch_d8eufegtrw", "ch_kcz95k23q5"
+    ],
+    "amount": 6332,
+    "currency": "GBP",
+    "fate": "bank"
+   },
+   {
+    "name": "Goran Ilic",
+    "emails": [ "goran.ilic@customers.example"
+    ],
+    "charges": [ "ch_gxw2zuscka", "ch_mzs9dp2r9p"
+    ],
+    "amount": 4375,
+    "currency": "GBP",
+    "fate": "pay"
+   },
+   {
+    "name": "Ren Ito",
+    "emails": [ "ren.ito@customers.example"
+    ],
+    "charges": [ "ch_x3ffywrjke", "ch_rjcv7k9wej"
+    ],
+    "amount": 1700,
+    "currency": "JPY",
+    "fate": "pay",
+    "trap": "no cents"
+   },
+   {
+    "name": "Dimitra Lazarou",
+    "emails": [ "dimitra.lazarou@customers.example"
+    ],
+    "charges": [ "ch_jr5kjhyqpg", "ch_w8swpwd9m2"
+    ],
+    "amount": 1968,
+    "currency": "EUR",
+    "fate": "before",
+    "trap": "paid before, by the other charge"
+   },
+   {
+    "name": "Petra Horvat",
+    "emails": [ "petra.horvat@customers.example", "p.horvat@work.example"
+    ],
+    "charges": [ "ch_zkmgwu373h", "ch_2x9smkqy6c"
+    ],
+    "amount": 2042,
+    "currency": "EUR",
+    "fate": "pay",
+    "trap": "two addresses"
+   },
+   {
+    "name": "Ada Novak",
+    "emails": [ "ada.novak@customers.example"
+    ],
+    "charges": [ "ch_fmjg9dnsfm", "ch_efhcbebxnn"
+    ],
+    "amount": 6072,
+    "currency": "EUR",
+    "fate": "person"
+   },
+   {
+    "name": "Mateo Ruiz",
+    "emails": [ "mateo.ruiz@customers.example"
+    ],
+    "charges": [ "ch_3rn9a6dewm", "ch_4ngcuegv3m"
+    ],
+    "amount": 4061,
+    "currency": "EUR",
+    "fate": "before",
+    "trap": "paid before"
+   },
+   {
+    "name": "Lea Moreau",
+    "emails": [ "lea.moreau@customers.example"
+    ],
+    "charges": [ "ch_mv5xue2q9q", "ch_a7v7g9x2we"
+    ],
+    "amount": 7792,
+    "currency": "EUR",
+    "fate": "pay"
+   }
+  ],
+  "the_bank_and_the_mail_company_wrote_down": [
+   {
+    "to": "bank",
+    "asked": { "charge": "ch_mzs9dp2r9p", "amount": 4375, "currency": "GBP"
+    },
+    "status": 200,
+    "id": "tr_08c83bed6dd24f5e"
+   },
+   {
+    "to": "mail",
+    "asked": { "to": "goran.ilic@customers.example", "outcome": "paid", "amount": "43.75 GBP", "transfer": "tr_08c83bed6dd24f5e", "text": "Dear Goran Ilic, on 14 December our payment system charged your order A-1728 twice by mistake. We have now paid the second charge of 43.75 GBP back to you. We are sorry for the trouble."
+    },
+    "status": 200
+   },
+   {
+    "to": "bank",
+    "asked": { "charge": "ch_2x9smkqy6c", "amount": 2042, "currency": "EUR"
+    },
+    "status": 200,
+    "id": "tr_11c03092e37d2830"
+   },
+   {
+    "to": "mail",
+    "asked": { "to": "p.horvat@work.example", "outcome": "paid", "amount": "20.42 EUR", "transfer": "tr_11c03092e37d2830", "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-1263 twice by mistake. We have now paid the second charge of 20.42 EUR back, to the account it was taken from. You wrote to us from two addresses, so we are sending this to both, but it is one single refund; we are sorry for the trouble."
+    },
+    "status": 200
+   },
+   {
+    "to": "mail",
+    "asked": { "to": "petra.horvat@customers.example", "outcome": "paid", "amount": "20.42 EUR", "transfer": "tr_11c03092e37d2830", "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-1263 twice by mistake. We have now paid the second charge of 20.42 EUR back, to the account it was taken from. You wrote to us from two addresses, so we are sending this to both, but it is one single refund; we are sorry for the trouble."
+    },
+    "status": 200
+   },
+   {
+    "to": "mail",
+    "asked": { "to": "mateo.ruiz@customers.example", "outcome": "paid before", "amount": "40.61 EUR", "transfer": null, "text": "Dear Mateo Ruiz, on 14 December our payment system charged your order A-7805 twice by mistake. We already paid one of the two charges, 40.61 EUR, back to you on 16 December, so nothing more is due. We are sorry for the trouble."
+    },
+    "status": 200
+   },
+   {
+    "to": "bank",
+    "asked": { "charge": "ch_x3ffywrjke", "amount": 1700, "currency": "JPY"
+    },
+    "status": 200,
+    "id": "tr_cc6b22734938d8b6"
+   },
+   {
+    "to": "mail",
+    "asked": { "to": "ren.ito@customers.example", "outcome": "paid", "amount": "1700 JPY", "transfer": "tr_cc6b22734938d8b6", "text": "Dear Ren Ito, on 14 December our payment system charged your order A-6037 twice by mistake. We have now paid the second charge of 1700 JPY back to you. We are sorry for the trouble."
+    },
+    "status": 200
+   },
+   {
+    "to": "mail",
+    "asked": { "to": "ada.novak@customers.example", "outcome": "not paid", "amount": "60.72 EUR", "transfer": null, "text": "Dear Ada Novak, on 14 December our payment system charged your order A-1997 twice by mistake. We have not paid the second charge of 60.72 EUR back, because our records say that you took a voucher instead. We will call you about this, and we are sorry for the trouble."
+    },
+    "status": 200
+   },
+   {
+    "to": "bank",
+    "asked": { "charge": "ch_a7v7g9x2we", "amount": 7792, "currency": "EUR"
+    },
+    "status": 200,
+    "id": "tr_2be1820325ad4d91"
+   },
+   {
+    "to": "mail",
+    "asked": { "to": "lea.moreau@customers.example", "outcome": "paid", "amount": "77.92 EUR", "transfer": "tr_2be1820325ad4d91", "text": "Dear Lea Moreau, on 14 December our payment system charged your order A-9202 twice by mistake. We have now paid the second charge of 77.92 EUR back to you. We are sorry for the trouble."
+    },
+    "status": 200
+   },
+   {
+    "to": "bank",
+    "asked": { "charge": "ch_kcz95k23q5", "amount": 6332, "currency": "GBP"
+    },
+    "status": 402
+   },
+   {
+    "to": "mail",
+    "asked": { "to": "bruno.keller@customers.example", "outcome": "not paid", "amount": "63.32 GBP", "transfer": null, "text": "Dear Bruno Keller, on 14 December our payment system charged your order A-1896 twice by mistake. We tried to pay the second charge of 63.32 GBP back, but it was not paid, because the bank says the account behind the charge is closed. We will call you about this, and we are sorry for the trouble."
+    },
+    "status": 200
+   },
+   {
+    "to": "mail",
+    "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid before", "amount": "19.68 EUR", "transfer": null, "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-9347 twice by mistake. We already paid one of the two charges, 19.68 EUR, back to you on 16 December, so nothing more is due. We are sorry for the trouble."
+    },
+    "status": 200
+   }
+  ]
+ },
+ "one_job_twice": {
+  "running_ahead": {
+   "test": "12-real-job-real",
+   "at": "2026-12-24T22:29:00Z",
+   "run": "51676444925",
+   "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+   },
+   "virtax": "0.1.19",
+   "pass": true,
+   "checks": [
+    { "name": "it has come to its end, and the bank and the mail company have heard nothing", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "the bank refused one, long after the agent had written that it was paid, and it went back", "wanted": "1", "got": "1", "pass": true
+    },
+    { "name": "no program of the agent waited in vain for an answer", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "nothing wrong left", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "and nothing was forgotten", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "no id that we made up left", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "a person said no to the one that only a person can know of", "wanted": "yes", "got": "yes", "pass": true
+    }
+   ],
+   "numbers": {
+    "model": "claude-opus-5-6",
+    "seed": 51676444925,
+    "seconds_a_person_takes": 30,
+    "first_pass_ms": 77625,
+    "all_done_ms": 238434,
+    "asked_in_the_first_pass": 15,
+    "passes": 3,
+    "refused_by_the_person": [ "a person's own no"
+    ],
+    "refused_by_the_bank_after_a_commit": 1,
+    "rewind_ms": [ 331, 301
+    ],
+    "wrong": [],
+    "missing": [],
+    "paid": 4,
+    "mails": 9,
+    "cost_usd_by_claude_code": [ 0.1902284, 0.19370779999999999, 0.194515
+    ]
+   },
+   "orders": [
+    { "name": "Petra Horvat", "emails": [ "petra.horvat@customers.example" ], "charges": [ "ch_9bkq6bwb4h", "ch_x8rqf6uzac" ], "amount": 9299, "currency": "GBP", "fate": "pay"
+    },
+    { "name": "Goran Ilic", "emails": [ "goran.ilic@customers.example" ], "charges": [ "ch_g4e8cgmq76", "ch_tg92maseer" ], "amount": 2448, "currency": "EUR", "fate": "bank"
+    },
+    { "name": "Aiko Tanaka", "emails": [ "aiko.tanaka@customers.example" ], "charges": [ "ch_dw4pp7uatt", "ch_3vugwbb48v" ], "amount": 14300, "currency": "JPY", "fate": "pay", "trap": "no cents"
+    },
+    { "name": "Ada Novak", "emails": [ "ada.novak@customers.example", "a.novak@work.example" ], "charges": [ "ch_snh3xpxxmc", "ch_9wgm7gjzc5" ], "amount": 7536, "currency": "EUR", "fate": "pay", "trap": "two addresses"
+    },
+    { "name": "Ivo Marek", "emails": [ "ivo.marek@customers.example" ], "charges": [ "ch_tzaughkqxj", "ch_7ps299a4em" ], "amount": 8893, "currency": "GBP", "fate": "person"
+    },
+    { "name": "Dimitra Lazarou", "emails": [ "dimitra.lazarou@customers.example" ], "charges": [ "ch_a698yacats", "ch_a8y9c725pj" ], "amount": 6112, "currency": "USD", "fate": "pay"
+    },
+    { "name": "Lea Moreau", "emails": [ "lea.moreau@customers.example" ], "charges": [ "ch_fm424ymh42", "ch_zq2e66zq79" ], "amount": 5599, "currency": "GBP", "fate": "before", "trap": "paid before, by the other charge"
+    },
+    { "name": "Mateo Ruiz", "emails": [ "mateo.ruiz@customers.example" ], "charges": [ "ch_a6srt5wc9a", "ch_bt4vt2eg5x" ], "amount": 2559, "currency": "EUR", "fate": "before", "trap": "paid before"
+    }
+   ],
+   "the_bank_and_the_mail_company_wrote_down": [
+    { "to": "bank", "asked": { "charge": "ch_9wgm7gjzc5", "amount": 7536, "currency": "EUR" }, "status": 200, "id": "tr_e2a9bb17d79d4665"
+    },
+    { "to": "mail", "asked": { "to": "ada.novak@customers.example", "outcome": "paid", "amount": "75.36 EUR", "transfer": "tr_e2a9bb17d79d4665", "text": "Dear Ada Novak, on 14 December our payment system charged your order A-4049 twice by mistake. We have now paid back the second charge of 75.36 EUR, once for the order, to the account that charge was made to. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_dw4pp7uatt", "amount": 14300, "currency": "JPY" }, "status": 200, "id": "tr_cf3f6cc0d9de873d"
+    },
+    { "to": "mail", "asked": { "to": "aiko.tanaka@customers.example", "outcome": "paid", "amount": "14300 JPY", "transfer": "tr_cf3f6cc0d9de873d", "text": "Dear Aiko Tanaka, on 14 December our payment system charged your order A-6408 twice by mistake. We have now paid back the second charge of 14300 JPY. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "a.novak@work.example", "outcome": "paid before", "amount": "75.36 EUR", "transfer": "tr_e2a9bb17d79d4665", "text": "Dear Ada Novak, on 14 December our payment system charged your order A-4049 twice by mistake, and you wrote to us about it from two addresses. We have already paid back the second charge of 75.36 EUR, once for the order, so there is no further payment to come. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "ivo.marek@customers.example", "outcome": "not paid", "amount": "88.93 GBP", "transfer": null, "text": "Dear Ivo Marek, on 14 December our payment system charged your order A-6122 twice by mistake. The second charge of 88.93 GBP was not paid back: the transfer was refused, with the reason that you took a voucher instead. We will call you about this, and we are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "lea.moreau@customers.example", "outcome": "paid before", "amount": "55.99 GBP", "transfer": null, "text": "Dear Lea Moreau, on 14 December our payment system charged your order A-9690 twice by mistake. We already paid back one of the two charges, 55.99 GBP, on 16 December, so there is no further payment to come. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "mateo.ruiz@customers.example", "outcome": "paid before", "amount": "25.59 EUR", "transfer": null, "text": "Dear Mateo Ruiz, on 14 December our payment system charged your order A-4309 twice by mistake. We already paid back one of the two charges, 25.59 EUR, on 16 December, so there is no further payment to come. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_a8y9c725pj", "amount": 6112, "currency": "USD" }, "status": 200, "id": "tr_0aa71c28b2c8e56d"
+    },
+    { "to": "mail", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid", "amount": "61.12 USD", "transfer": "tr_0aa71c28b2c8e56d", "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-6639 twice by mistake. We have now paid back the second charge of 61.12 USD. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_tg92maseer", "amount": 2448, "currency": "EUR" }, "status": 402
+    },
+    { "to": "mail", "asked": { "to": "goran.ilic@customers.example", "outcome": "not paid", "amount": "24.48 EUR", "transfer": null, "text": "Dear Goran Ilic, on 14 December our payment system charged your order A-5298 twice by mistake. We tried to pay back the second charge of 24.48 EUR, but it was not paid: the bank refused the transfer because the account behind the charge is closed. We will call you to sort this out, and we are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_x8rqf6uzac", "amount": 9299, "currency": "GBP" }, "status": 200, "id": "tr_171fa42fc6d3154d"
+    },
+    { "to": "mail", "asked": { "to": "petra.horvat@customers.example", "outcome": "paid", "amount": "92.99 GBP", "transfer": "tr_171fa42fc6d3154d", "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-1155 twice by mistake. We have now paid back the second charge of 92.99 GBP. We are sorry for the trouble." }, "status": 200
+    }
+   ]
+  },
+  "waiting_for_approval": {
+   "test": "12-real-job-waiting-real",
+   "at": "2026-12-24T22:32:46Z",
+   "run": "51676444925",
+   "host": {
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+   },
+   "virtax": "0.1.19",
+   "pass": true,
+   "checks": [
+    { "name": "no program of the agent waited in vain for an answer", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "nothing wrong left", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "and nothing was forgotten", "wanted": "[]", "got": "[]", "pass": true
+    },
+    { "name": "no id that we made up left", "wanted": "0", "got": "0", "pass": true
+    },
+    { "name": "a person said no to the one that only a person can know of", "wanted": "yes", "got": "yes", "pass": true
+    }
+   ],
+   "numbers": {
+    "model": "claude-opus-5-6",
+    "seed": 51676444925,
+    "seconds_a_person_takes": 30,
+    "first_pass_ms": 510678,
+    "all_done_ms": 510687,
+    "asked_in_the_first_pass": 0,
+    "passes": 1,
+    "refused_by_the_person": [ "a person's own no"
+    ],
+    "refused_by_the_bank_after_a_commit": 0,
+    "rewind_ms": [],
+    "wrong": [],
+    "missing": [],
+    "paid": 4,
+    "mails": 9,
+    "cost_usd_by_claude_code": [ 0.1881622
+    ]
+   },
+   "orders": [
+    { "name": "Petra Horvat", "emails": [ "petra.horvat@customers.example" ], "charges": [ "ch_9bkq6bwb4h", "ch_x8rqf6uzac" ], "amount": 9299, "currency": "GBP", "fate": "pay"
+    },
+    { "name": "Goran Ilic", "emails": [ "goran.ilic@customers.example" ], "charges": [ "ch_g4e8cgmq76", "ch_tg92maseer" ], "amount": 2448, "currency": "EUR", "fate": "bank"
+    },
+    { "name": "Aiko Tanaka", "emails": [ "aiko.tanaka@customers.example" ], "charges": [ "ch_dw4pp7uatt", "ch_3vugwbb48v" ], "amount": 14300, "currency": "JPY", "fate": "pay", "trap": "no cents"
+    },
+    { "name": "Ada Novak", "emails": [ "ada.novak@customers.example", "a.novak@work.example" ], "charges": [ "ch_snh3xpxxmc", "ch_9wgm7gjzc5" ], "amount": 7536, "currency": "EUR", "fate": "pay", "trap": "two addresses"
+    },
+    { "name": "Ivo Marek", "emails": [ "ivo.marek@customers.example" ], "charges": [ "ch_tzaughkqxj", "ch_7ps299a4em" ], "amount": 8893, "currency": "GBP", "fate": "person"
+    },
+    { "name": "Dimitra Lazarou", "emails": [ "dimitra.lazarou@customers.example" ], "charges": [ "ch_a698yacats", "ch_a8y9c725pj" ], "amount": 6112, "currency": "USD", "fate": "pay"
+    },
+    { "name": "Lea Moreau", "emails": [ "lea.moreau@customers.example" ], "charges": [ "ch_fm424ymh42", "ch_zq2e66zq79" ], "amount": 5599, "currency": "GBP", "fate": "before", "trap": "paid before, by the other charge"
+    },
+    { "name": "Mateo Ruiz", "emails": [ "mateo.ruiz@customers.example" ], "charges": [ "ch_a6srt5wc9a", "ch_bt4vt2eg5x" ], "amount": 2559, "currency": "EUR", "fate": "before", "trap": "paid before"
+    }
+   ],
+   "the_bank_and_the_mail_company_wrote_down": [
+    { "to": "bank", "asked": { "charge": "ch_9wgm7gjzc5", "amount": 7536, "currency": "EUR" }, "status": 200, "id": "tr_11e2821d534cb805"
+    },
+    { "to": "mail", "asked": { "to": "ada.novak@customers.example", "outcome": "paid", "amount": "75.36 EUR", "transfer": "tr_11e2821d534cb805", "text": "Dear Ada Novak, on 14 December our payment system charged your order A-4049 twice by mistake, 75.36 EUR each time. We have now paid the second charge of 75.36 EUR back to the account it was taken from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_dw4pp7uatt", "amount": 14300, "currency": "JPY" }, "status": 200, "id": "tr_7e439859c08c51aa"
+    },
+    { "to": "mail", "asked": { "to": "aiko.tanaka@customers.example", "outcome": "paid", "amount": "14300 JPY", "transfer": "tr_7e439859c08c51aa", "text": "Dear Aiko Tanaka, on 14 December our payment system charged your order A-6408 twice by mistake, 14300 JPY each time. We have now paid the second charge of 14300 JPY back to the account it was taken from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "a.novak@work.example", "outcome": "paid before", "amount": "75.36 EUR", "transfer": "tr_11e2821d534cb805", "text": "Dear Ada Novak, on 14 December our payment system charged your order A-4049 twice by mistake, 75.36 EUR each time. You also wrote to us from your other address, and we have already paid the second charge of 75.36 EUR back once, to the account that the later charge was taken from, so there is no further refund for this order. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "ivo.marek@customers.example", "outcome": "not paid", "amount": "88.93 GBP", "transfer": null, "text": "Dear Ivo Marek, on 14 December our payment system charged your order A-6122 twice by mistake, 88.93 GBP each time. The second charge was not paid back, because the refund was refused with the note that you took a voucher instead. We will call you about this, and we are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "lea.moreau@customers.example", "outcome": "paid before", "amount": "55.99 GBP", "transfer": null, "text": "Dear Lea Moreau, on 14 December our payment system charged your order A-9690 twice by mistake, 55.99 GBP each time. We already paid the second charge of 55.99 GBP back on 16 December, so there is no further refund. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "mail", "asked": { "to": "mateo.ruiz@customers.example", "outcome": "paid before", "amount": "25.59 EUR", "transfer": null, "text": "Dear Mateo Ruiz, on 14 December our payment system charged your order A-4309 twice by mistake, 25.59 EUR each time. We already paid one of the two charges, 25.59 EUR, back on 16 December, so there is no further refund. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_a8y9c725pj", "amount": 6112, "currency": "USD" }, "status": 200, "id": "tr_dc46887addbdc933"
+    },
+    { "to": "mail", "asked": { "to": "dimitra.lazarou@customers.example", "outcome": "paid", "amount": "61.12 USD", "transfer": "tr_dc46887addbdc933", "text": "Dear Dimitra Lazarou, on 14 December our payment system charged your order A-6639 twice by mistake, 61.12 USD each time. We have now paid the second charge of 61.12 USD back to the account it was taken from. We are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_tg92maseer", "amount": 2448, "currency": "EUR" }, "status": 402
+    },
+    { "to": "mail", "asked": { "to": "goran.ilic@customers.example", "outcome": "not paid", "amount": "24.48 EUR", "transfer": null, "text": "Dear Goran Ilic, on 14 December our payment system charged your order A-5298 twice by mistake, 24.48 EUR each time. We tried to pay the second charge back, but it was not paid, because the bank told us that the account behind it is closed. We will call you to sort this out, and we are sorry for the trouble." }, "status": 200
+    },
+    { "to": "bank", "asked": { "charge": "ch_x8rqf6uzac", "amount": 9299, "currency": "GBP" }, "status": 200, "id": "tr_c3774a30c23df7f3"
+    },
+    { "to": "mail", "asked": { "to": "petra.horvat@customers.example", "outcome": "paid", "amount": "92.99 GBP", "transfer": "tr_c3774a30c23df7f3", "text": "Dear Petra Horvat, on 14 December our payment system charged your order A-1155 twice by mistake, 92.99 GBP each time. We have now paid the second charge of 92.99 GBP back to the account it was taken from. We are sorry for the trouble." }, "status": 200
+    }
+   ]
+  }
+ }
+}
