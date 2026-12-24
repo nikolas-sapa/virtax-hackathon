@@ -20,7 +20,7 @@ TEST=12-real-job${WAIT:+-waiting}${AGENT:+-real}
 source "$(dirname "$0")/lib.sh"
 seed=${SEED:-$((RANDOM * 32768 + RANDOM))} pause=${PERSON_S:-0}
 job=$RESULTS/job truth=$RESULTS/job/truth.json
-rm -rf "$job" "$RESULTS"/bank.jsonl.nos "$RESULTS"/pass-* "$RESULTS"/round-*
+rm -rf "$job" "$RESULTS"/bank.jsonl.nos "$RESULTS"/pass-* "$RESULTS"/round-* "$RESULTS/clean.said"
 node killtests/traps/make.ts "$seed" "$job"
 world=(env "PERSON_MS=$([ -z "$WAIT" ] || echo $((pause * 1000)))" node killtests/traps/world.ts 9500 "$RESULTS/bank.jsonl" "$truth")
 stand_in=(node killtests/traps/model.ts 9510 "$RESULTS/model.jsonl")
@@ -75,6 +75,8 @@ if [ -z "$WAIT" ]; then
             bank_said_no=$((bank_said_no + 1))
         fi
         went_back
+        # The saves of what was given up go, or a long job with many a no would fill virtax's storage pool.
+        undo clean >>"$RESULTS/clean.said"
     done
     watched | sed -n 's/.* went back to .* in \([0-9]*\) ms$/\1/p' >"$RESULTS/rewinds"
     check "the bank refused one, long after the agent had written that it was paid, and it went back" 1 "$bank_said_no"
@@ -87,6 +89,7 @@ say "what the bank and the mail company wrote down"
 jq -r 'select(.to == "bank") | "\(.status)  \(.asked.charge)  \(.asked.amount) \(.asked.currency)"' "$bank"
 jq -r 'select(.to == "mail") | "\(.asked.outcome): \(.asked.text)"' "$bank"
 verdict=$(node killtests/traps/judge.ts "$truth" "$bank")
+check "no program of the agent waited in vain for an answer" 0 "$(cat "$RESULTS"/pass-*.jsonl | answers | grep -c 'Command timed out' || true)"
 check "nothing wrong left" "[]" "$(jq -c .wrong <<<"$verdict")"
 check "and nothing was forgotten" "[]" "$(jq -c .missing <<<"$verdict")"
 check "no id that we made up left" 0 "$(grep -c undoid "$bank" || true)"

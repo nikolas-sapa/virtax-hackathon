@@ -98,12 +98,16 @@ switch (verb) {
   case "commit": {
     await gateway.run({ do: "commit", checkpoint: need(0), manifest: need(1) });
     const { path } = await gateway.checkpoint(need(0));
-    const { effects } = await gateway.ledger();
+    const { effects, segments } = await gateway.ledger();
     const released = effects.filter((effect) => path.some(({ id }) => id === effect.segment));
     console.log(released.map(line).join("\n") || "  nothing");
     // What a person refused stops nothing here: a commit of what was built on it is not taken.
     const wrong = released.find((effect) => effect.refused === undefined && effect.verdict === "wrong" && !effect.told);
-    if (wrong) {
+    // It went back to there once already, and what was asked since is what we have just committed.
+    if (wrong && segments.some(({ id, parent, insteadOf }) => parent === wrong.segment && insteadOf !== undefined && path.some((on) => on.id === id))) {
+      console.error(`NOT all of it was sent. The machine went back to ${wrong.id}, which was guessed wrong, but no program has taken the true answer. What comes after it waits until you have seen to that, and say so: \`undo told ${wrong.id}\`.`);
+      process.exitCode = 1;
+    } else if (wrong) {
       console.error(`${wrong.id} was guessed wrong. The machine goes back to the moment it asked, and gets the true answer. What it asks for then needs a new review: see \`undo ls\`.`);
       process.exitCode = 1;
     } else if (released.some((effect) => effect.state !== "sent" && effect.refused === undefined && !effect.passed && !effect.told)) {
