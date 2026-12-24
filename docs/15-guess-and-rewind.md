@@ -97,6 +97,22 @@ killed half-way is started again and finishes the work.
 What came after a wrong guess was approved on a false belief. So it is discarded, and what the machine asks for after the
 rewind needs a new review.
 
+### A person says no
+
+An agent that never waits for approval still needs someone who can say no to one thing. `undo refuse EFFECT "the reason"` does it, while the
+request is still held. It is written down as a wrong guess whose true answer is ours: a 403 with the reason. The watcher then puts the
+machine back, as when a bank declines.
+
+- **One event, so a crash cannot split it.** A gateway that dies right after the no leaves the next one knowing all of it.
+- **A no or a commit, never both.** After the commit a no is refused, and the person is told so. After the no, a commit that was reviewed before it is
+  refused, and so is any commit of what the agent built on that request.
+- **Several no's on one history** need one rewind, to the earliest. If a person says no to an earlier request while an undo is half done, there are two.
+- **It holds nothing else up.** It was never sent, so nobody waits for a receiver. A program that had given up will never hear it, and that is fine.
+- **The agent can ask again.** Then it is a new request, held for a new review, and gets a guess again. And if the machine goes back to
+  before the no for another reason, the agent has forgotten the no too, and may ask for the same.
+
+[Kill-test 11](../killtests/11-a-person-says-no.sh) shows it on a real virtax, with Claude Code and the gateway killed in the moment of the no.
+
 ### Saves cost something
 
 Each guess needs a save of its own, so only routes that name a guess are saved. We measured this on two GitHub servers, on 23 December, with
@@ -132,14 +148,15 @@ each time on a server of its own, and **passed ten times out of ten**. Nobody ra
 
 On our own server, on Google Cloud with virtax 0.1.19, both passed in the one run we measured there: 526 ms, 3062 ms, 428 ms and 2727 ms.
 
-In 100,000 random histories with 518,163 crashes no promise was broken.
+In 100,000 random histories with 525,454 crashes, and 130,252 no's from a person, no promise was broken.
 
 ## The promises
 
 6. A program gets a guess only where a route says so, and the reviewer sees each guess.
 7. When a guess was wrong, nothing that was asked for after the save leaves. The machine goes back to the moment it asked, and gets the true answer.
+8. A person can say no to one of them until it is committed. It never leaves, and the program hears why.
 
-Both are checked in `test/histories.test.ts` after every step, against what each program remembers. Six of the faults put in on purpose are about
+All three are checked in `test/histories.test.ts` after every step, against what each program remembers. Eight of the faults put in on purpose are about
 guesses, such as a copy that keeps a wrong one, and each is noticed.
 
 ## The demo we want
