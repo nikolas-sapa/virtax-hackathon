@@ -83,12 +83,24 @@ How, and what does not work: [doc 14](14-ordinary-programs.md).
 
 Where a route names a guess, the program gets that instead of "held", and the true answer after a rewind if they differ ([doc 15](15-guess-and-rewind.md)).
 
+**An agent that runs in the machine** asks its model through a route that names this: such a request can be neither held nor guessed, so it goes
+out at once and its answer streams back. Only the requests that the route names do, each is counted before it leaves, and
+[this is a hole that we say out loud](18-security.md#the-hole-for-an-agents-model).
+
 Credentials for receivers live in the gateway. The agent never has them.
 
 ## Out of scope
 
 Holding anything but HTTP, such as SQL or SMTP; several workers; several machines saved at one instant; a dashboard; lessons after an undo.
-An agent that calls a model needs a route that passes through at once: open, see the plan.
+
+## The second demo
+
+On 24 December the three of us decided that the video shows this one, and not the demo below: an AI agent that we did not write runs *inside* the
+machine, never waits for approval, and never does harm without it ([#76](https://github.com/nikolas-sapa/virtax-hackathon/issues/76)).
+
+**The experiment that decides if it can be done has passed** ([kill-test 10](16-numbers.md#the-memory-of-an-ai-agent-goes-back)): Claude Code goes back with its memory
+and goes on differently. Still to do: a person's no to one request (#79), a job with more traps (#80), and the screen, the rehearsals and the video (#75). Until
+those are done, the demo below is what we can show.
 
 ## The demo (three minutes)
 
