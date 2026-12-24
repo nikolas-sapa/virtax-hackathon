@@ -4,12 +4,19 @@
  * waits for an answer without a time limit of its own would wait for ever. We take each such socket from the process
  * that has it and shut it down. The program then sees what it sees when any server breaks off.
  *
- * Runs as root in the machine, once, right after a copy has started. Prints how many it closed. */
+ *     cut [ADDRESS...]    the addresses of this copy
+ *
+ * Runs as root in the machine, once, right after a copy has started. The copy may still have the old address then, and
+ * no connection would look like an old one. So it waits for the new ones first. Prints how many it closed. */
+#include <arpa/inet.h>
 #include <dirent.h>
 #include <errno.h>
+#include <ifaddrs.h>
+#include <net/if.h>
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
@@ -48,8 +55,45 @@ static int ours(int pid)
     return !stat("/proc/self/ns/net", &here) && !stat(path, &there) && here.st_ino == there.st_ino;
 }
 
-int main(void)
+/* Whether a network card has `address`, and whether it has others besides: the old one goes after the new one came. */
+static void look(const char *address, int *here, int *others)
 {
+    struct ifaddrs *all, *each;
+    struct in_addr wanted;
+    char card[IF_NAMESIZE] = "";
+
+    *here = *others = 0;
+    if (inet_pton(AF_INET, address, &wanted) != 1 || getifaddrs(&all)) return;
+    for (each = all; each; each = each->ifa_next)
+        if (each->ifa_addr && each->ifa_addr->sa_family == AF_INET &&
+            ((struct sockaddr_in *)each->ifa_addr)->sin_addr.s_addr == wanted.s_addr) {
+            *here = 1;
+            snprintf(card, sizeof card, "%s", each->ifa_name);
+        }
+    for (each = all; each && *here; each = each->ifa_next)
+        if (each->ifa_addr && each->ifa_addr->sa_family == AF_INET && !strcmp(each->ifa_name, card) &&
+            ((struct sockaddr_in *)each->ifa_addr)->sin_addr.s_addr != wanted.s_addr)
+            *others = 1;
+    freeifaddrs(all);
+}
+
+/* Waits until the card has the new address and no other, for up to 4 seconds: who runs us gives us 5. A machine may have been
+ * given a second address on purpose, so another one is waited for 1 second only. */
+static int moved(const char *address)
+{
+    for (int look_again = 400, beside = 100; look_again > 0; look_again--) {
+        int here, others;
+        look(address, &here, &others);
+        if (here && (!others || beside-- == 0)) return 1;
+        usleep(10000);
+    }
+    return 0;
+}
+
+int main(int count, char **addresses)
+{
+    for (int i = 1; i < count; i++)
+        if (!moved(addresses[i])) return fprintf(stderr, "%s has not come\n", addresses[i]), 1;
     int closed = 0;
     DIR *processes = opendir("/proc");
     if (!processes) return perror("/proc"), 1;

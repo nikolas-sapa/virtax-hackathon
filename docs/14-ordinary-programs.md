@@ -47,6 +47,10 @@ So after every undo and fork we run [`guest/cut.c`](../guest/cut.c) in the new m
 machine no longer has, takes each from the process that holds it (`pidfd_getfd`), and shuts it down. The program sees what it
 sees when any server breaks off, and if it tries again, that is held once.
 
+A copy runs a moment before it has its new address, and until then none of its connections looks old. Our program used to look at
+once. In 296 runs of kill-test 6 on 24 December it was too early once, and closed nothing: the program waited on, and a second
+run of ours let it go. It is told the new address now, and waits for that first (`test/cut.test.ts`).
+
 ## What it does not do
 
 - **An answer is a receipt.** The program gets `202` and "held", never an invented payment id. That is enough for e-mail,

@@ -76,7 +76,9 @@ test("ordinary programs find the websites here and trust them, and a copy lets g
   assert.deepEqual(ran, [], "the machine that runs on keeps its connections");
   const copy = await controller.fork(checkpoint);
   const { machine } = await controller.undo(agent.id, checkpoint);
-  assert.deepEqual(ran, [copy, machine].map(({ id }) => `${id} /etc/undo/cut root`));
+  const address = (of: typeof copy): string => of.devices.flatMap((device) => (device.kind === "net" ? [device.ip] : [])).join(" ");
+  assert.match(address(copy), /^[\d.]+$/);
+  assert.deepEqual(ran, [copy, machine].map((each) => `${each.id} /etc/undo/cut ${address(each)} root`), "it is told which address to wait for");
 });
 
 test("what an agent puts in the place of our program neither stops an undo nor reaches the terminal", async (t) => {

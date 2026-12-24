@@ -289,7 +289,7 @@ export class Controller {
   async #ready(id: Machine["id"], undo: boolean): Promise<Machine> {
     const { machine } = this.#client;
     const running = await (undo ? this.#soon(`starting ${id}`, (signal) => machine.until(id, "running", { signal })) : machine.until(id, "running"));
-    await this.#cut(id);
+    await this.#cut(running);
     return running;
   }
 
@@ -309,10 +309,12 @@ export class Controller {
 
   /** A program that waited for an answer when the point was taken would wait for ever: the copy has another address,
    *  and nothing arrives on the old one. We close such connections, and it sees an ordinary network error. */
-  async #cut(id: Machine["id"]): Promise<void> {
+  async #cut({ id, devices }: Machine): Promise<void> {
+    // It runs before it has its new address, and until then no connection looks old: the program waits for this one.
+    const addresses = devices.flatMap((device) => (device.kind === "net" ? [device.ip] : []));
     // The machine is the agent's, who may have put anything in its place: we give it a few seconds, keep nothing it
     // writes and show none of it. It must not stop an undo, but we say so when it has not worked.
-    if (!(await this.#ran(id, [CUT]))) console.error(`Connections from before the checkpoint may still be open in ${id}: the program that closes them did not succeed`);
+    if (!(await this.#ran(id, [CUT, ...addresses]))) console.error(`Connections from before the checkpoint may still be open in ${id}: the program that closes them did not succeed`);
   }
 
   /** Runs `command` in the machine as root, and says whether it succeeded, in a few seconds at most. */
