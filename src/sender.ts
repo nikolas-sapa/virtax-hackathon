@@ -12,6 +12,8 @@ export interface Route {
   readonly idempotent?: boolean;
   /** Name of the environment variable that holds the bearer token. The agent's machine never has it. */
   readonly token?: string;
+  /** The header that carries the token. Left out, it is `authorization`, as a bearer token. */
+  readonly header?: string;
   /** The fixed answer the program is given at once, while its machine is saved as it waits: a guess. When the true
    *  answer differs, the machine is rewound to that moment and the program is told the truth instead. No model
    *  makes a guess; a route without one says "held", as before. */
@@ -19,8 +21,17 @@ export interface Route {
   /** Fields of the true answer that no guess can match, such as a time or a request number. The reviewer sees
    *  the list, and the comparison leaves them out. */
   readonly ignore?: readonly string[];
+  /** For a website whose answer can be neither held nor guessed, such as an AI model: exactly these requests, such as
+   *  "POST /v1/ask", go out at once and get their true answer. A hole in "nothing leaves", so only whoever sets up the
+   *  gateway can make it, and whatever else is asked of that website is refused. */
+  readonly atOnce?: readonly string[];
 }
 export type Routes = Readonly<Record<string, Route>>;
+/** The header with the route's token, which the agent's machine never has. */
+export const credential = ({ token, header }: Route): Record<string, string> => {
+  const value = token ? process.env[token] : undefined;
+  return !value ? {} : header ? { [header.toLowerCase()]: value } : { authorization: `Bearer ${value}` };
+};
 export type Outcome = { as: "sent" | "rejected" | "unknown"; answer: string };
 
 /** The places for made-up ids in a guess: the path of every string value that is `"@id"`. A guess that is not JSON
@@ -112,13 +123,12 @@ function post(url: URL, method: string, headers: Record<string, string>, body: B
 }
 
 export async function deliver(route: Route, { id, web, body }: Effect, timeout = 10_000): Promise<Outcome> {
-  const token = route.token ? process.env[route.token] : undefined;
   const keep = route.guess === undefined ? 2_000 : Number.POSITIVE_INFINITY;
   try {
     const { status, text } = await post(
       web ? new URL(new URL(route.url).origin + web.path) : new URL(route.url),
       web?.method ?? "POST",
-      { ...(web?.headers ?? { "content-type": "application/json" }), "idempotency-key": id, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      { ...(web?.headers ?? { "content-type": "application/json" }), "idempotency-key": id, ...credential(route) },
       Buffer.from(body, web?.binary ? "base64" : "utf8"),
       timeout,
       keep,

@@ -8,7 +8,7 @@ export interface Operator {
   /** What the undo of `machine` to `checkpoint` could not take back. */
   undone(machine: string, checkpoint: string): Promise<{ left: Effect[] }>;
   ledger(): Promise<{ segments: Segment[]; effects: Effect[] }>;
-  checkpoint(id: string): Promise<{ path: Segment[]; releases: Effect[]; manifest: string }>;
+  checkpoint(id: string): Promise<{ path: Segment[]; releases: Effect[]; manifest: string; atOnce: Record<string, number> }>;
   /** What the guesses ask of whoever moves machines: which to save, which to put back, and
    *  which were put back by an undo that did not finish. */
   guesses(): Promise<{ save: string[]; rewind: Rewind[]; finish: { machine: string; insteadOf: string }[] }>;

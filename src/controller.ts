@@ -86,7 +86,7 @@ export class Controller {
   /** Before the first checkpoint, so that every copy has it too. The websites' names lead to the gateway, and programs
    *  trust it under those names. The machine's own command has started by now: it finds the names a moment later.
    *  When a route names a guess, the names lead to the relay instead, which asks the gateway for the programs. */
-  async #prepare(id: Machine["id"], { address, sites, ca, cut, relay }: Guest): Promise<void> {
+  async #prepare(id: Machine["id"], { address, sites, atOnce = [], ca, cut, relay }: Guest): Promise<void> {
     const { fs } = this.#client.machine;
     const root = { user: "root" };
     await fs.mkdir(id, "/etc/undo", { mode: 0o755, ...root });
@@ -121,7 +121,7 @@ export class Controller {
     await fs.write(id, "/etc/undo/site.key", relay.key, { mode: 0o600, ...root });
     await fs.write(id, RELAY, relay.script, { mode: 0o755, ...root });
     for (const path of bundles) await add(path, ca);
-    await add("/etc/hosts", `127.0.0.2 ${sites.join(" ")}\n`);
+    await add("/etc/hosts", `127.0.0.2 ${sites.filter((site) => !atOnce.includes(site)).join(" ")}\n${atOnce.length ? `${address} ${atOnce.join(" ")}\n` : ""}`);
     if (!(await this.#ran(id, ["sh", "-c", `nohup python3 ${RELAY} ${address} >>/tmp/undo-relay.log 2>&1 &`]))) {
       throw new Error(`machine ${id} did not start the relay`);
     }

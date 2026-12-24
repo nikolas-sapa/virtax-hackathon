@@ -30,7 +30,7 @@ test("a mistake is answered in one line, and with an exit code that a script can
     assert.match(stderr, said, words.join(" "));
     assert.equal(status, 1, words.join(" "));
   }
-  for (const words of [[], ["bogus"], ["commit", "cp_1"], ["settle", "eff_1", "maybe"]]) {
+  for (const words of [[], ["bogus"], ["commit", "cp_1"], ["settle", "eff_1", "maybe"], ["start", "a", "image", "--cpus=4"], ["start", "a", "image", "--memory", "much"], ["start", "--cpus", "2", "a", "image"]]) {
     const { status, stderr } = undo(socket, ...words);
     assert.match(stderr, /^undo start NAME IMAGE/, words.join(" "));
     assert.equal(status, 2, words.join(" "));

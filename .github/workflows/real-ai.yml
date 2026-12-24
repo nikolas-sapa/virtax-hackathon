@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       models:
-        description: "haiku: a cheap trial with one copy. all: the whole demo, with Opus, Sonnet and Haiku"
+        description: "haiku: a cheap trial with one copy. all: the whole demo, with Opus, Sonnet and Haiku. agent: Claude Code inside the machine (kill-test 10), agent-five-times: the same on five servers"
         type: choice
-        options: [haiku, all]
+        options: [haiku, all, agent, agent-five-times]
         default: haiku
 permissions:
   contents: read
@@ -17,6 +17,10 @@ jobs:
   real-ai:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        time: ${{ fromJSON(inputs.models == 'agent-five-times' && '[1,2,3,4,5]' || '[1]') }}
     steps:
       - name: Is there a key?
         env:
@@ -26,8 +30,29 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts
-      - run: infra/up.sh
+      - if: ${{ !startsWith(inputs.models, 'agent') }}
+        run: infra/up.sh
+      # Here the gateway itself has the key, from virtax's secret store, and the agent's machine never does.
+      - if: startsWith(inputs.models, 'agent')
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          infra/virtax-up.sh
+          source .virtax/env
+          echo "::add-mask::$VIRTAX_API_KEY"
+          MODEL_VARIABLES=$(infra/model-key.sh)
+          export MODEL_VARIABLES MODEL=https://api.anthropic.com
+          source killtests/routes.sh 10-agent-memory
+          env -u ANTHROPIC_API_KEY infra/up.sh
+      - name: The memory of a real agent goes back
+        if: startsWith(inputs.models, 'agent')
+        timeout-minutes: 15
+        run: |
+          source .virtax/env
+          echo "::add-mask::$VIRTAX_API_KEY"
+          AGENT=yes killtests/10-agent-memory.sh
       - name: Real models repair the shop
+        if: ${{ !startsWith(inputs.models, 'agent') }}
         timeout-minutes: 15
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -42,6 +67,8 @@ jobs:
         run: |
           set -o pipefail
           shopt -s nullglob
+          # Claude Code counts for itself. The second number holds the first part of the conversation once more.
+          for result in .results/10-agent-memory-real*.json; do jq -r '"Claude Code says, in dollars: \(.numbers.cost_usd_by_claude_code | map(tostring) | join(" and "))"' "$result" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; done
           steps=(.results/claude-*.steps)
           [ ${#steps[@]} -gt 0 ] || { echo "no model was asked"; exit 0; }
           node demo/cost.ts "${steps[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -60,8 +87,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && steps.clean.outcome == 'success'
         with:
-          name: real-ai-${{ inputs.models }}
+          name: real-ai-${{ inputs.models }}-${{ matrix.time }}
           path: |
+            .results/10-agent-memory-real.json
+            .results/*.jsonl
+            .results/*.review
             .results/*-agent.json
             .results/claude-*
           include-hidden-files: true

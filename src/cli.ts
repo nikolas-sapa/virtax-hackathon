@@ -3,9 +3,10 @@
 import { GiB, VirtaxError, connect } from "virtax";
 import { Controller } from "./controller.ts";
 import { operator } from "./operator.ts";
-import { leftAccount, line, shown } from "./show.ts";
+import { atOnceAccount, leftAccount, line, shown } from "./show.ts";
 
-const USAGE = `undo start NAME IMAGE [-- ARGS…]     start an agent's machine that can reach nothing but the gateway;
+const USAGE = `undo start NAME IMAGE [--cpus N] [--memory GIB] [-- ARGS…]
+                                     start an agent's machine that can reach nothing but the gateway;
                                      run programs that call websites in it once this has returned
 undo checkpoint MACHINE [LABEL]      save the machine, memory included
 undo ls                              checkpoints, machines and effects
@@ -48,7 +49,16 @@ async function withMachines<Answer>(use: (controller: Controller) => Promise<Ans
 switch (verb) {
   case "start": {
     const dashes = rest.indexOf("--");
-    const machine = await withMachines((c) => c.start({ name: need(0), image: need(1), cpus: 1, memory: GiB(1), ...(dashes < 0 ? {} : { args: rest.slice(dashes + 1) }) }));
+    const size: Record<string, number> = { "--cpus": 1, "--memory": 1 };
+    const words = dashes < 0 ? rest : rest.slice(0, dashes);
+    // Mistyped, it must not start a machine of another size, or under the name "--cpus".
+    if (words.slice(0, 2).some((word) => word.startsWith("-"))) need(rest.length);
+    for (let at = 2; at < words.length; at += 2) {
+      if (!(words[at]! in size) || !/^[1-9]\d*$/.test(words[at + 1] ?? "")) need(rest.length);
+      size[words[at]!] = Number(words[at + 1]);
+    }
+    const cpus = size["--cpus"]!, memory = GiB(size["--memory"]!);
+    const machine = await withMachines((c) => c.start({ name: need(0), image: need(1), cpus, memory, ...(dashes < 0 ? {} : { args: rest.slice(dashes + 1) }) }));
     console.log(machine.id);
     break;
   }
@@ -64,17 +74,19 @@ switch (verb) {
     const { segments, effects } = await gateway.ledger();
     for (const segment of segments) {
       console.log(`${segment.id}  ${segment.state}  ${segment.machine}  ${segment.parent ? `after ${segment.parent}` : "the start"}${segment.label ? `  ${shown(segment.label)}` : ""}`);
+      if (segment.atOnce) console.log(atOnceAccount(segment.atOnce));
       for (const effect of effects) if (effect.segment === segment.id) console.log(line(effect));
     }
     break;
   }
   case "review": {
-    const { releases, manifest } = await gateway.checkpoint(need(0));
+    const { releases, manifest, atOnce } = await gateway.checkpoint(need(0));
     if (rest.includes("--json")) {
-      console.log(JSON.stringify({ releases, manifest }));
+      console.log(JSON.stringify({ releases, manifest, atOnce }));
       break;
     }
     console.log(releases.map(line).join("\n") || "  nothing");
+    if (Object.keys(atOnce).length) console.log(`\nBy this agent, its copies and the histories it was put back from:\n${atOnceAccount(atOnce)}`);
     console.log(`\nundo commit ${need(0)} ${manifest}`);
     break;
   }

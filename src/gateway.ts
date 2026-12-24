@@ -4,6 +4,7 @@
 // key. A program that knows nothing of us calls a website, whose name means this address inside the machine: we answer
 // in the website's place, over HTTPS too, and hold what was asked. When the website's route names a guess, the answer
 // is served at once once the machine is saved — see `called` — and the relay in the machine asks for the truth later.
+// A website that a person named for it is asked at once instead, and nothing of that is held: see src/at-once.ts.
 // The operator's door is a Unix socket on the server: machines reach every port of this address, so nothing that
 // commits or undoes may listen on one.
 import { isUtf8 } from "node:buffer";
@@ -15,7 +16,8 @@ import type { Socket } from "node:net";
 import type { TLSSocket } from "node:tls";
 import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
-import { type Code, type Command, type Effect, Refused, type Web, canStandIn, effectsOn, forTheMachine, leftBehind, manifestOf, path, toFinish, toRelease, toRewind, toSave, truthOf } from "./ledger.ts";
+import { askAtOnce } from "./at-once.ts";
+import { type Code, type Command, type Effect, Refused, type Web, askedAtOnce, canStandIn, effectsOn, forTheMachine, leftBehind, manifestOf, path, toFinish, toRelease, toRewind, toSave, truthOf } from "./ledger.ts";
 import { Lines, hungUp } from "./lines.ts";
 import { type Routes, Sender, crashPoint, filled, idPlaces, trueIds } from "./sender.ts";
 import { Store } from "./store.ts";
@@ -58,10 +60,10 @@ const refuse = (response: ServerResponse, error: unknown): void => {
   console.error(error);
   reply(response, 500, { error: "internal" });
 };
-async function read(request: IncomingMessage): Promise<Buffer> {
+async function read(request: IncomingMessage, largest = LARGEST): Promise<Buffer> {
   const chunks: Buffer[] = [];
   const within = (size: number): void => {
-    if (size > LARGEST) throw new Refused("too-large", `a request may have ${LARGEST} bytes`);
+    if (size > largest) throw new Refused("too-large", `a request may have ${largest} bytes`);
   };
   within(Number(request.headers["content-length"] ?? 0));
   let size = 0;
@@ -211,10 +213,16 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
   return async (request, response) => {
     try {
       const address = (request.socket.remoteAddress ?? "").replace(/^::ffff:/, "");
+      const site = (request.headers.host ?? "").toLowerCase().replace(/:\d+$/, "");
+      const route = sites.includes(site) ? routes[site] : undefined;
+      if (route?.atOnce) {
+        const asks = await whoIs(address);
+        if (asks === undefined) throw new Refused("unknown-machine", "this machine has no open history");
+        return await askAtOnce(store, site, route, asks, webOf(request, false), request, response, { read, reply });
+      }
       const body = await read(request);
       // Asked after the body is in. A connection stays with the machine that opened it, whoever has the address later.
       const machine = await whoIs(address);
-      const site = (request.headers.host ?? "").toLowerCase().replace(/:\d+$/, "");
       if (machine !== undefined && sites.includes(site)) return await called(site, machine, body, request, response);
 
       const segment = machine === undefined ? undefined : store.ledger.open.get(machine);
@@ -222,12 +230,12 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
       if (request.method === "GET" && request.url === "/effects") {
         return reply(response, 200, { effects: effectsOn(store.ledger, segment).map(({ id, route, state }) => ({ effect_id: id, route, state })) });
       }
-      const route = /^\/effects\/([\w.-]+)$/.exec(request.url ?? "")?.[1];
-      if (request.method !== "POST" || !route || !named.includes(route)) return reply(response, 403, { error: "not-allowed", routes: named });
+      const name = /^\/effects\/([\w.-]+)$/.exec(request.url ?? "")?.[1];
+      if (request.method !== "POST" || !name || !named.includes(name)) return reply(response, 403, { error: "not-allowed", routes: named });
 
       const key = request.headers["idempotency-key"];
       if (typeof key !== "string" || key === "") return reply(response, 400, { error: "no-key", message: "give an Idempotency-Key, the same one when you ask again" });
-      store.run({ do: "ask", machine, key, route, body: jsonOf(body), repeat: request.headers["undo-repeat"] === "yes" });
+      store.run({ do: "ask", machine, key, route: name, body: jsonOf(body), repeat: request.headers["undo-repeat"] === "yes" });
       held(response, segment, (effect) => effect.key === key);
     } catch (error) {
       refuse(response, error);
@@ -239,6 +247,8 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
 export interface Guest {
   readonly address: string;
   readonly sites: readonly string[];
+  /** Those of `sites` that are asked at once. Their names always lead to the gateway itself: the relay has no part in them. */
+  readonly atOnce?: readonly string[];
   /** The certificate authority that vouches for us under the websites' names, in PEM. */
   readonly ca: string;
   /** guest/cut.c, compiled, in base64. */
@@ -251,7 +261,7 @@ export interface Guest {
   readonly settings?: string;
 }
 
-/** What the operator may ask for. `ask`, `send`, `retry` and `recover` are the gateway's own. `told` says the
+/** What the operator may ask for. `ask`, `ask-at-once`, `send`, `retry` and `recover` are the gateway's own. `told` says the
  *  program has the truth in its hands: a person who has seen to that, or who accepts the loss, says so. */
 const OPERATORS: ReadonlySet<string> = new Set(["begin", "close-gate", "open-gate", "seal", "bind", "restored", "undo", "commit", "settle", "pass", "told"]);
 
@@ -267,7 +277,7 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       if (request.method === "GET" && request.url === "/guesses") return reply(response, 200, { save: toSave(ledger), rewind: toRewind(ledger), finish: toFinish(ledger) });
       const checkpoint = /^\/checkpoints\/(\w+)$/.exec(request.url ?? "")?.[1];
       if (request.method === "GET" && checkpoint) {
-        return reply(response, 200, { path: path(ledger, checkpoint), releases: toRelease(ledger, checkpoint), manifest: manifestOf(ledger, checkpoint) });
+        return reply(response, 200, { path: path(ledger, checkpoint), releases: toRelease(ledger, checkpoint), manifest: manifestOf(ledger, checkpoint), atOnce: askedAtOnce(ledger, checkpoint) });
       }
       const [, machine, back] = /^\/undone\/(\w+)\/(\w+)$/.exec(request.url ?? "") ?? [];
       if (request.method === "GET" && machine && back) return reply(response, 200, { left: leftBehind(ledger, machine, back) });
@@ -351,6 +361,11 @@ if (import.meta.main) {
   const text = (base64: string): string => Buffer.from(base64, "base64").toString("utf8");
   const sites = { names: config.sites.names, ca: text(config.sites.ca), cert: text(config.sites.cert), key: text(config.sites.key) };
   for (const [name, { token }] of Object.entries(routes)) if (token && !process.env[token]) throw new Error(`the route ${name} needs ${token}, which is not set`);
+  for (const [name, { atOnce, guess }] of Object.entries(routes)) {
+    if (!atOnce) continue;
+    if (!sites.names.includes(name) || guess !== undefined) throw new Error(`the route ${name} is asked at once, so it must stand for a website and have no guess`);
+    for (const what of atOnce) if (!/^[A-Z]+ \/[^\s?#]*$/.test(what)) throw new Error(`the route ${name} asks at once for ${JSON.stringify(what)}, which is not a method and a path, such as "POST /v1/ask"`);
+  }
   for (const name of sites.names) {
     const url = routes[name]?.url;
     if (url === undefined || new URL(url).href !== `${new URL(url).origin}/`) throw new Error(`the website ${name} needs a route whose url is only where it is, such as https://${name}`);
@@ -367,7 +382,7 @@ if (import.meta.main) {
   // When a website's route names a guess, HTTPS ends in the machine, at the relay: its certificate is the site's.
   const guessed = sites.names.filter((name) => routes[name]?.guess !== undefined);
   const guest: Guest = {
-    settings, address: runtime.listen, sites: sites.names, ca: sites.ca, cut: readFileSync(new URL("../cut", import.meta.url), "base64"),
+    settings, address: runtime.listen, sites: sites.names, atOnce: sites.names.filter((name) => routes[name]?.atOnce), ca: sites.ca, cut: readFileSync(new URL("../cut", import.meta.url), "base64"),
     ...(guessed.length ? { relay: { script: readFileSync(new URL("../relay.py", import.meta.url), "utf8"), cert: sites.cert, key: sites.key } } : {}),
   };
   await listening(createServer(operatorsDoor(store, sender, guest, lines)), { path: socket });

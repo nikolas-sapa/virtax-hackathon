@@ -76,6 +76,9 @@ export interface Segment {
   restored?: true;
   /** The first of those that an undo gave up, and not a commit of another branch: a machine is owed in its place. */
   undone?: true;
+  /** How often each thing was asked at once from here, such as "POST api.example.com/v1/ask". Such a request is not an
+   *  effect: it was never held, and no undo takes it back. */
+  atOnce?: Record<string, number>;
 }
 
 export interface Ledger {
@@ -91,6 +94,8 @@ export interface Ledger {
 export type Command =
   | { do: "begin"; machine: string }
   | { do: "ask"; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; repeat?: boolean }
+  /** On a route that says so, a request goes out and is not held. It is written down before it does. */
+  | { do: "ask-at-once"; machine: string; what: string }
   /** `yield`: not while another checkpoint of this machine is being taken. */
   | { do: "close-gate"; machine: string; yield?: boolean }
   | { do: "open-gate"; machine: string; ticket: string }
@@ -114,6 +119,7 @@ export type Command =
 export type Event =
   | { is: "begun"; segment: string; machine: string }
   | { is: "asked"; effect: string; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; like?: string; repeats?: string }
+  | { is: "asked-at-once"; segment: string; what: string }
   | { is: "gate-closed"; machine: string; ticket: string }
   | { is: "gate-opened"; machine: string }
   | { is: "sealed"; machine: string; point: string; label?: string; next: string }
@@ -145,7 +151,7 @@ export class Refused extends Error {
 export const empty = (): Ledger => ({ segments: new Map(), effects: new Map(), open: new Map(), gated: new Map(), count: 0 });
 
 /** What one agent may ask for over its whole history, all branches together: the ledger is on the server's disk. */
-export const MOST = { effects: 10_000, characters: 16 * 1024 * 1024 };
+export const MOST = { effects: 10_000, characters: 16 * 1024 * 1024, atOnce: 10_000 };
 
 /** Effects in these states reached the network, or may have: no undo takes them back. */
 const LEFT: ReadonlySet<EffectState> = new Set(["sending", "sent", "unknown"]);
@@ -331,6 +337,14 @@ export function toRewind(ledger: Ledger): Rewind[] {
   return [...found.values()];
 }
 
+/** What the agent of `checkpoint` asked at once, and how often, in all its copies and undone histories: all of it left. */
+export function askedAtOnce(ledger: Ledger, checkpoint: string): Record<string, number> {
+  const all: Record<string, number> = {};
+  for (const id of below(ledger, [path(ledger, checkpoint)[0]!.id]))
+    for (const [what, times] of Object.entries(ledger.segments.get(id)!.atOnce ?? {})) all[what] = (all[what] ?? 0) + times;
+  return all;
+}
+
 /** Headers do not count: many programs put the time or a number of the attempt in one. */
 export const sameRequest = (effect: Effect, { route, body, web }: { route: string; body: string; web?: Web }): boolean =>
   effect.route === route && effect.body === body && effect.web?.method === web?.method && effect.web?.path === web?.path;
@@ -381,6 +395,14 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
         ...(command.ignored === undefined ? {} : { ignored: command.ignored }),
         ...(like ? { like: like.id } : {}), ...(left ? { repeats: left.id } : {}),
       };
+    }
+
+    case "ask-at-once": {
+      // Also while its gate is closed: it is no effect, so a copy that asks it again does no harm.
+      const segment = openOf(ledger, command.machine);
+      const asked = Object.values(askedAtOnce(ledger, segment.id)).reduce((sum, times) => sum + times, 0);
+      if (asked >= MOST.atOnce) throw new Refused("too-much", "this agent has asked for all it may");
+      return { is: "asked-at-once", segment: segment.id, what: command.what };
     }
 
     case "close-gate":
@@ -511,6 +533,11 @@ export function evolve(ledger: Ledger, event: Event): void {
     case "asked": {
       const { is: _, effect: id, ...asked } = event;
       ledger.effects.set(id, { id, segment: ledger.open.get(asked.machine)!, ...asked, state: "held" });
+      return;
+    }
+    case "asked-at-once": {
+      const segment = ledger.segments.get(event.segment)!;
+      segment.atOnce = { ...segment.atOnce, [event.what]: (segment.atOnce?.[event.what] ?? 0) + 1 };
       return;
     }
     case "gate-closed":

@@ -59,6 +59,33 @@ the same process again.
 
 Again: `gh workflow run real-ai.yml -f models=all`, with a key in the repository's secrets. The numbers: [`09-declined-real-models.json`](bench/09-declined-real-models.json).
 
+## The memory of an AI agent goes back
+
+Kill-test 10. Claude Code 2.1.358, which we did not write and did not change, runs inside the machine with Claude Opus 5.6. It gives three customers their
+money back and writes to each. It is told "refunded" at once each time, writes its report and ends. Then a person lets its requests go, and the
+bank refuses one. The machine goes back by itself, to an agent in the middle of its job.
+
+**[Five runs out of five passed](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51635620360)** on 24 December, each on a GitHub server of its own with virtax 0.1.19:
+
+| | Median | Five runs |
+|---|---|---|
+| Putting the machine back, until it runs | 440 ms | 328 to 467 ms |
+| From the commit until the agent has done the rest of its job again | 15.8 s | 15.1 to 16.4 s |
+| A save for a guess (the median of each run) | 239 ms | 105 to 285 ms |
+
+In each, the agent was there again as the same process, in the same conversation, and was told "refused" where it had been told "refunded". It wrote the
+refused customer that the money is not coming, and why. The bank was asked for each refund once, and each customer got one e-mail.
+[Six runs](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51633952949) [before that](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51633150972) passed too, with fewer checks and an e-mail that did not name the refund.
+
+That its *memory* went back is checked with a stand-in for the model, which is free, on every pull request: the first thing that Claude Code sends
+its model after the rewind is what it remembered up to there, word for word, with the refusal and with nothing of what came after. The stand-in also shows that it
+goes on when it is saved and put back in the middle of a question to its model.
+
+**What it does not show.** It is one small job, which we wrote, and one model. Nobody has tried it on our own server yet. Each run cost 12 cents at most, as Claude Code
+counts it.
+
+Again: `gh workflow run real-ai.yml -f models=agent-five-times`. The numbers: [`10-agent-memory-real-models.json`](bench/10-agent-memory-real-models.json).
+
 ## The disk matters
 
 One of ten rehearsals on our own server failed, on 24 December: the shop waited for an answer, and the test gave up before one came. A guess is
