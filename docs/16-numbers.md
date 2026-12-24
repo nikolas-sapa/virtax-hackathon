@@ -6,7 +6,7 @@ Measured on two kinds of server, each with 4 CPUs that are themselves virtual:
   [this workflow](../.github/workflows/ten-times.yml). The same twenty runs passed again on virtax 0.1.19, and we did not take their numbers.
 - **Our own**, an `n2-standard-4` on Google Cloud with virtax 0.1.19: one run of `./bench.sh` on 23 December, in which every test passed.
   [All it measured](bench/README.md). It is slower than GitHub's: at the median by two to four times where a machine is saved or an effect is held,
-  and the slowest save of kill-test 3 by almost six. We do not know why yet.
+  and the slowest save of kill-test 3 by almost six. Its disk is of the slowest type, `pd-standard`, and [that matters](#the-disk-matters).
 
 Kill-tests 6 and 9 need [routes of their own](../killtests/routes.sh), and `./bench.sh` runs them all with the routes they need.
 
@@ -30,6 +30,21 @@ Raw results: [docs/bench](bench).
 | Asking for an effect until it is safely held, 2,192 runs | median 1.74 ms, 7.9 ms at the 99th percentile | median 7.07 ms, 17.5 ms at the 99th percentile, 1,239 runs | — | [`docs/bench/03-outbox.json`](bench/03-outbox.json) | `killtests/03-outbox.sh` |
 | Three copies of the running shop made at once, until all three run, one run | 1,097 ms | 1,740 ms | — | [`docs/bench/04-three-copies.json`](bench/04-three-copies.json) | `killtests/04-three-copies.sh` |
 | An undo until the session is readable again, 5 runs | median 205 ms | median 322 ms | — | [`docs/bench/02-session.json`](bench/02-session.json) | `killtests/02-session.sh` |
+
+## The disk matters
+
+One of ten rehearsals on our own server failed, on 24 December: the shop waited for an answer, and none came in time. Nothing had left. A guess is
+given when its machine is saved, so we held the disk of GitHub's servers back and ran the demo five times in a row at
+[each speed](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51559477134), with virtax 0.1.19:
+
+| The disk reads and writes at most | Passed | Slowest save | One run of the demo |
+|---|---|---|---|
+| as fast as it can | 5 of 5 | 0.7 to 0.8 s | 99 to 106 s |
+| 40 MB a second | 5 of 5 | 15.9 to 16.6 s | 210 to 215 s |
+| 12 MB a second | 4 of 5 | 5.1 to 13.9 s, and in each run one or two given up after 20 s | 157 to 169 s |
+
+The run that failed stopped at the same line as the one on our own server. By [Google's figures](https://docs.cloud.google.com/compute/docs/disks/performance)
+a `pd-standard` disk of 100 GB gets about 12 MB a second, and a `pd-balanced` one 168. **So use `pd-balanced` or faster.**
 
 ## When a run is cut short
 

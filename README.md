@@ -58,7 +58,7 @@ npm ci --ignore-scripts && npm run check && npm test
 
 The tests also use `openssl`, `curl` and `python3`.
 
-**The whole demo**, on a Linux server that you can spare: x86-64 with KVM, kernel 6.17 or later (Ubuntu 26.04 has it), 100 GB of disk,
+**The whole demo**, on a Linux server that you can spare: x86-64 with KVM, kernel 6.17 or later (Ubuntu 26.04 has it), 100 GB of [fast disk](docs/16-numbers.md#the-disk-matters),
 Docker that your user may use (be in the `docker` group), Node 24, `jq`, `curl`, and `sudo` without a password. It installs virtax on that server. The screen is at `http://127.0.0.1:8090` while it runs.
 
 ```sh
