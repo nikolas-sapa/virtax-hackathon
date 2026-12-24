@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { type MachineId, connect } from "virtax";
 import { control } from "virtax/testing";
 import { Controller, INSTEAD_OF } from "../src/controller.ts";
@@ -528,6 +529,25 @@ test("virtax that does not answer is not waited for in silence, and the machine 
   t.mock.method(client.machine, "stop", never);
   await assert.rejects(controller.undo(agent.id, checkpoint), /virtax was not done with stopping mch_/);
   assert.equal((await gateway.guesses()).finish.length, 1, "the watcher will finish it");
+});
+
+test("a save that needs longer than the watcher waits is waited for longer the next time", async (t) => {
+  const { client, store, agent, gateway, said } = await setUp(t);
+  const controller = new Controller(client, gateway, { patience: 200 });
+  // A slow disk: each save takes 300 ms, however often it is begun again.
+  const { waitForReady } = client;
+  const slow = async (...asked: Parameters<typeof waitForReady>): Promise<unknown> => (await sleep(300), waitForReady.apply(client, asked));
+  t.mock.method(client, "waitForReady", slow as typeof waitForReady);
+  store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: "paid" });
+  const did: string[] = [];
+  const watcher = new Watcher(gateway, controller, (line) => did.push(line));
+  await Promise.all(await watcher.look());
+  assert.deepEqual(did, []);
+  assert.match(said.at(-1)!, /was not done with saving mch_\w+ after 0\.2 s/);
+  await sleep(1_100);
+  await Promise.all(await watcher.look());
+  assert.match(did[0] ?? said.at(-1)!, new RegExp(`^${agent.id} was saved`));
+  assert.equal((await client.point.list()).length, 1, "and the save that was given up is not kept");
 });
 
 test("an old machine is removed also when the one put in its place was put back itself", async (t) => {

@@ -22,10 +22,12 @@ const BUNDLES = ["/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem", "/et
 /** For programs that bring a list of their own. Each of these is the program's own, documented setting. */
 const TRUST = Object.fromEntries(["SSL_CERT_FILE", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "AWS_CA_BUNDLE"].map((name) => [name, CA]));
 
-/** Many times what the slowest checkpoint has taken us: one that still runs must not lose its gate. */
-const TAKE_OVER_MS = 30_000;
 /** virtax has no time limit of its own, and says nothing while it waits, as for room in its pool. */
 const PATIENCE_MS = 20_000;
+/** On a slow disk a save needs longer than that, however often it is begun again. So the watcher waits up to this. */
+const LONGEST_SAVE_MS = 80_000;
+/** Longer than any save is waited for: one that still runs must not lose its gate. */
+const TAKE_OVER_MS = LONGEST_SAVE_MS + 10_000;
 /** virtax saves a machine 63 times, the saves before it was copied included. The next one never ends, also when the
  *  old ones were removed. The watcher leaves a few of them to the person, who needs one for each review. */
 const SAVES = { person: 63, watcher: 60 };
@@ -124,7 +126,8 @@ export class Controller {
     }
   }
 
-  async checkpoint(machine: string, label?: string): Promise<{ checkpoint: string; ms: number; savesLeft: number }> {
+  /** `tried`: how often this save was given up before. Each time it is waited for twice as long. */
+  async checkpoint(machine: string, label?: string, tried = 0): Promise<{ checkpoint: string; ms: number; savesLeft: number }> {
     const began = performance.now();
     const saves = savesOf((await this.#gateway.ledger()).segments, machine);
     const most = label === GUESS ? SAVES.watcher : SAVES.person;
@@ -137,7 +140,7 @@ export class Controller {
     const taken = machines.capture(machine as Machine["id"], { labels: { [LABEL]: "point" }, ...(label ? { name: label } : {}) });
     try {
       // Ready, not only taken: a point whose machine stops before it is ready is lost, and undo stops the machine.
-      point = await this.#soon(`saving ${machine}`, async (signal) => (await this.#client.waitForReady(await taken, { signal })) as OciPoint);
+      point = await this.#soon(`saving ${machine}`, async (signal) => (await this.#client.waitForReady(await taken, { signal })) as OciPoint, Math.min(LONGEST_SAVE_MS, this.#patience * 2 ** tried));
     } catch (error) {
       await this.#gateway.run({ do: "open-gate", machine, ticket });
       // Only the wait was given up. virtax would still make the point, and one more at each new try, in a full pool.
@@ -290,8 +293,8 @@ export class Controller {
   }
 
   /** Waits for virtax, but not for ever: then it says for what, and how full the pool is, the usual reason. */
-  async #soon<Done>(what: string, wait: (signal: AbortSignal) => Promise<Done>): Promise<Done> {
-    const signal = AbortSignal.timeout(this.#patience);
+  async #soon<Done>(what: string, wait: (signal: AbortSignal) => Promise<Done>, patience = this.#patience): Promise<Done> {
+    const signal = AbortSignal.timeout(patience);
     const late = new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason as Error), { once: true }));
     try {
       return await Promise.race([wait(signal), late]);
@@ -299,7 +302,7 @@ export class Controller {
       if (!signal.aborted) throw error;
       const totals = await Promise.race([this.#client.cluster.totals().catch(() => undefined), sleep(1_000, undefined, { ref: false })]);
       const full = totals?.pool ? `. Its storage pool is ${Math.round((Number(totals.poolUsed) / Number(totals.pool)) * 100)}% full` : "";
-      throw new Error(`virtax was not done with ${what} after ${this.#patience / 1000} s${full}`, { cause: error });
+      throw new Error(`virtax was not done with ${what} after ${patience / 1000} s${full}`, { cause: error });
     }
   }
 
