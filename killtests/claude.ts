@@ -48,9 +48,9 @@ function* events(asked: Asked, said: Said, id: string): Generator<{ type: string
   yield { type: "message_stop" };
 }
 
-if (import.meta.main) {
-  // While the file LOG.slow is there, it holds how many milliseconds each piece of an answer takes.
-  const [port, log, bank, mail] = process.argv.slice(2) as [string, string, string, string];
+/** Answers as the model would, with what `next` makes of the agent's answers so far. While the file LOG.slow is there, it holds
+ *  how many milliseconds each piece of an answer takes. */
+export function serve(port: number, log: string, next: (answers: readonly string[]) => Said): void {
   let count = 0;
   createServer(async (request, response) => {
     let text = "";
@@ -59,7 +59,7 @@ if (import.meta.main) {
     // The agent may ask for other things, such as a title for the conversation: those come without its tools.
     const working = asked.tools?.some(({ name }) => name === "Bash") ?? false;
     const answers = working ? answersIn(asked) : [];
-    const said: Said = working ? next(answers, bank, mail) : { text: "ok" };
+    const said: Said = working ? next(answers) : { text: "ok" };
     const id = `standin${String(++count).padStart(4, "0")}`;
     appendFileSync(log, `${JSON.stringify({ at: Date.now(), path: request.url, key: request.headers["x-api-key"], stream: asked.stream ?? false, size: text.length, working, answers, said })}\n`);
     // Claude Code asks for a whole answer when one in pieces broke off.
@@ -75,5 +75,10 @@ if (import.meta.main) {
       response.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
     }
     response.end();
-  }).listen(Number(port), "127.0.0.1");
+  }).listen(port, "127.0.0.1");
+}
+
+if (import.meta.main) {
+  const [port, log, bank, mail] = process.argv.slice(2) as [string, string, string, string];
+  serve(Number(port), log, (answers) => next(answers, bank, mail));
 }

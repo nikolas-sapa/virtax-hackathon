@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [01-platform, 02-session, 03-outbox, 04-three-copies, 05-normal-programs, 06-guess, 09-declined, 10-agent-memory, 11-a-person-says-no]
+        test: [01-platform, 02-session, 03-outbox, 04-three-copies, 05-normal-programs, 06-guess, 09-declined, 10-agent-memory, 11-a-person-says-no, 12-real-job]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,7 +37,7 @@ jobs:
       - name: Install virtax and the gateway
         run: df -h / && source killtests/routes.sh ${{ matrix.test }} && infra/up.sh
       - name: ${{ matrix.test }}
-        timeout-minutes: ${{ (matrix.test == '10-agent-memory' || matrix.test == '11-a-person-says-no') && 12 || 5 }}
+        timeout-minutes: ${{ (matrix.test == '10-agent-memory' || matrix.test == '11-a-person-says-no' || matrix.test == '12-real-job') && 12 || 5 }}
         run: |
           source .virtax/env
           echo "::add-mask::$VIRTAX_API_KEY"
@@ -45,6 +45,12 @@ jobs:
       - name: The three copies again, on a server that has been used
         if: matrix.test == '04-three-copies'
         run: source .virtax/env && killtests/04-three-copies.sh
+      - name: The same job, by an agent that waits for approval each time
+        if: matrix.test == '12-real-job'
+        timeout-minutes: 8
+        run: |
+          (source killtests/routes.sh 12-real-job-waiting && infra/up.sh)
+          source .virtax/env && WAIT=yes PERSON_S=2 killtests/12-real-job.sh
       - name: The demo with one command, on a server that has been used
         if: matrix.test == '09-declined'
         timeout-minutes: 6

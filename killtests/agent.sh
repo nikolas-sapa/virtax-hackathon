@@ -7,8 +7,11 @@
 model=${AGENT_MODEL:-claude-opus-5-6}
 bank=$RESULTS/bank.jsonl asked=$RESULTS/model.jsonl
 rm -f "$asked.slow"; : >"$bank"; : >"$asked"
-node killtests/bank.ts 9500 "$bank" & helpers=$!
-[ -n "$AGENT" ] || { node killtests/claude.ts 9510 "$asked" https://api.payments.example https://api.mail.example & helpers="$helpers $!"; }
+# Another job has a world, a stand-in and files of its own: kill-test 12 names them before it sources this.
+[ -n "${world:-}" ] || world=(node killtests/bank.ts 9500 "$bank")
+[ -n "${stand_in:-}" ] || stand_in=(node killtests/claude.ts 9510 "$asked" https://api.payments.example https://api.mail.example)
+"${world[@]}" & helpers=$!
+[ -n "$AGENT" ] || { "${stand_in[@]}" & helpers="$helpers $!"; }
 # shellcheck disable=SC2064,SC2086
 trap "kill $helpers 2>/dev/null || true" EXIT
 stop() { echo "$*" >&2; exit 1; }
@@ -22,8 +25,9 @@ open_now() { undo ls 2>/dev/null | awk '$2 == "open" {print $3}' | sort; }
 said() { inside "$1" 'cat /work/said.jsonl 2>/dev/null || true'; }
 report() { inside "$1" 'cat /work/report.txt 2>/dev/null || true' | sort | paste -sd, -; }
 agent() { inside "$1" 'cat /work/pid; ps -o comm= -p "$(cat /work/pid)" | cut -d. -f1 | grep . || echo ended' | paste -sd' ' -; }
+give_job() { node killtests/job.ts | vx machine fs write "$1" /work/job.txt >/dev/null; } # MACHINE
 start_agent() { # MACHINE: Claude Code, on the job, as an ordinary user. It asks nobody for permission: nothing it does leaves
-    node killtests/job.ts | vx machine fs write "$1" /work/job.txt >/dev/null
+    give_job "$1"
     vx machine fs write "$1" /work/start.sh >/dev/null <<'START'
 cd /work
 echo $$ >pid
