@@ -17,6 +17,8 @@ test("old connections are closed also when the new address comes late", { skip: 
   const space = `undo-${process.pid}`;
   root("ip", "netns", "add", space);
   t.after(() => {
+    // When the test failed, the program still waits, and the test runner would wait for it.
+    root("sh", "-c", `ip netns pids ${space} | xargs -r kill`);
     root("ip", "netns", "del", space);
     rmSync(home, { recursive: true });
   });
