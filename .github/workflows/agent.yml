@@ -28,6 +28,8 @@ jobs:
           echo "::add-mask::$VIRTAX_API_KEY"
           node killtests/model.ts 9400 &
           AGENT=yes ANTHROPIC_API_KEY=none ANTHROPIC_BASE_URL=http://127.0.0.1:9400 killtests/04-three-copies.sh
+          # The other two charge twice, and kill their shop.
+          jq -e '.numbers.of_them_right == 1' .results/04-three-copies-agent.json
       # As real-ai.yml does it: the trial with one model, and what a run cost.
       - name: One copy, and the cost
         timeout-minutes: 5
@@ -42,5 +44,6 @@ jobs:
         run: |
           pgrep -f killtests/model.ts >/dev/null || { node killtests/model.ts 9400 & }
           AGENT=yes ANTHROPIC_API_KEY=none ANTHROPIC_BASE_URL=http://127.0.0.1:9400 demo/rehearse.sh
+          jq -e '.numbers.of_them_right == 1' .results/09-declined-agent.json
       - if: always()
         run: tail -n +1 .results/claude-*.steps
