@@ -516,6 +516,8 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
     }
     case "told": {
       const effect = effectOf(ledger, command.effect);
+      // It holds nothing else up, so there is nothing to clear. This would only keep its machine from going back.
+      if (command.to === undefined && effect.refused !== undefined) throw new Refused("wrong-state", `a person said no to ${effect.id}: its machine goes back by itself, and its program hears it there`);
       // Only a wrong guess is ever told twice. Said again, it is the same, unless it is now the machine that asked.
       const heard = command.to === undefined || command.to === effect.machine;
       if (effect.verdict !== "wrong" || effect.heard || (effect.told && !heard)) return undefined;

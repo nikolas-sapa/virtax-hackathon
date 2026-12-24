@@ -591,6 +591,7 @@ test("a person says no to one request, and the gateway is killed before anyone h
   assert.deepEqual((await operate.guesses()).rewind, [{ effect: id, checkpoint: moment, machines: ["a"], refused: true }], "the next one knows of it, and which machine must hear it");
   await assert.rejects(operate.run({ do: "commit", checkpoint: last, manifest }), /not what was reviewed/, "a commit that was reviewed before the no comes too late");
   await assert.rejects(operate.run({ do: "commit", checkpoint: last, manifest: (await operate.checkpoint(last)).manifest }), /its machine goes back first/, "and what was built on it cannot be committed at all");
+  await assert.rejects(operate.run({ do: "told", effect: id }), /goes back by itself/, "nor can a person wave it through by saying that the program knows");
   await assert.rejects(operate.run({ do: "refuse", effect: id, reason: "again" }), /only what is still held/);
   await operate.run({ do: "undo", machine: "a", checkpoint: moment });
   await operate.run({ do: "bind", checkpoint: moment, machine: "b", insteadOf: "a" });
