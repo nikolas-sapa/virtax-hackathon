@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       models:
-        description: "haiku: a cheap trial with one copy. all: the whole demo, with Opus, Sonnet and Haiku. agent: Claude Code inside the machine (kill-test 10), agent-five-times: the same on five servers"
+        description: "haiku: a cheap trial with one copy. all: the whole demo, with Opus, Sonnet and Haiku. agent: Claude Code inside the machine (kill-test 10), agent-five-times: the same on five servers, agent-told-no: a person says no to it (kill-test 11)"
         type: choice
-        options: [haiku, all, agent, agent-five-times]
+        options: [haiku, all, agent, agent-five-times, agent-told-no]
         default: haiku
 permissions:
   contents: read
@@ -44,13 +44,13 @@ jobs:
           export MODEL_VARIABLES MODEL=https://api.anthropic.com
           source killtests/routes.sh 10-agent-memory
           env -u ANTHROPIC_API_KEY infra/up.sh
-      - name: The memory of a real agent goes back
+      - name: A real agent at work in its machine
         if: startsWith(inputs.models, 'agent')
         timeout-minutes: 15
         run: |
           source .virtax/env
           echo "::add-mask::$VIRTAX_API_KEY"
-          AGENT=yes killtests/10-agent-memory.sh
+          AGENT=yes killtests/${{ inputs.models == 'agent-told-no' && '11-a-person-says-no' || '10-agent-memory' }}.sh
       - name: Real models repair the shop
         if: ${{ !startsWith(inputs.models, 'agent') }}
         timeout-minutes: 15
@@ -68,7 +68,7 @@ jobs:
           set -o pipefail
           shopt -s nullglob
           # Claude Code counts for itself. The second number holds the first part of the conversation once more.
-          for result in .results/10-agent-memory-real*.json; do jq -r '"Claude Code says, in dollars: \(.numbers.cost_usd_by_claude_code | map(tostring) | join(" and "))"' "$result" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; done
+          for result in .results/1[01]-*-real.json; do jq -r '"Claude Code says, in dollars: \(.numbers.cost_usd_by_claude_code | map(tostring) | join(" and "))"' "$result" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; done
           steps=(.results/claude-*.steps)
           [ ${#steps[@]} -gt 0 ] || { echo "no model was asked"; exit 0; }
           node demo/cost.ts "${steps[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -89,7 +89,7 @@ jobs:
         with:
           name: real-ai-${{ inputs.models }}-${{ matrix.time }}
           path: |
-            .results/10-agent-memory-real.json
+            .results/1[01]-*-real.json
             .results/*.jsonl
             .results/*.review
             .results/*-agent.json

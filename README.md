@@ -72,7 +72,7 @@ npm ci --ignore-scripts && npm run check && npm test
 The tests also use `openssl`, `curl`, `python3`, and `gcc` with a C toolchain (`sudo apt-get install -y build-essential` on Ubuntu): one test compiles a small C program.
 
 **The whole demo**, on a Linux server that you can spare: x86-64 with KVM, kernel 6.17 or later (Ubuntu 26.04 has it), 100 GB of [fast disk](docs/16-numbers.md#the-disk-matters),
-Docker that your user may use (on Ubuntu: `sudo apt-get install -y docker.io buildx && sudo usermod -aG docker $USER`, then log in again), Node 24, `jq`, `curl`, and `sudo` without a password. It installs virtax on that server. The screen is at `http://127.0.0.1:8090` while it runs.
+Docker that your user may use (on Ubuntu: `sudo apt-get install -y docker.io docker-buildx && sudo usermod -aG docker $USER`, then log in again), Node 24, `jq`, `curl`, and `sudo` without a password. It installs virtax on that server. The screen is at `http://127.0.0.1:8090` while it runs.
 
 ```sh
 npm ci --ignore-scripts

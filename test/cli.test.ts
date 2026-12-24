@@ -24,13 +24,15 @@ test("a mistake is answered in one line, and with an exit code that a script can
     [["commit", "cp_999", "eff_1"], /^undo: the gateway refused: .*cp_999\n$/],
     [["settle", "eff_9", "sent"], /^undo: the gateway refused: there is no effect eff_9\n$/],
     [["pass", "eff_9"], /^undo: the gateway refused: there is no effect eff_9\n$/],
+    [["refuse", "eff_9", "too", "much"], /^undo: the gateway refused: there is no effect eff_9\n$/],
+    [["refuse", "eff_9", ""], /^undo: the gateway refused: a no needs a reason.*\n$/],
     [["back", "m", "cp_1"], /^undo: no API was given.*\n$/],
   ] as const) {
     const { status, stderr } = undo(socket, ...words);
     assert.match(stderr, said, words.join(" "));
     assert.equal(status, 1, words.join(" "));
   }
-  for (const words of [[], ["bogus"], ["commit", "cp_1"], ["settle", "eff_1", "maybe"], ["start", "a", "image", "--cpus=4"], ["start", "a", "image", "--memory", "much"], ["start", "--cpus", "2", "a", "image"]]) {
+  for (const words of [[], ["bogus"], ["commit", "cp_1"], ["settle", "eff_1", "maybe"], ["refuse", "eff_1"], ["start", "a", "image", "--cpus=4"], ["start", "a", "image", "--memory", "much"], ["start", "--cpus", "2", "a", "image"]]) {
     const { status, stderr } = undo(socket, ...words);
     assert.match(stderr, /^undo start NAME IMAGE/, words.join(" "));
     assert.equal(status, 2, words.join(" "));

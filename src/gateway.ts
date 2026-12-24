@@ -263,7 +263,7 @@ export interface Guest {
 
 /** What the operator may ask for. `ask`, `ask-at-once`, `send`, `retry` and `recover` are the gateway's own. `told` says the
  *  program has the truth in its hands: a person who has seen to that, or who accepts the loss, says so. */
-const OPERATORS: ReadonlySet<string> = new Set(["begin", "close-gate", "open-gate", "seal", "bind", "restored", "undo", "commit", "settle", "pass", "told"]);
+const OPERATORS: ReadonlySet<string> = new Set(["begin", "close-gate", "open-gate", "seal", "bind", "restored", "undo", "commit", "settle", "pass", "refuse", "told"]);
 
 export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines = new Lines()): RequestListener {
   return async (request, response) => {
@@ -288,6 +288,8 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       // An answer is how the settle says what came of it. Without one, the steps below would read what is not there.
       if (command.do === "settle" && typeof command.answer !== "string")
         throw new Refused("wrong-state", "a settle says what came of it: an answer such as `200 {\"status\":\"paid\"}`");
+      if (command.do === "refuse" && !(typeof command.reason === "string" && command.reason.trim()))
+        throw new Refused("wrong-state", "a no needs a reason: the program that asked is told it");
       // A person settles by hand: the true ids are learned here too, in the same durable step as the settle, so a
       // crash cannot lose what was sent in their place.
       if (command.do === "settle" && command.as === "sent") {
