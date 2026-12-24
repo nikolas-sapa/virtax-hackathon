@@ -61,7 +61,7 @@ check "a search for a customer finds a file planted for it" "/tmp/planted " "$(s
 inside "$machine" 'rm /tmp/planted'
 check "and without that, no file of the machine has the customer" "" "$(search)"
 
-say "three copies of the running machine, all at once"
+say "${#fixes[@]} copies of the running machine, all at once"
 checkpoint=$(undo checkpoint "$machine" jammed 2>/dev/null)
 began=$(now_ms)
 for fix in "${fixes[@]}"; do undo fork "$checkpoint" >"$RESULTS/$fix.machine" & forks+=($!); done
@@ -138,7 +138,7 @@ points() { vx point list --json | jq '.points | length'; }
 before=$(points)
 undo clean >"$RESULTS/clean.said"
 ours=$(jq -nc '$ARGS.positional' --args "$machine" "${copy[@]}")
-check "of the shop and its three copies, one is left" "${copy[$right]}" "$(vx machine list --json | jq -r --argjson ours "$ours" '.machines[].id | select(IN($ours[]))')"
+check "of the shop and its copies, one is left" "${copy[$right]}" "$(vx machine list --json | jq -r --argjson ours "$ours" '.machines[].id | select(IN($ours[]))')"
 losers=$(for fix in "${!sealed[@]}"; do [ "$fix" = "$right" ] || echo "${sealed[$fix]}"; done | sort)
 check "the saves of the copies that lost are removed, and not the ones we can still go back to" "$losers" \
     "$(printf '%s\n' "$checkpoint" "${sealed[@]}" | grep -xFf "$RESULTS/clean.said" | sort)"
@@ -146,4 +146,4 @@ check "virtax has as many fewer" "$(grep -c '^cp_' "$RESULTS/clean.said" || true
 check "the shop still runs, the same process with every order" "$pid 37 0" "$(shop "${copy[$right]}" | jq -r '"\(.pid) \(.orders) \(.waiting)"')"
 
 finish "$(jq -n --argjson c "$copies_ms" --argjson k "$at_kill" --argjson a "$again" --argjson r "$rights" --argjson f "$fixes_ms" --argjson used "$([ -z "$AGENT" ] && echo null || agents_used)" '{three_copies_running_ms:$c,payments_before_the_kill:$k,asked_again_after_it:$a,payments:37}
-    + if $used == null then {} else {fixes_by_agents:3,of_them_right:$r,agents:$used,until_the_last_agent_was_done_ms:$f} end')"
+    + if $used == null then {} else {fixes_by_agents:($used|length),of_them_right:$r,agents:$used,until_the_last_agent_was_done_ms:$f} end')"

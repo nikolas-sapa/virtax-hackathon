@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { type MachineId, connect } from "virtax";
 import { control } from "virtax/testing";
 import { Controller, INSTEAD_OF } from "../src/controller.ts";
@@ -75,7 +76,9 @@ test("ordinary programs find the websites here and trust them, and a copy lets g
   assert.deepEqual(ran, [], "the machine that runs on keeps its connections");
   const copy = await controller.fork(checkpoint);
   const { machine } = await controller.undo(agent.id, checkpoint);
-  assert.deepEqual(ran, [copy, machine].map(({ id }) => `${id} /etc/undo/cut root`));
+  const address = (of: typeof copy): string => of.devices.flatMap((device) => (device.kind === "net" ? [device.ip] : [])).join(" ");
+  assert.match(address(copy), /^[\d.]+$/);
+  assert.deepEqual(ran, [copy, machine].map((each) => `${each.id} /etc/undo/cut ${address(each)} root`), "it is told which address to wait for");
 });
 
 test("what an agent puts in the place of our program neither stops an undo nor reaches the terminal", async (t) => {
@@ -519,7 +522,7 @@ test("virtax that does not answer is not waited for in silence, and the machine 
   const never = (): Promise<never> => new Promise(() => undefined);
   const ready = t.mock.method(client, "waitForReady", never);
   const totals = t.mock.method(client.cluster, "totals", never);
-  await assert.rejects(controller.checkpoint(agent.id), /virtax was not done with saving mch_\w+ after 0\.05 s/);
+  await assert.rejects(controller.checkpoint(agent.id), /virtax was not done with saving mch_\w+ after 0\.2 s/);
   store.run({ do: "ask", machine: agent.id, key: "k", route: "pay", body: "{}" });
   assert.deepEqual(await client.point.list(), [], "the save that nobody waits for any more is not kept");
   ready.mock.restore();
@@ -528,6 +531,26 @@ test("virtax that does not answer is not waited for in silence, and the machine 
   t.mock.method(client.machine, "stop", never);
   await assert.rejects(controller.undo(agent.id, checkpoint), /virtax was not done with stopping mch_/);
   assert.equal((await gateway.guesses()).finish.length, 1, "the watcher will finish it");
+});
+
+test("a save that needs longer than the watcher waits is waited for longer the next time", async (t) => {
+  const { client, store, agent, gateway, said } = await setUp(t);
+  const controller = new Controller(client, gateway, { patience: 200 });
+  // A slow disk: each save takes 300 ms, however often it is begun again.
+  const { waitForReady } = client;
+  const slow = async (...asked: Parameters<typeof waitForReady>): Promise<unknown> => (await sleep(300), waitForReady.apply(client, asked));
+  t.mock.method(client, "waitForReady", slow as typeof waitForReady);
+  store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: "paid" });
+  const did: string[] = [];
+  const watcher = new Watcher(gateway, controller, (line) => did.push(line));
+  await Promise.all(await watcher.look());
+  assert.deepEqual(did, []);
+  assert.match(said.at(-1)!, /was not done with saving mch_\w+ after 0\.2 s/);
+  await sleep(1_100);
+  await Promise.all(await watcher.look());
+  assert.match(did[0] ?? said.at(-1)!, new RegExp(`^${agent.id} was saved`));
+  assert.equal((await client.point.list()).length, 1, "and the save that was given up is not kept");
+  await controller.checkpoint(agent.id, "a person's");
 });
 
 test("an old machine is removed also when the one put in its place was put back itself", async (t) => {

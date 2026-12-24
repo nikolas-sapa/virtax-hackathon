@@ -168,4 +168,4 @@ saves=$(lines_of "$RESULTS/saves")
 
 finish "$(jq -n --argjson o "$ORDERS" --argjson b "$bad" --argjson e "$each_ms" --argjson s "$saves" --argjson m "$(median <"$RESULTS/saves")" --argjson w "$(sort -n "$RESULTS/saves" | tail -1)" --argjson r "${rewind:-null}" --argjson used "$([ -z "$AGENT" ] && echo null || agents_used)" --argjson rights "$rights" \
     '{orders:$o,declined_order:$b,ms_for_each_order_on_a_guess:$e,saves_for_a_guess:$s,save_ms:{median:$m,slowest:$w},rewind_ms:$r}
-    + if $used == null then {} else {fixes_by_agents:3,of_them_right:$rights,agents:$used} end')"
+    + if $used == null then {} else {fixes_by_agents:($used|length),of_them_right:$rights,agents:$used} end')"

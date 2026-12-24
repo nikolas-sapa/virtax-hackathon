@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
 import { output, repair, spent } from "../demo/agent.ts";
+import { cost } from "../demo/cost.ts";
 import { standIn } from "../killtests/model.ts";
 
 const answering = (answer: object) => createServer((request, response) => {
@@ -55,6 +56,12 @@ test("each model is asked in the way it takes, and what it used is counted", asy
   for (const name of ["claude-opus-5-6", "claude-haiku-5-5"]) await repair(model, shop, () => {}, name, tokens);
   assert.deepEqual(asked.map((request) => [request.model, request.fallbacks]), [["claude-opus-5-6", "default"], ["claude-haiku-5-5", undefined]]);
   assert.deepEqual(tokens, { answers: 2, input: 6, cache_write: 0, cache_read: 10, output: 14 });
+});
+
+test("what a run cost is worked out from the prices of each kind of token", () => {
+  const million = { answers: 1, input: 1e6, cache_write: 1e6, cache_read: 1e6, output: 1e6 };
+  assert.deepEqual(["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"].map((model) => cost(model, million).toFixed(3)), ["29.200", "14.600", "0.735"]);
+  assert.throws(() => cost("claude-unknown", million), /no price is known/);
 });
 
 for (const [stop_reason, why] of [["max_tokens", "cut off"], ["refusal", "declined"]] as const)

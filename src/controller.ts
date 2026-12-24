@@ -22,10 +22,13 @@ const BUNDLES = ["/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem", "/et
 /** For programs that bring a list of their own. Each of these is the program's own, documented setting. */
 const TRUST = Object.fromEntries(["SSL_CERT_FILE", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "AWS_CA_BUNDLE"].map((name) => [name, CA]));
 
-/** Many times what the slowest checkpoint has taken us: one that still runs must not lose its gate. */
-const TAKE_OVER_MS = 30_000;
 /** virtax has no time limit of its own, and says nothing while it waits, as for room in its pool. */
 const PATIENCE_MS = 20_000;
+/** While a slow disk is busy a save can need longer than that, and is not done sooner for being begun again. A person's
+ *  is waited for this many times as long, and the watcher's twice as long at each new try, up to the same. */
+const SAVE_PATIENCE = 4;
+/** Longer than any save is waited for: one that still runs must not lose its gate. */
+const TAKE_OVER_MS = PATIENCE_MS * SAVE_PATIENCE + 10_000;
 /** virtax saves a machine 63 times, the saves before it was copied included. The next one never ends, also when the
  *  old ones were removed. The watcher leaves a few of them to the person, who needs one for each review. */
 const SAVES = { person: 63, watcher: 60 };
@@ -124,7 +127,8 @@ export class Controller {
     }
   }
 
-  async checkpoint(machine: string, label?: string): Promise<{ checkpoint: string; ms: number; savesLeft: number }> {
+  /** `tried`: how often the watcher gave this save up before. */
+  async checkpoint(machine: string, label?: string, tried = 0): Promise<{ checkpoint: string; ms: number; savesLeft: number }> {
     const began = performance.now();
     const saves = savesOf((await this.#gateway.ledger()).segments, machine);
     const most = label === GUESS ? SAVES.watcher : SAVES.person;
@@ -137,7 +141,7 @@ export class Controller {
     const taken = machines.capture(machine as Machine["id"], { labels: { [LABEL]: "point" }, ...(label ? { name: label } : {}) });
     try {
       // Ready, not only taken: a point whose machine stops before it is ready is lost, and undo stops the machine.
-      point = await this.#soon(`saving ${machine}`, async (signal) => (await this.#client.waitForReady(await taken, { signal })) as OciPoint);
+      point = await this.#soon(`saving ${machine}`, async (signal) => (await this.#client.waitForReady(await taken, { signal })) as OciPoint, this.#patience * (label === GUESS ? Math.min(SAVE_PATIENCE, 2 ** tried) : SAVE_PATIENCE));
     } catch (error) {
       await this.#gateway.run({ do: "open-gate", machine, ticket });
       // Only the wait was given up. virtax would still make the point, and one more at each new try, in a full pool.
@@ -285,13 +289,13 @@ export class Controller {
   async #ready(id: Machine["id"], undo: boolean): Promise<Machine> {
     const { machine } = this.#client;
     const running = await (undo ? this.#soon(`starting ${id}`, (signal) => machine.until(id, "running", { signal })) : machine.until(id, "running"));
-    await this.#cut(id);
+    await this.#cut(running);
     return running;
   }
 
   /** Waits for virtax, but not for ever: then it says for what, and how full the pool is, the usual reason. */
-  async #soon<Done>(what: string, wait: (signal: AbortSignal) => Promise<Done>): Promise<Done> {
-    const signal = AbortSignal.timeout(this.#patience);
+  async #soon<Done>(what: string, wait: (signal: AbortSignal) => Promise<Done>, patience = this.#patience): Promise<Done> {
+    const signal = AbortSignal.timeout(patience);
     const late = new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason as Error), { once: true }));
     try {
       return await Promise.race([wait(signal), late]);
@@ -299,16 +303,18 @@ export class Controller {
       if (!signal.aborted) throw error;
       const totals = await Promise.race([this.#client.cluster.totals().catch(() => undefined), sleep(1_000, undefined, { ref: false })]);
       const full = totals?.pool ? `. Its storage pool is ${Math.round((Number(totals.poolUsed) / Number(totals.pool)) * 100)}% full` : "";
-      throw new Error(`virtax was not done with ${what} after ${this.#patience / 1000} s${full}`, { cause: error });
+      throw new Error(`virtax was not done with ${what} after ${patience / 1000} s${full}`, { cause: error });
     }
   }
 
   /** A program that waited for an answer when the point was taken would wait for ever: the copy has another address,
    *  and nothing arrives on the old one. We close such connections, and it sees an ordinary network error. */
-  async #cut(id: Machine["id"]): Promise<void> {
+  async #cut({ id, devices }: Machine): Promise<void> {
+    // It runs before it has its new address, and until then no connection looks old: the program waits for this one.
+    const addresses = devices.flatMap((device) => (device.kind === "net" ? [device.ip] : []));
     // The machine is the agent's, who may have put anything in its place: we give it a few seconds, keep nothing it
     // writes and show none of it. It must not stop an undo, but we say so when it has not worked.
-    if (!(await this.#ran(id, [CUT]))) console.error(`Connections from before the checkpoint may still be open in ${id}: the program that closes them did not succeed`);
+    if (!(await this.#ran(id, [CUT, ...addresses]))) console.error(`Connections from before the checkpoint may still be open in ${id}: the program that closes them did not succeed`);
   }
 
   /** Runs `command` in the machine as root, and says whether it succeeded, in a few seconds at most. */

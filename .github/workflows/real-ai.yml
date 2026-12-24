@@ -1,0 +1,67 @@
+# The demo with real AI models. It costs money, so it never starts by itself: a person starts it, on the Actions page or
+# with `gh workflow run real-ai.yml -f models=haiku`. The key is a secret of this repository, ANTHROPIC_API_KEY.
+name: real-ai
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "haiku: a cheap trial with one copy. all: the whole demo, with Opus, Sonnet and Haiku"
+        type: choice
+        options: [haiku, all]
+        default: haiku
+permissions:
+  contents: read
+concurrency:
+  group: real-ai
+jobs:
+  real-ai:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: Is there a key?
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: '[ -n "$ANTHROPIC_API_KEY" ] || { echo "::error::there is no secret ANTHROPIC_API_KEY in this repository"; exit 1; }'
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: infra/up.sh
+      - name: Real models repair the shop
+        timeout-minutes: 15
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODELS: ${{ inputs.models }}
+        run: |
+          source .virtax/env
+          echo "::add-mask::$VIRTAX_API_KEY"
+          export AGENT=yes
+          if [ "$MODELS" = all ]; then demo/rehearse.sh; else AGENT_MODELS=claude-haiku-5-5 killtests/04-three-copies.sh; fi
+      - name: What it cost
+        if: always()
+        run: |
+          set -o pipefail
+          shopt -s nullglob
+          steps=(.results/claude-*.steps)
+          [ ${#steps[@]} -gt 0 ] || { echo "no model was asked"; exit 0; }
+          node demo/cost.ts "${steps[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: What each agent did
+        if: always()
+        run: tail -n +1 .results/claude-*.steps .results/claude-*.said || true
+      - name: The key is in no log and no result
+        id: clean
+        if: always()
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          [ -n "$ANTHROPIC_API_KEY" ] || exit 0
+          sudo journalctl --no-pager >everything.log
+          if grep -rqF -f <(printf '%s\n' "$ANTHROPIC_API_KEY") everything.log .results; then echo "::error::the key was written down"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.clean.outcome == 'success'
+        with:
+          name: real-ai-${{ inputs.models }}
+          path: |
+            .results/*-agent.json
+            .results/claude-*
+          include-hidden-files: true

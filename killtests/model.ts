@@ -1,5 +1,5 @@
 // NOT a model. It stands in for the Claude API where the tests need an agent that costs nothing: it always looks into
-// the shop first, then makes the change it was written to make. Of any three repairs, the first one charges twice.
+// the shop first, then makes the change it was written to make. Of any three repairs, the second one charges twice.
 import { createServer } from "node:http";
 
 const LOOK = "throw new Error(Object.keys(shop).join())";
@@ -16,7 +16,7 @@ export function standIn(asked: unknown[] = []) {
     const { messages, model } = JSON.parse(body) as { model: string; messages: { content: { type: string; id?: string }[] }[] };
     asked.push(JSON.parse(body));
     const first = messages.length > 1 ? messages[1]!.content.find(({ type }) => type === "tool_use")!.id! : `toolu_${++repairs}`;
-    if (messages.length === 1) plans.set(first, repairs % 3 === 1 ? CHARGE_AGAIN : READ_COMMA);
+    if (messages.length === 1) plans.set(first, repairs % 3 === 2 ? CHARGE_AGAIN : READ_COMMA);
     const call = messages.length === 1 ? { id: first, javascript: LOOK } : messages.length === 3 ? { id: `${first}_fix`, javascript: plans.get(first)! } : undefined;
     response.setHeader("content-type", "application/json").end(JSON.stringify({
       id: "msg_1", type: "message", role: "assistant", model, stop_sequence: null, usage: { input_tokens: 0, output_tokens: 0 },

@@ -6,7 +6,7 @@ Measured on two kinds of server, each with 4 CPUs that are themselves virtual:
   [this workflow](../.github/workflows/ten-times.yml). The same twenty runs passed again on virtax 0.1.19, and we did not take their numbers.
 - **Our own**, an `n2-standard-4` on Google Cloud with virtax 0.1.19: one run of `./bench.sh` on 23 December, in which every test passed.
   [All it measured](bench/README.md). It is slower than GitHub's: at the median by two to four times where a machine is saved or an effect is held,
-  and the slowest save of kill-test 3 by almost six. We do not know why yet.
+  and the slowest save of kill-test 3 by almost six. Its disk is of the slowest type, `pd-standard`, and [that matters](#the-disk-matters).
 
 Kill-tests 6 and 9 need [routes of their own](../killtests/routes.sh), and `./bench.sh` runs them all with the routes they need.
 
@@ -30,6 +30,25 @@ Raw results: [docs/bench](bench).
 | Asking for an effect until it is safely held, 2,192 runs | median 1.74 ms, 7.9 ms at the 99th percentile | median 7.07 ms, 17.5 ms at the 99th percentile, 1,239 runs | — | [`docs/bench/03-outbox.json`](bench/03-outbox.json) | `killtests/03-outbox.sh` |
 | Three copies of the running shop made at once, until all three run, one run | 1,097 ms | 1,740 ms | — | [`docs/bench/04-three-copies.json`](bench/04-three-copies.json) | `killtests/04-three-copies.sh` |
 | An undo until the session is readable again, 5 runs | median 205 ms | median 322 ms | — | [`docs/bench/02-session.json`](bench/02-session.json) | `killtests/02-session.sh` |
+
+## The disk matters
+
+One of ten rehearsals on our own server failed, on 24 December: the shop waited for an answer, and the test gave up before one came. A guess is
+given when its machine is saved, so a slow disk makes every answer slow. Our server has a `pd-standard` disk of 100 GB, Google's slowest type.
+
+We gave GitHub's servers the limits of [Google's two types](https://docs.cloud.google.com/compute/docs/disks/performance) at 100 GB, and ran the demo
+five times in a row on each of [four servers](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51567538452) for each type, with virtax 0.1.19:
+
+| The disk is as slow as | Passed | Slowest save of each run that passed | One run that passed |
+|---|---|---|---|
+| `pd-balanced`: 168 MB and 3,600 operations a second | 20 of 20 | 2.0 to 3.1 s | 87 to 121 s |
+| `pd-standard`: 12 MB, 75 reads and 150 writes a second | 15 of 20 | 11.6 to 18.3 s | 193 to 222 s |
+
+**So use `pd-balanced` or faster.** Of the five that failed, four were the first run on their server, which also fetches the images of its machines
+meanwhile, and one was a fifth run. In all five the shop was only too slow for the test. We left out three saves of more than 90 seconds: they were
+of the machine that the failed run before had left there, and waited for a gate that nobody held any more.
+
+This is why we think that the disk made our own run fail. We have not seen the server's log of it.
 
 ## When a run is cut short
 

@@ -28,6 +28,15 @@ jobs:
           echo "::add-mask::$VIRTAX_API_KEY"
           node killtests/model.ts 9400 &
           AGENT=yes ANTHROPIC_API_KEY=none ANTHROPIC_BASE_URL=http://127.0.0.1:9400 killtests/04-three-copies.sh
+      # As real-ai.yml does it: the trial with one model, and what a run cost.
+      - name: One copy, and the cost
+        timeout-minutes: 5
+        run: |
+          source .virtax/env
+          mkdir trial
+          node killtests/model.ts 9401 &
+          RESULTS=$PWD/trial AGENT=yes AGENT_MODELS=claude-haiku-5-5 ANTHROPIC_API_KEY=none ANTHROPIC_BASE_URL=http://127.0.0.1:9401 killtests/04-three-copies.sh
+          node demo/cost.ts trial/claude-*.steps .results/claude-*.steps
       - name: The whole demo, with a stand-in for the model
         timeout-minutes: 6
         run: |

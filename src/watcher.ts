@@ -24,7 +24,7 @@ export class Watcher {
   readonly #cutShort: number;
   /** Under way now. Each is on its own, so that a machine that hangs keeps nobody else waiting. */
   readonly #busy = new Set<string>();
-  readonly #failed = new Map<string, { until: number; wait: number }>();
+  readonly #failed = new Map<string, { until: number; wait: number; tried: number }>();
   readonly #unfinished = new Map<string, number>();
 
   constructor(gateway: Operator, controller: Controller, say: (line: string) => void, cutShort = CUT_SHORT_MS) {
@@ -61,22 +61,23 @@ export class Watcher {
 
     const going = new Set(rewind.flatMap(({ machines }) => machines));
     for (const machine of save)
-      if (!going.has(machine)) begun.push(this.#begin(machine, `machine ${machine} was not saved while a program waited`, async () => {
-        const { checkpoint, ms } = await this.#controller.checkpoint(machine, GUESS);
+      if (!going.has(machine)) begun.push(this.#begin(machine, `machine ${machine} was not saved while a program waited`, async (tried) => {
+        const { checkpoint, ms } = await this.#controller.checkpoint(machine, GUESS, tried);
         this.#say(`${machine} was saved as ${checkpoint} while a program waited, in ${ms.toFixed(0)} ms`);
       }));
     return begun.filter((each) => each !== undefined);
   }
 
-  #begin(what: string, failure: string, work: () => Promise<void>): Promise<void> | undefined {
+  #begin(what: string, failure: string, work: (tried: number) => Promise<void>): Promise<void> | undefined {
     const before = this.#failed.get(what);
     if (this.#busy.has(what) || (before && performance.now() < before.until)) return undefined;
     this.#busy.add(what);
-    return work()
+    const tried = before?.tried ?? 0;
+    return work(tried)
       .then(() => void this.#failed.delete(what))
       .catch((error: unknown) => {
         const wait = Math.min(AGAIN_MS.most, before ? before.wait * 2 : AGAIN_MS.first);
-        this.#failed.set(what, { until: performance.now() + wait, wait });
+        this.#failed.set(what, { until: performance.now() + wait, wait, tried: tried + 1 });
         console.error(`${failure}: ${(error as Error).message}. Trying again in ${wait / 1000} s`);
       })
       .finally(() => this.#busy.delete(what));
