@@ -520,7 +520,7 @@ test("virtax that does not answer is not waited for in silence, and the machine 
   const never = (): Promise<never> => new Promise(() => undefined);
   const ready = t.mock.method(client, "waitForReady", never);
   const totals = t.mock.method(client.cluster, "totals", never);
-  await assert.rejects(controller.checkpoint(agent.id), /virtax was not done with saving mch_\w+ after 0\.05 s/);
+  await assert.rejects(controller.checkpoint(agent.id), /virtax was not done with saving mch_\w+ after 0\.2 s/);
   store.run({ do: "ask", machine: agent.id, key: "k", route: "pay", body: "{}" });
   assert.deepEqual(await client.point.list(), [], "the save that nobody waits for any more is not kept");
   ready.mock.restore();
@@ -548,6 +548,7 @@ test("a save that needs longer than the watcher waits is waited for longer the n
   await Promise.all(await watcher.look());
   assert.match(did[0] ?? said.at(-1)!, new RegExp(`^${agent.id} was saved`));
   assert.equal((await client.point.list()).length, 1, "and the save that was given up is not kept");
+  await controller.checkpoint(agent.id, "a person's");
 });
 
 test("an old machine is removed also when the one put in its place was put back itself", async (t) => {

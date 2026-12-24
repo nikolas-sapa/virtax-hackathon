@@ -108,9 +108,9 @@ virtax 0.1.18, a Node program and 1 GiB of memory:
 - **Each save books 192 MiB of the storage pool**, and writes far less: 13.8 GiB were booked, and the pool's file was 2.1 GiB. Removing an old
   save gives back 64 of the 192 MiB while its machine lives.
 - **When the pool is full, virtax waits in silence.** It keeps [half of a small pool](https://docs.virtax.dev/setup/monitoring#the-storage-pool) in reserve, 64 GiB at most. With 20 GiB, 17 of 20 runs of kill-test 9 had writes waiting for room, and now and then a machine
-  could not be stopped. All of them passed, so only a missing number gave it away. The pool is 60 GiB now, a wait for virtax in an undo
-  or a save ends after 20 seconds, and the error says how full the pool is. The watcher tries a save again, and waits twice as long each time, up to
-  80 seconds: on a [slow disk](16-numbers.md#the-disk-matters) 20 were not enough, however often it tried.
+  could not be stopped. All of them passed, so only a missing number gave it away. The pool is 60 GiB now, a wait for virtax ends, after
+  20 seconds in an undo, and the error says how full the pool is. A save is given more, for on a [slow disk](16-numbers.md#the-disk-matters) 20 seconds
+  were not enough, however often it was tried: a person's gets 80, and the watcher's twice as long at each new try, up to the same.
 
 ## What we measured
 

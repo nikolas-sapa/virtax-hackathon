@@ -36,5 +36,5 @@ test("a failure inside a function is told as well, and one that the test allows 
 });
 
 test("the start of a machine has time to fetch its image, and nothing else may take that long", () => {
-  assert.match(run('echo "$(limit start) $(limit back)"').stdout, /^240 60$/m);
+  assert.match(run('echo "$(limit start) $(limit checkpoint) $(limit back)"').stdout, /^240 100 60$/m);
 });

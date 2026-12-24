@@ -24,10 +24,11 @@ const TRUST = Object.fromEntries(["SSL_CERT_FILE", "CURL_CA_BUNDLE", "REQUESTS_C
 
 /** virtax has no time limit of its own, and says nothing while it waits, as for room in its pool. */
 const PATIENCE_MS = 20_000;
-/** On a slow disk a save needs longer than that, however often it is begun again. So the watcher waits up to this. */
-const LONGEST_SAVE_MS = 80_000;
+/** On a slow disk a save needs longer than that, however often it is begun again. A person's is waited for this many
+ *  times as long, and the watcher's twice as long at each new try, up to the same. */
+const SAVE_PATIENCE = 4;
 /** Longer than any save is waited for: one that still runs must not lose its gate. */
-const TAKE_OVER_MS = LONGEST_SAVE_MS + 10_000;
+const TAKE_OVER_MS = PATIENCE_MS * SAVE_PATIENCE + 10_000;
 /** virtax saves a machine 63 times, the saves before it was copied included. The next one never ends, also when the
  *  old ones were removed. The watcher leaves a few of them to the person, who needs one for each review. */
 const SAVES = { person: 63, watcher: 60 };
@@ -126,7 +127,7 @@ export class Controller {
     }
   }
 
-  /** `tried`: how often this save was given up before. Each time it is waited for twice as long. */
+  /** `tried`: how often the watcher gave this save up before. */
   async checkpoint(machine: string, label?: string, tried = 0): Promise<{ checkpoint: string; ms: number; savesLeft: number }> {
     const began = performance.now();
     const saves = savesOf((await this.#gateway.ledger()).segments, machine);
@@ -140,7 +141,7 @@ export class Controller {
     const taken = machines.capture(machine as Machine["id"], { labels: { [LABEL]: "point" }, ...(label ? { name: label } : {}) });
     try {
       // Ready, not only taken: a point whose machine stops before it is ready is lost, and undo stops the machine.
-      point = await this.#soon(`saving ${machine}`, async (signal) => (await this.#client.waitForReady(await taken, { signal })) as OciPoint, Math.min(LONGEST_SAVE_MS, this.#patience * 2 ** tried));
+      point = await this.#soon(`saving ${machine}`, async (signal) => (await this.#client.waitForReady(await taken, { signal })) as OciPoint, this.#patience * (label === GUESS ? Math.min(SAVE_PATIENCE, 2 ** tried) : SAVE_PATIENCE));
     } catch (error) {
       await this.#gateway.run({ do: "open-gate", machine, ticket });
       // Only the wait was given up. virtax would still make the point, and one more at each new try, in a full pool.

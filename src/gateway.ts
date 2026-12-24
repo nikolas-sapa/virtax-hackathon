@@ -27,7 +27,8 @@ const THROWN_AWAY = 32 * 1024 * 1024;
 export const CONNECTIONS = 128;
 /** How long an ordinary program waits for a checkpoint to end, a checkpoint for programs to read their answers, and we
  *  for a program to close its connection once it has its answer. */
-const MS = { gate: 30_000, quiet: 2_000, close: 10_000 };
+/** `gate`: a save closes the gate, so this is longer than any save is waited for (src/controller.ts). */
+const MS = { gate: 90_000, guess: 30_000, quiet: 2_000, close: 10_000 };
 /** What a caller is told when the history its request stood on has moved — a checkpoint took it, or an undo did: ask again. */
 const MOVED = "the machine's history moved while this was asked; ask again";
 const STATUS: Record<Code, number> = {
@@ -188,7 +189,7 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
     if (effect.machine !== machine) return held(response, ledger.open.get(machine), (each) => each.id === effect.id);
     const waited = await lines.until(
       () => hungUp(socket) || truthOf(effect) !== undefined || ledger.segments.get(effect.segment)?.state !== "open",
-      MS.gate,
+      MS.guess,
     );
     if (hungUp(socket)) return;
     if (truthOf(effect) !== undefined) return answer(effect);

@@ -53,7 +53,8 @@ switch (verb) {
     break;
   }
   case "checkpoint": {
-    const { checkpoint, ms, savesLeft } = await withMachines((c) => c.checkpoint(need(0), rest[1]));
+    const slow = setTimeout(() => console.error("still saving: the server's disk is slow, or virtax waits for room in its storage pool"), 20_000);
+    const { checkpoint, ms, savesLeft } = await withMachines((c) => c.checkpoint(need(0), rest[1])).finally(() => clearTimeout(slow));
     console.log(checkpoint);
     console.error(`saved in ${ms.toFixed(0)} ms`);
     if (savesLeft <= 3) console.error(`virtax saves this machine ${savesLeft} more times. What it asks for after the last one can never be sent: finish its work, or go back to an earlier checkpoint.`);

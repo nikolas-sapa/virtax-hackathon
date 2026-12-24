@@ -20,7 +20,7 @@ trap 'stopped $? $LINENO "$BASH_COMMAND"' ERR
 
 # How many seconds an `undo` may take. The start of a machine may have to fetch its image first, from the internet. Less than
 # the five minutes that our workflows give a test, or nobody would hear what took so long.
-limit() { if [ "$1" = start ]; then echo 240; else echo 60; fi; }
+limit() { if [ "$1" = start ]; then echo 240; elif [ "$1" = checkpoint ]; then echo 100; else echo 60; fi; }
 
 say() { printf '\n== %s\n' "$*"; }
 now_ms() { echo $(($(date +%s%N) / 1000000)); }
