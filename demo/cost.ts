@@ -39,5 +39,5 @@ if (import.meta.main) {
     all += dollars;
     console.log(`| ${model} | ${tokens.answers} | ${tokens.input + tokens.cache_write + tokens.cache_read} | ${tokens.output} | $${dollars.toFixed(4)} |`);
   }
-  console.log(`| **All** | | | | **$${all.toFixed(2)}${more}** |`);
+  console.log(`| **All** | | | | **$${all.toFixed(4)}${more}** |`);
 }

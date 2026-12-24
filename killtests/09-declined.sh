@@ -43,8 +43,9 @@ until_shop() { # MACHINE JQ-CONDITION: waits until the shop's status fits, and p
         sleep 0.1
     done
     echo "the shop in $1 never got to: $2. It says: $now" >&2
+    # It must not ask for anything that is held: that would be judged as a charge of the shop.
     inside "$1" 'cat /etc/hosts; ps ax -o pid,stat,wchan:20,args; tail -n 20 /tmp/undo-relay.log; date
-        cat /proc/net/tcp; curl -sv -m 5 -d "{}" https://api.payments.example/ 2>&1 | tail -n 20' >&2 || true
+        cat /proc/net/tcp; curl -sv -m 5 https://api.payments.example/ 2>&1 | tail -n 20' >&2 || true
     return 1
 }
 sent_of() { undo ls 2>/dev/null | awk '$2 == "sent" {print $1}' | grep -cxFf <(grep -o 'eff_[0-9]*' <<<"$1") || true; }
@@ -86,7 +87,7 @@ for fix in "${fixes[@]}"; do
     if [ -n "$AGENT" ]; then agent_in "${copy[$fix]}" "$fix"; else inside "${copy[$fix]}" "$sites SHOP_PID=$pid sh /shop/fixes/$fix.sh"; fi & tries+=($!)
 done
 for try in "${tries[@]}"; do wait "$try"; done
-right='' rights=0
+right='' rights=0 candidates=()
 for fix in "${fixes[@]}"; do
     # Our own fixes all end the queue. An agent's may not, and is judged as it is.
     now=$(until_shop "${copy[$fix]}" '.waiting == 0') || { [ -n "$AGENT" ] && now=$(shop "${copy[$fix]}" || echo '{"orders":0}'); }
@@ -100,8 +101,13 @@ for fix in "${fixes[@]}"; do
         ([.releases[] | select(.route == "api.payments.example") | [(.body | fromjson | .order), .made[0]]] | sort) ==
         ([.releases[] | select(.route == "api.shipping.example") | .body | fromjson | [.order, .charge]] | sort)' "$RESULTS/$fix.release" >/dev/null
     then verdict="the charges are, the rest of what would leave is not"; fi
+    if [ "$verdict" = right ] && ! whole "${copy[$fix]}" "$pid" "$ORDERS"; then verdict=$DEAD; fi
     printf '%-17s it holds %2d orders and would charge %2d times: %s\n' "$fix" "$(jq .orders <<<"$now")" "$(lines_of "$RESULTS/$fix.charges")" "$verdict"
-    if [ "$verdict" = right ]; then right=${right:-$fix} rights=$((rights + 1)); fi
+    if [ "$verdict" = right ]; then candidates+=("$fix"); fi
+done
+# A shop can also have died while the others were judged.
+for fix in "${candidates[@]}"; do
+    if whole "${copy[$fix]}" "$pid" "$ORDERS"; then right=${right:-$fix} rights=$((rights + 1)); else echo "$fix: $DEAD"; fi
 done
 if [ -n "$AGENT" ]; then
     holds "a fix of an agent is right, by the customers' own orders" test "$rights" -gt 0

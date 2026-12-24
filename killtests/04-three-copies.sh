@@ -82,7 +82,7 @@ began=$(now_ms)
 for fix in "${fixes[@]}"; do try_fix "$fix" & tries+=($!); done
 for try in "${tries[@]}"; do wait "$try"; done
 fixes_ms=$(($(now_ms) - began))
-right='' rights=0
+right='' rights=0 candidates=()
 declare -A sealed
 for fix in "${fixes[@]}"; do
     # Our own fixes all end the queue. An agent's may not, and is judged as it is.
@@ -95,8 +95,13 @@ for fix in "${fixes[@]}"; do
     }
     undo review "${sealed[$fix]}" --json | jq -r '.releases[].body' >"$RESULTS/$fix.charges"
     verdict=$(node demo/verdict.ts "$orders" "$RESULTS/$fix.charges") || verdict="its charges cannot be read"
+    if [ "$verdict" = right ] && ! whole "${copy[$fix]}" "$pid" 37; then verdict=$DEAD; fi
     printf '%-17s it holds %2d orders and would charge %2d times: %s\n' "$fix" "$(jq .orders <<<"$now")" "$(wc -l <"$RESULTS/$fix.charges")" "$verdict"
-    if [ "$verdict" = right ]; then right=${right:-$fix} rights=$((rights + 1)); fi
+    if [ "$verdict" = right ]; then candidates+=("$fix"); fi
+done
+# A shop can also have died while the others were judged.
+for fix in "${candidates[@]}"; do
+    if whole "${copy[$fix]}" "$pid" 37; then right=${right:-$fix} rights=$((rights + 1)); else echo "$fix: $DEAD"; fi
 done
 if [ -n "$AGENT" ]; then
     holds "a fix of the agent is right, by the customers' own orders" test "$rights" -gt 0

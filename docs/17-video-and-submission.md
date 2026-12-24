@@ -28,7 +28,9 @@ AI models will take longer: how long, we do not know yet.
 | **2:30** | The README: the numbers, then the limits | "The hard part is that the machine and the world must agree, whatever dies. We tested that with a hundred thousand random histories and half a million crashes. What it cannot do: take back what was sent, or save one machine more than 63 times. One command shows this demo on your server." |
 
 **When real AI models write the fixes** (`AGENT=yes`), say at 0:30: "An AI agent works in each copy, each a different model. It sees the shop's
-status and the goal, and has to find the repair." Then read out the verdicts that are really on the screen: they can differ from the ones above. **If no real model ran, say:** "These three
+status and the goal, and has to find the repair." Then read out the verdicts that are really on the screen: they can differ from the ones above.
+In two of [four runs](16-numbers.md#with-real-ai-models) Haiku killed its own shop. If that happens, say: "This one made every charge right, and then killed the shop. All orders are gone. It was a copy, so
+we lost nothing." If all three are right, say so. **If no real model ran, say:** "These three
 fixes are scripts of ours." Never let it look like more.
 
 Read the numbers from the screen, not from this page. How many were served before the jam is different in every run.

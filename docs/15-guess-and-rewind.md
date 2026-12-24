@@ -144,7 +144,7 @@ guesses, such as a copy that keeps a wrong one, and each is noticed.
 
 ## The demo we want
 
-`demo/rehearse.sh` is this demo, and `AGENT=yes` puts an AI agent in each copy. No real model has run it yet, only a stand-in.
+`demo/rehearse.sh` is this demo, and `AGENT=yes` puts an AI agent in each copy. [Real models have run it four times](16-numbers.md#with-real-ai-models).
 
 The jammed shop, with 16 customers. The agents repair it, each in its own copy, and we keep one that is right. The shop gets its answers at once
 and works on. We commit, and **one card is really declined**. The machine goes back to that moment, and the shop sees the decline and deals

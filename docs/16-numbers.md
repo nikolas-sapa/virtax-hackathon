@@ -10,7 +10,7 @@ Measured on two kinds of server, each with 4 CPUs that are themselves virtual:
 
 Kill-tests 6 and 9 need [routes of their own](../killtests/routes.sh), and `./bench.sh` runs them all with the routes they need.
 
-Where the baseline is `—`, we measured no alternative and give the number as it is. The agent and the fixes are scripts, not a model.
+Where the baseline is `—`, we measured no alternative and give the number as it is. The agent and the fixes are scripts, not a model, except [here](#with-real-ai-models).
 Raw results: [docs/bench](bench).
 
 | Metric | On GitHub's servers | On our own | Baseline | Source file | Rerun command |
@@ -30,6 +30,34 @@ Raw results: [docs/bench](bench).
 | Asking for an effect until it is safely held, 2,192 runs | median 1.74 ms, 7.9 ms at the 99th percentile | median 7.07 ms, 17.5 ms at the 99th percentile, 1,239 runs | — | [`docs/bench/03-outbox.json`](bench/03-outbox.json) | `killtests/03-outbox.sh` |
 | Three copies of the running shop made at once, until all three run, one run | 1,097 ms | 1,740 ms | — | [`docs/bench/04-three-copies.json`](bench/04-three-copies.json) | `killtests/04-three-copies.sh` |
 | An undo until the session is readable again, 5 runs | median 205 ms | median 322 ms | — | [`docs/bench/02-session.json`](bench/02-session.json) | `killtests/02-session.sh` |
+
+## With real AI models
+
+`AGENT=yes demo/rehearse.sh`, four runs on 24 December, each on a GitHub server of its own with virtax 0.1.19. Claude Opus 5.6, Sonnet 5.6 and
+Haiku 5.5 each repaired one copy. They were told the goal, how to run JavaScript in the shop, and its status, which names
+the error: `order 5: cannot read the amount 28,24`. How the shop works and how to repair it, they had to find out.
+**All four runs passed**, the declined card and the rewind included.
+
+| Run | Opus | Sonnet | Haiku | Rewind | Cost |
+|---|---|---|---|---|---|
+| [1](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51594481967) | right | right | right when judged, with a crash on its way | 237 ms | $0.12 |
+| [2](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51595169999) | right | right | **its shop was dead**, and it said "The shop is running again" | 535 ms | $0.13 |
+| [3](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51595194731) | right | right | right | 500 ms | $0.16 |
+| [4](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51598227570) | right | right | **its shop was dead**, and it said "The shop process is gone, and I caused it" | 441 ms | $0.15 |
+
+Every agent repaired the comma in the amount: all changed how the shop reads it, but for Sonnet in run 2, which changed the amount. Haiku then looked at the result with a check that fails a few seconds later,
+inside the shop. Node ends a process for that, and the orders were only in its memory. We ran the check of run 2 on a shop by itself, and it died too.
+
+Before that, [a trial](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51593834220) of kill-test 4 with Haiku alone passed too, for $0.0035. The costs are worked out
+from the tokens and the list prices by [`demo/cost.ts`](../demo/cost.ts).
+
+**Two faults of our own test came out.** It judged only a copy's charges, so a dead shop with right charges would have been called right: run 1 can have been
+such a case. And when a shop did not answer, the test asked for something itself, to see why. In run 2 that was counted as a charge "without an order",
+which Haiku never made. Run 4 was made after both were repaired.
+A crash that is still on its way, as in run 1, cannot be seen before it comes. If such a copy were the one we keep, the later steps would fail, for they ask
+the same process again.
+
+Again: `gh workflow run real-ai.yml -f models=all`, with a key in the repository's secrets. The numbers: [`09-declined-real-models.json`](bench/09-declined-real-models.json).
 
 ## The disk matters
 

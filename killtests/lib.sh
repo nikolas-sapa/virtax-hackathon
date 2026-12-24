@@ -67,6 +67,17 @@ agent_in() { # MACHINE MODEL
     node demo/agent.ts "$1" "$2" >"$RESULTS/$2.said" 2>"$RESULTS/$2.steps" || echo "$2 gave up: $(sed -n 's/^gave up: //p' "$RESULTS/$2.steps")"
     printf '%s: %s\n' "$2" "$(cat "$RESULTS/$2.said")"
 }
+# whole MACHINE PID ORDERS: its shop still runs, as the same process with every order, and nobody waits. An agent can make
+# every charge right and kill the shop in the same minute: a real one did. Again when it fails, for a save pauses the machine.
+# A crash that is still on its way is not seen here. The steps that follow ask the same process again, and fail then.
+whole() {
+    for _ in $(seq 10); do
+        [ "$(shop "$1" 2>/dev/null | jq -r '"\(.pid) \(.orders) \(.waiting)"')" != "$2 $3 0" ] || return 0
+        sleep 0.5
+    done
+    return 1
+}
+DEAD="its charges are right, but its shop is dead or has lost orders"
 # What each agent used, for the result: {MODEL: {answers, input, …}}
 agents_used() { for model in "${fixes[@]}"; do sed -n 's/^tokens: //p' "$RESULTS/$model.steps" | jq -c --arg model "$model" '{($model): .}'; done | jq -sc add; }
 

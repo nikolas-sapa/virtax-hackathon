@@ -28,6 +28,18 @@ read-comma        it holds 16 orders and would charge 16 times: right
 The payment company has heard nothing yet. We keep the third copy, and only its payments go out. We even kill our own gateway in the
 middle: another one starts and finishes the work, and nobody is charged twice.
 
+Those three fixes are scripts of ours. With `AGENT=yes` a real AI model repairs each copy. It sees the shop's error, and has to find the repair itself.
+This is [a real run](docs/16-numbers.md#with-real-ai-models) with Claude Opus, Sonnet and Haiku:
+
+```
+claude-opus-5-6   it holds 16 orders and would charge 16 times: right
+claude-sonnet-5-6 it holds 16 orders and would charge 16 times: right
+claude-haiku-5-5  it holds  0 orders and would charge 16 times: its charges are right, but its shop is dead or has lost orders
+```
+
+Haiku repaired its shop, and then killed it with a check of its own: "The shop process is gone, and I caused it." It was a copy, so
+nothing was lost.
+
 **2. Guess the answer, and go back if the guess was wrong.** A program that charges a card wants an answer now, not when a person has looked.
 So the gateway saves the machine and answers "paid" at once. That is a guess, and the program goes on. Later one card is really declined:
 
@@ -143,7 +155,7 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 - **A "no" blocks everything behind it** until you say `undo pass`, unless the program has already heard it.
 - Only what goes through the gateway is held. That is HTTP and HTTPS, not a mail server or a database outside the machine.
 - A machine can be saved 63 times, and each guess uses one. So it is not for long work yet.
-- No real AI model has run the demo yet. The fixes above are scripts of ours.
+- Real AI models have repaired this one shop only, in five runs. That says little of how they do elsewhere.
 
 [The full list](docs/13-attack.md#what-we-still-cannot-promise).
 
