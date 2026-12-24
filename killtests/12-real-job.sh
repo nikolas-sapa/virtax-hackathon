@@ -67,7 +67,7 @@ if [ -z "$WAIT" ]; then
         sleep "$pause"
         if [ -n "$no" ]; then
             jq -c "del(.effect) + {round: $rounds}" <<<"$no" | tee -a "$nos"
-            undo refuse "$(jq -r .effect <<<"$no")" "$(jq -r .reason <<<"$no")" 2>/dev/null
+            undo refuse "$(jq -r .effect <<<"$no")" "$(jq -r .reason <<<"$no")"
         elif undo commit "$checkpoint" "$(jq -r .manifest "$RESULTS/round-$rounds.review")" >"$RESULTS/round-$rounds.commit" 2>&1; then
             break
         else
