@@ -164,7 +164,8 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 - What an agent writes to its own model has left, also from a history that is undone. The model's company can read it, and [can act on it](docs/18-security.md#the-hole-for-an-agents-model).
 - Only what goes through the gateway is held. That is HTTP and HTTPS, not a mail server or a database outside the machine.
 - A machine can be saved 63 times, and each guess uses one. So it is not for long work yet.
-- Real AI models have done two jobs only, both ours: this shop, in five runs, and [three refunds](docs/16-numbers.md#the-memory-of-an-ai-agent-goes-back), in twelve. That says little of how they do elsewhere.
+- Real AI models have done three jobs only, all ours: this shop, in five runs, [three refunds](docs/16-numbers.md#the-memory-of-an-ai-agent-goes-back), in twelve, and [a job with traps](docs/16-numbers.md#a-job-with-traps), in thirteen. That says little of how they do elsewhere.
+- The person who says no in our tests is a script that knows the truth. What a careless person lets through leaves.
 
 [The full list](docs/13-attack.md#what-we-still-cannot-promise).
 
