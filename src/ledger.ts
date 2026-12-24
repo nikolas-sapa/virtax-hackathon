@@ -38,6 +38,10 @@ export interface Effect {
   /** On a route that names a guess: the fixed answer the program is given at once, which the reviewer sees.
    *  The machine is saved while the program waits for it, and after a wrong guess is rewound to that moment. */
   readonly guess?: string;
+  /** The site this went to was named to be asked at once: it left without a commit, and no undo takes it back.
+   *  What an agent asks its model leaves even from a branch that is undone — the hole in "nothing leaves" that
+   *  a person digs when they name a site for this. It is written down here all the same, and an undo names it. */
+  readonly atOnce?: true;
   /** The fields of the true answer that the route says do not matter, which the reviewer sees too. */
   readonly ignored?: readonly string[] | undefined;
   /** The true answer against the guess. Missing when nobody can tell, such as after a timeout: a person decides. */
@@ -90,7 +94,7 @@ export interface Ledger {
 
 export type Command =
   | { do: "begin"; machine: string }
-  | { do: "ask"; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; repeat?: boolean }
+  | { do: "ask"; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; repeat?: boolean; atOnce?: true }
   /** `yield`: not while another checkpoint of this machine is being taken. */
   | { do: "close-gate"; machine: string; yield?: boolean }
   | { do: "open-gate"; machine: string; ticket: string }
@@ -113,7 +117,7 @@ export type Command =
 
 export type Event =
   | { is: "begun"; segment: string; machine: string }
-  | { is: "asked"; effect: string; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; like?: string; repeats?: string }
+  | { is: "asked"; effect: string; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; atOnce?: true; like?: string; repeats?: string }
   | { is: "gate-closed"; machine: string; ticket: string }
   | { is: "gate-opened"; machine: string }
   | { is: "sealed"; machine: string; point: string; label?: string; next: string }
@@ -291,7 +295,10 @@ const wentOn = (ledger: Ledger, effect: Effect): Segment | undefined =>
 export function nextToSend(ledger: Ledger): Effect | undefined {
   const stuck = (effect: Effect): boolean =>
     unreplaced(ledger, effect) !== undefined ||
+    // An at-once effect never holds one back, and none holds it back: it left the moment it was asked for,
+    // and what became of it is a matter for the audit, not for the order of the commits.
     effectsOn(ledger, effect.segment).some((before) => {
+      if (before.atOnce) return false;
       const { state, passed, verdict, told, heard } = before;
       if (state === "sending" || state === "unknown") return true;
       if (verdict !== "wrong") return state === "rejected" && !passed;
@@ -299,7 +306,7 @@ export function nextToSend(ledger: Ledger): Effect | undefined {
       const line = heard ? undefined : wentOn(ledger, before);
       return line !== undefined && path(ledger, effect.segment).includes(line);
     });
-  return [...ledger.effects.values()].find((effect) => effect.state === "approved" && !stuck(effect));
+  return [...ledger.effects.values()].find((effect) => effect.state === "approved" && !effect.atOnce && !stuck(effect));
 }
 
 /** Machines in which a program waits for a guess that can be served only once the machine is saved. */
@@ -378,7 +385,7 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       return {
         is: "asked", effect: id("eff"), machine, route, body,
         ...(key === undefined ? {} : { key }), ...(web ? { web } : {}), ...(command.guess === undefined ? {} : { guess: command.guess }),
-        ...(command.ignored === undefined ? {} : { ignored: command.ignored }),
+        ...(command.ignored === undefined ? {} : { ignored: command.ignored }), ...(command.atOnce === undefined ? {} : { atOnce: true }),
         ...(like ? { like: like.id } : {}), ...(left ? { repeats: left.id } : {}),
       };
     }
@@ -439,7 +446,10 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
 
     case "send": {
       const effect = effectOf(ledger, command.effect);
-      if (nextToSend(ledger)?.id !== effect.id) throw new Refused("wrong-state", `${effect.id} is ${effect.state} or not the next to send`);
+      // An at-once effect was approved when the person named its site: it needs no commit and keeps no order.
+      if (effect.atOnce) {
+        if (effect.state !== "approved") throw new Refused("wrong-state", `${effect.id} is ${effect.state}, not approved`);
+      } else if (nextToSend(ledger)?.id !== effect.id) throw new Refused("wrong-state", `${effect.id} is ${effect.state} or not the next to send`);
       return { is: "sending", effect: effect.id };
     }
     case "retry": {
@@ -510,7 +520,8 @@ export function evolve(ledger: Ledger, event: Event): void {
       return start(event.segment, null, event.machine);
     case "asked": {
       const { is: _, effect: id, ...asked } = event;
-      ledger.effects.set(id, { id, segment: ledger.open.get(asked.machine)!, ...asked, state: "held" });
+      // An at-once effect is approved from the start: the person who named its site approved it, once for all.
+      ledger.effects.set(id, { id, segment: ledger.open.get(asked.machine)!, ...asked, state: asked.atOnce ? "approved" : "held" });
       return;
     }
     case "gate-closed":

@@ -19,7 +19,8 @@ and we kill it at every step to try to prove otherwise.*
 
 1. Nothing leaves that was not committed, and a commit releases exactly what was reviewed. What is sent is what was
    reviewed, except that each listed made-up id is replaced by the true one. A hashed, shortened or encoded id is not
-   found; the id must be passed on as it is.
+   found; the id must be passed on as it is. The one exception, which a person digs on purpose: to a site they named
+   to be asked at once, a request leaves the moment it is asked, written down first, and no undo takes it back.
 2. An effect discarded by an undo never leaves. One that already left is named by the undo.
 3. At most one branch is committed at a time. Only an undo, which names what has left, can give up a committed one.
 4. The effects before a checkpoint are exactly those the machine remembers there: none missing, none extra.
@@ -88,7 +89,9 @@ Credentials for receivers live in the gateway. The agent never has them.
 ## Out of scope
 
 Holding anything but HTTP, such as SQL or SMTP; several workers; several machines saved at one instant; a dashboard; lessons after an undo.
-An agent that calls a model needs a route that passes through at once: open, see the plan.
+An agent that calls a model reaches it through a site that a person named to be asked at once: the request leaves as it is written down,
+and the true answer comes back — the one exception to the promise, said plainly in [the README](../README.md#what-it-promises) and
+[doc 18](18-security.md).
 
 ## The demo (three minutes)
 

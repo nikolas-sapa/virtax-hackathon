@@ -14,6 +14,13 @@
 # SITES names routes that stand for websites. A program that knows nothing of us calls https://NAME, and is held:
 #   ROUTES='{ "api.example.com" = { url = "https://api.example.com" } }' SITES="api.example.com"
 #
+# A site named with a method, NAME:POST, is asked AT ONCE: what a program sends to it leaves the moment it is
+# asked, and the true answer comes back — this is how an agent in the machine reaches its model. Only the methods
+# named go out this way, and only because a person said so here: what leaves like this never comes back, not even
+# with an undo, and the audit names it. The route's token is the credential the gateway asks with; the machine
+# never has it.
+#   ROUTES='{ "api.anthropic.com" = { url = "https://api.anthropic.com", token = "MODEL_TOKEN" } }' SITES="api.anthropic.com:POST"
+#
 # A route with a GUESS answers a program at once, and its machine is saved and put back by itself (docs/15). "@id"
 # stands for an id that nobody can guess:
 #   ROUTES='{ "api.example.com" = { url = "https://api.example.com", guess = "{\"status\":\"paid\",\"id\":\"@id\"}" } }'

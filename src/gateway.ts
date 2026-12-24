@@ -17,7 +17,7 @@ import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
 import { type Code, type Command, type Effect, Refused, type Web, canStandIn, effectsOn, forTheMachine, leftBehind, manifestOf, path, toFinish, toRelease, toRewind, toSave, truthOf } from "./ledger.ts";
 import { Lines, hungUp } from "./lines.ts";
-import { type Routes, Sender, crashPoint, filled, idPlaces, trueIds } from "./sender.ts";
+import { type Routes, Sender, askAtOnce, crashPoint, filled, idPlaces, trueIds } from "./sender.ts";
 import { Store } from "./store.ts";
 
 const LARGEST = 256 * 1024;
@@ -104,13 +104,33 @@ export function webOf(request: IncomingMessage, binary: boolean): Web {
 /** Which machine has this address now, by the worker's word and never by the caller's. */
 export type WhoIs = (address: string) => Promise<string | undefined>;
 
-/** `sites`: the routes that stand for a website, each called by the website's name. `relay`: the fingerprint of the
+/** What the sites say. A name alone, `api.example.com`, stands for a website, held as ever. `site:POST` names a
+ *  method whose requests to that site are **asked at once**: the request leaves as it is written down, and the
+ *  true answer comes back to the program — in pieces, if the site answers in pieces. Only a person who sets up
+ *  the gateway can name a site for this, for it is a hole dug in "nothing leaves", on purpose: what an agent
+ *  asks its model must leave, or no agent works inside the machine. A site may be named both ways, one method
+ *  at once and the rest held. */
+export function namedSites(sites: readonly string[]): { held: ReadonlySet<string>; once: ReadonlyMap<string, ReadonlySet<string>> } {
+  const held = new Set<string>();
+  const once = new Map<string, Set<string>>();
+  for (const entry of sites) {
+    const at = entry.lastIndexOf(":");
+    const [name, method] = at > 0 ? [entry.slice(0, at), entry.slice(at + 1).toUpperCase()] : [entry, ""];
+    if (method) (once.get(name) ?? once.set(name, new Set()).get(name)!).add(method);
+    else held.add(name);
+  }
+  return { held, once };
+}
+
+/** `sites`: the routes that stand for a website, each called by the website's name — or by `name:METHOD`, which
+ *  names a method that is asked at once instead of held (see `namedSites`). `relay`: the fingerprint of the
  *  site's own certificate, which the relay alone can present as a TLS client of ours — it is given the site's key,
  *  and a program without it is held the ordinary way and never given a guess. Left out, the door cannot tell, and
  *  every connection on a guessed site is answered as the relay's; the deployment always tells us. `told`: a program
  *  has the true answer after a wrong guess, so what waited behind that request may go on. */
 export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: readonly string[] = [], lines = new Lines(), relay?: string, told = (): void => {}): RequestListener {
-  const named = Object.keys(routes).filter((route) => !sites.includes(route));
+  const { held: heldSites, once } = namedSites(sites);
+  const named = Object.keys(routes).filter((route) => !heldSites.has(route) && !once.has(route));
   const held = (response: ServerResponse, segment: string | undefined, asked: (effect: Effect) => boolean): void => {
     crashPoint("after-held");
     // The machine's history moved while we were asking — a checkpoint took it, or an undo took the effect away.
@@ -123,8 +143,69 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
       effect.guess !== undefined ? { "x-undo": "held" } : undefined);
   };
 
+  /** A site that was named to be asked at once: what the program asked leaves now, as it is, and the true answer
+   *  comes back to the program as the site gives it — in pieces, if it gives it in pieces. It is written down
+   *  first, like every effect, so an undo names it: what an agent asks its model leaves even from a branch that
+   *  is undone, and the audit is how that is said, not hidden. The route's token, which only the gateway has,
+   *  goes out in place of whatever credential the program brought, which is left out and never reaches the site. */
+  const atOnce = async (site: string, machine: string, body: Buffer, request: IncomingMessage, response: ServerResponse): Promise<void> => {
+    const { ledger } = store;
+    const text = textOf(body);
+    const web = webOf(request, text === undefined);
+    const key = request.headers["idempotency-key"];
+    lines.follow(request.socket, MS.close);
+    // Written down before the first byte leaves, so a crash cannot lose what was asked, and an undo cannot hide it.
+    const event = store.run({
+      do: "ask", machine, ...(typeof key === "string" && key ? { key } : {}), route: site, body: text ?? body.toString("base64"), web, repeat: true, atOnce: true,
+    });
+    // This handler's own effect, as the guessed requests' is: by the key, on the history the caller stands on now.
+    const effect = event?.is === "asked" ? ledger.effects.get(event.effect)
+      : ledger.open.get(machine) !== undefined && typeof key === "string" ? effectsOn(ledger, ledger.open.get(machine)!).find((each) => each.key === key) : undefined;
+    if (effect === undefined)
+      return reply(response, 503, { error: "gate-closed", message: MOVED });
+
+    // What the site said, as it was written down: the program is given the true answer it may already hold.
+    const again = (): void => {
+      const said = truthOf(effect)!;
+      const where = said.indexOf(" ");
+      response.writeHead(Number(said.slice(0, where)), { "content-type": "application/json", connection: "close" }).end(said.slice(where + 1));
+    };
+    if (truthOf(effect) !== undefined) return again();
+    if (effect.state === "unknown")
+      return reply(response, 502, { error: "in-doubt", message: "this request left once, and nobody knows what came of it; a person must say (undo settle), and a new question is asked with a new key" });
+    if (effect.state === "sending") {
+      // Another request with this key is on its way: wait for its answer, as the guess's relay does.
+      await lines.until(() => hungUp(request.socket) || truthOf(effect) !== undefined, MS.gate);
+      return truthOf(effect) !== undefined ? again() : void response.destroy();
+    }
+    crashPoint("after-asked-once");
+
+    // Never sent, or asked for the first time: it goes out now. `sending` is on the disk before the first byte leaves.
+    store.run({ do: "send", effect: effect.id });
+    let started = false;
+    const piecewise = {
+      head: (status: number, type: string | undefined): void => {
+        started = true;
+        response.writeHead(status, { "content-type": type ?? "application/octet-stream", connection: "close" });
+      },
+      piece: (piece: string): void => {
+        if (!started) piecewise.head(200, "application/json");
+        response.write(piece);
+      },
+    };
+    const outcome = await askAtOnce(routes[site]!, effect, piecewise);
+    store.run({ do: "settle", effect: effect.id, ...outcome });
+    if (started) return void response.end();
+    // Nothing came of the site while the program still waited: it is not left with a silence.
+    const said = outcome.as === "unknown" ? 502 : Number(outcome.answer.slice(0, 3));
+    reply(response, said, { error: outcome.as === "unknown" ? "the site did not answer" : outcome.answer.slice(4) });
+  };
+
   /** From a program that knows nothing of us: it cannot be asked to try again, so where we can it waits instead. */
   const called = async (site: string, machine: string, body: Buffer, request: IncomingMessage, response: ServerResponse): Promise<void> => {
+    // A method that the person named for this site is asked at once, whatever it is: they named it.
+    const method = (request.method ?? "").toUpperCase();
+    if (once.get(site)?.has(method)) return atOnce(site, machine, body, request, response);
     if (!["POST", "PUT", "PATCH", "DELETE"].includes(request.method ?? "")) return reply(response, 403, { error: "not-held", message: `only what changes something is held; ${request.method} to ${site} is not let through` });
     const { ledger } = store;
     const { socket } = request;
@@ -215,7 +296,7 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
       // Asked after the body is in. A connection stays with the machine that opened it, whoever has the address later.
       const machine = await whoIs(address);
       const site = (request.headers.host ?? "").toLowerCase().replace(/:\d+$/, "");
-      if (machine !== undefined && sites.includes(site)) return await called(site, machine, body, request, response);
+      if (machine !== undefined && (heldSites.has(site) || once.has(site))) return await called(site, machine, body, request, response);
 
       const segment = machine === undefined ? undefined : store.ledger.open.get(machine);
       if (machine === undefined || segment === undefined) throw new Refused("unknown-machine", "this machine has no open history");
@@ -267,7 +348,12 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       if (request.method === "GET" && request.url === "/guesses") return reply(response, 200, { save: toSave(ledger), rewind: toRewind(ledger), finish: toFinish(ledger) });
       const checkpoint = /^\/checkpoints\/(\w+)$/.exec(request.url ?? "")?.[1];
       if (request.method === "GET" && checkpoint) {
-        return reply(response, 200, { path: path(ledger, checkpoint), releases: toRelease(ledger, checkpoint), manifest: manifestOf(ledger, checkpoint) });
+        // `asked`: what left at once, without a commit, from this history and before it — the audit of the sites
+        // a person named for this, which no undo takes back.
+        return reply(response, 200, {
+          path: path(ledger, checkpoint), releases: toRelease(ledger, checkpoint), manifest: manifestOf(ledger, checkpoint),
+          asked: effectsOn(ledger, checkpoint).filter((effect) => effect.atOnce),
+        });
       }
       const [, machine, back] = /^\/undone\/(\w+)\/(\w+)$/.exec(request.url ?? "") ?? [];
       if (request.method === "GET" && machine && back) return reply(response, 200, { left: leftBehind(ledger, machine, back) });

@@ -133,6 +133,63 @@ export async function deliver(route: Route, { id, web, body }: Effect, timeout =
   }
 }
 
+/** What the gateway gives the program of an answer asked at once: the status and the kind of the answer as they
+ *  come, so that an answer in pieces reaches the program in pieces, as `text/event-stream` must. */
+export interface Piecewise {
+  /** Called once, when the site's own answer starts. */
+  head(status: number, type: string | undefined): void;
+  /** Each piece, as it comes. */
+  piece(piece: string): void;
+}
+
+/** Asks a site that a person named to be asked at once, and gives each piece of the answer to `on` as it comes.
+ *  The pieces are put together here for the ledger, which keeps the first 2,000 characters, as `deliver` does:
+ *  the ledger is not a log of the world's answers. The token is the route's own, which only the gateway has —
+ *  what the program brought of its own was left out by the gateway, and never reaches the site. */
+export async function askAtOnce(route: Route, { id, web, body }: Effect, on: Piecewise, timeout = 300_000): Promise<Outcome> {
+  const token = route.token ? process.env[route.token] : undefined;
+  const keep = 2_000;
+  try {
+    return await new Promise<Outcome>((done, failed) => {
+      let answered = false;
+      const url = web ? new URL(new URL(route.url).origin + web.path) : new URL(route.url);
+      const sent = (url.protocol === "https:" ? https : http).request(
+        url,
+        {
+          method: web?.method ?? "POST",
+          headers: { ...(web?.headers ?? { "content-type": "application/json" }), "idempotency-key": id, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+          agent: false,
+          signal: AbortSignal.timeout(timeout),
+        },
+        (came) => {
+          answered = true;
+          on.head(came.statusCode!, came.headers["content-type"]);
+          came.setEncoding("utf8");
+          let text = "";
+          came.on("data", (piece: string) => {
+            on.piece(piece);
+            if (text.length < keep) text += piece;
+          });
+          came.once("end", () => done(classify(came.statusCode!, `${came.statusCode!} ${text.slice(0, keep)}`)));
+          came.once("error", failed);
+        },
+      );
+      // Node says nothing but "close" when the answer is one it does not take, such as 101.
+      sent.once("close", () => answered || failed(new Error("closed without an answer")));
+      sent.once("error", failed).end(Buffer.from(body, web?.binary ? "base64" : "utf8"));
+    });
+  } catch (error) {
+    return { as: "unknown", answer: error instanceof Error ? `${error.name}: ${error.message}` : String(error) };
+  }
+}
+
+/** What came of one attempt, as `deliver` says it: the receiver understood and said yes or no; anything else,
+ *  a timeout or a 5xx, may have happened. */
+const classify = (status: number, answer: string): Outcome =>
+  status >= 200 && status < 300
+    ? { as: "sent", answer }
+    : { as: status >= 400 && status < 500 && ![408, 409, 425, 429].includes(status) ? "rejected" : "unknown", answer };
+
 /** The true answer against the guess the program was given: the same in every field that matters, and nothing
  *  else. The fields the route lists as not mattering, such as a time or a request number, are left out of the
  *  comparison, and so are the places for made-up ids: the true answer is compared as the machine sees it, with

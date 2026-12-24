@@ -11,6 +11,7 @@
 | No key in the cluster file or the docs | The same search, and `infra/virtax-up.sh` read | Holds. The cluster file is made on the server, for its owner's eyes only |
 | Nothing leaves until a person commits | Kill-tests 3, 4, 5, 6 and 9 on a real virtax 0.1.19, on GitHub's servers, with the gateway and the undo killed on the way | Holds |
 | An agent's machine reaches the gateway and nothing else | Kill-test 3 asks from inside for an address outside, a name outside, the cloud's metadata and virtax's own API | Holds |
+| Nothing leaves until a person commits — except to the sites that a person named to be asked at once | [The gateway's tests](../test/gateway.test.ts): a site that is not named is still held, and so is every method that was not named; a named site's requests leave at once, and an answer that comes in pieces reaches the program in pieces; the key goes out from the gateway alone; a gateway killed after a request was written down and before it left sends nothing, and everything else stays held; what `undo review` counts is what the site received; the undo of a branch names what had already left | Holds, with the named exception — see below |
 | No known hole in what we install | `npm audit` | 0 |
 
 ## What we found and repaired
@@ -22,6 +23,22 @@
 - **A program that sent more than 256 KiB could miss the reason.** The gateway refused it with `413` and hung up while the program still sent,
   so some saw a broken connection and no answer. Nothing was held or sent by it. A test that failed now and then showed it. Now the answer
   is given at once, and the gateway hangs up when the program is done, after 32 MiB, or after 10 seconds.
+
+## The sites that are asked at once
+
+24 December 2026, for [#78](https://github.com/nikolas-sapa/virtax-hackathon/issues/78). This is the one exception to "nothing leaves until
+a person commits", and a person digs it themselves: in the gateway's set-up they name a site, and the methods of it, whose requests are
+**asked at once** — `SITES="api.anthropic.com:POST"` in `infra/up.sh`. What a program in the machine sends to such a site leaves the moment
+it is asked, and its true answer comes back, in pieces if the site answers in pieces.
+
+**The honest cost, plainly:** what an agent writes to its model leaves before anyone has reviewed it, and an undo of the branch does not
+take it back — the model has already read it. The gateway writes every such request down before the first byte leaves, so `undo review`
+says how many went out and to where, and an undo names what had already left; but saying so is all it can do.
+
+**The model's key stays in the gateway.** The route names a variable, as every route's credential does, and the gateway reads it there and
+puts it in the request itself. A machine is never given it. What a program brings of its own — an `authorization` header, a cookie — is
+left out, named in the audit, and never reaches the site. A machine that lies about where it is going gets nowhere: only a site that was
+named is asked at once, and every other request is held exactly as before.
 
 ## If the key to virtax leaks
 

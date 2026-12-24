@@ -1,6 +1,6 @@
 // The real gateway process with a real disk and a real receiver, killed with SIGKILL at each point that matters.
 import assert from "node:assert/strict";
-import { type ChildProcess, spawn } from "node:child_process";
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { type Server, createServer, request } from "node:http";
 import { type AddressInfo, connect } from "node:net";
@@ -11,29 +11,43 @@ import { type Effect, MOST } from "../src/ledger.ts";
 import { CONNECTIONS, guarded } from "../src/gateway.ts";
 import { operator } from "../src/operator.ts";
 
-/** The outside world: counts what arrives, by Idempotency-Key. */
-async function receiver(t: TestContext, answer: () => number = () => 200, said: () => string = () => "ok"): Promise<{ url: string; arrived: Map<string, string[]> }> {
+/** The outside world: counts what arrives, by Idempotency-Key, and what it was asked with. */
+async function receiver(t: TestContext, answer: () => number = () => 200, said: () => string = () => "ok", sse = false): Promise<{ url: string; arrived: Map<string, string[]>; with: Map<string, string[]> }> {
   const arrived = new Map<string, string[]>();
+  const withWhat = new Map<string, string[]>();
   const server: Server = createServer(async (asked, response) => {
     let body = "";
     for await (const chunk of asked) body += String(chunk);
     const key = String(asked.headers["idempotency-key"]);
     arrived.set(key, [...(arrived.get(key) ?? []), body]);
+    withWhat.set(key, [...(withWhat.get(key) ?? []), String(asked.headers["authorization"] ?? "")]);
+    // An answer in pieces, as a model gives one, with a pause between the pieces.
+    if (sse) {
+      response.writeHead(answer(), { "content-type": "text/event-stream" });
+      response.write("event: piece\n");
+      await new Promise((done) => setTimeout(done, 60));
+      response.write("data: one\n\n");
+      await new Promise((done) => setTimeout(done, 60));
+      response.write("data: two\n\n");
+      return void response.end();
+    }
     response.writeHead(answer()).end(said());
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   t.after(() => server.close());
-  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`, arrived };
+  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`, arrived, with: withWhat };
 }
 
 interface Gateway { process: ChildProcess; port: number; ended: Promise<unknown> }
 
-async function setUp(t: TestContext, options: { idempotent?: boolean; answer?: () => number; said?: () => string; guess?: string } = {}) {
+async function setUp(t: TestContext, options: { idempotent?: boolean; answer?: () => number; said?: () => string; guess?: string; sse?: boolean } = {}) {
   const home = mkdtempSync(join(tmpdir(), "undo-"));
-  const world = await receiver(t, options.answer, options.said);
+  const world = await receiver(t, options.answer, options.said, options.sse);
   const routes = JSON.stringify({
     pay: { url: world.url, idempotent: options.idempotent ?? false },
-    ...(options.guess === undefined ? {} : { "api.payments.example": { url: world.url, guess: options.guess, ignore: ["time"] } }),
+    // A site a person named to be asked at once: its route carries the token, as every route's credential does.
+    "api.model.example": { url: world.url, token: "MODEL_TOKEN" },
+    "api.payments.example": { url: world.url, ...(options.guess === undefined ? {} : { guess: options.guess, ignore: ["time"] }) },
   });
   const running: ChildProcess[] = [];
   t.after(() => {
@@ -41,7 +55,7 @@ async function setUp(t: TestContext, options: { idempotent?: boolean; answer?: (
     rmSync(home, { recursive: true });
   });
   const start = async (crashAt = "", sites = ""): Promise<Gateway> => {
-    const child = spawn(process.execPath, [join(import.meta.dirname, "gateway-process.ts"), home, routes, ...(sites ? ["", sites] : [])], { env: { ...process.env, UNDO_CRASH_AT: crashAt }, stdio: ["ignore", "pipe", "inherit"] });
+    const child = spawn(process.execPath, [join(import.meta.dirname, "gateway-process.ts"), home, routes, ...(sites ? ["", sites] : [])], { env: { ...process.env, UNDO_CRASH_AT: crashAt, MODEL_TOKEN: "test-model-key" }, stdio: ["ignore", "pipe", "inherit"] });
     running.push(child);
     const ended = new Promise((done) => child.once("exit", (_, signal) => done(signal)));
     const port = await new Promise<number>((done, failed) => {
@@ -50,7 +64,7 @@ async function setUp(t: TestContext, options: { idempotent?: boolean; answer?: (
     });
     return { process: child, port, ended };
   };
-  return { ...world, start, operate: operator(join(home, "operator.sock")) };
+  return { ...world, start, operate: operator(join(home, "operator.sock")), home };
 }
 
 /** Asks as a guest does. The test's whoIs takes the machine from a header. */
@@ -244,9 +258,9 @@ test("a refusal stops the ones after it", async (t) => {
 });
 
 /** Asks as a program in the machine does, through a website's name: the relay holds the key. */
-const siteAsk = (gateway: Gateway, machine: string, key: string | undefined, body = "{}"): Promise<{ status: number; text: string; undo: string | undefined }> =>
+const siteAsk = (gateway: Gateway, machine: string, key: string | undefined, body = "{}", site = "api.payments.example", path = "/v1/charges"): Promise<{ status: number; text: string; undo: string | undefined }> =>
   new Promise((done, failed) => {
-    const sent = request({ port: gateway.port, host: "127.0.0.1", path: "/v1/charges", method: "POST", headers: { host: "api.payments.example", ...(key === undefined ? {} : { "idempotency-key": key }), "x-test-machine": machine, "content-type": "application/json" } }, async (response) => {
+    const sent = request({ port: gateway.port, host: "127.0.0.1", path, method: "POST", headers: { host: site, ...(key === undefined ? {} : { "idempotency-key": key }), "x-test-machine": machine, "content-type": "application/json" } }, async (response) => {
       let text = "";
       for await (const chunk of response) text += String(chunk);
       done({ status: response.statusCode!, text, undo: response.headers["x-undo"] as string | undefined });
@@ -614,4 +628,161 @@ test("a person who names a true id that cannot stand in for ours puts the machin
   assert.equal((JSON.parse((await siteAsk(gateway, "b", "k1")).text) as { answer: string }).answer, '200 {"status":"paid","id":"7"}');
   assert.equal(arrived.get((await operate.ledger()).effects[1]!.id), undefined, "what was asked for with our id never left");
   assert.deepEqual((await operate.guesses()).rewind, []);
+});
+
+// --- A site that a person named to be asked at once (#78): the request leaves, the true answer comes back. ---
+
+/** Asks the model site, and keeps every piece of the answer as it arrives, with the kind of the answer. */
+const streamAsk = (gateway: Gateway, machine: string, key: string, body = "{}", site = "api.model.example"): Promise<{ status: number; type: string | undefined; pieces: string[]; text: string }> =>
+  new Promise((done, failed) => {
+    const sent = request({ port: gateway.port, host: "127.0.0.1", path: "/v1/messages", method: "POST", headers: { host: site, "idempotency-key": key, "x-test-machine": machine, "content-type": "application/json" } }, (response) => {
+      const pieces: string[] = [];
+      response.setEncoding("utf8");
+      response.on("data", (piece: string) => pieces.push(piece));
+      response.once("end", () => done({ status: response.statusCode!, type: response.headers["content-type"], pieces, text: pieces.join("") }));
+    });
+    sent.once("error", failed).end(body);
+  });
+
+test("a site named for it is asked at once, and a site that is not named is still held", async (t) => {
+  const { start, operate, arrived } = await setUp(t);
+  const gateway = await start("", "api.model.example:POST,api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const answer = await siteAsk(gateway, "a", "m1", JSON.stringify({ model: "claude-haiku-5-5" }), "api.model.example", "/v1/messages");
+  assert.equal(answer.status, 200, "the true answer came back at once, not a 202");
+  assert.equal(answer.text.trim(), "ok");
+  assert.equal(answer.undo, undefined, "no guess was served: this is the true answer");
+  assert.equal(arrived.size, 1, "the site was asked at once");
+  const effect = (await operate.ledger()).effects.find(({ key }) => key === "m1")!;
+  assert.equal(effect.state, "sent");
+  assert.equal(effect.atOnce, true);
+  assert.equal(effect.answer, "200 ok");
+
+  // A method the person did not name is held, as ever, even at the site that was named.
+  const kept = await new Promise((done, failed) => {
+    const sent = request({ port: gateway.port, host: "127.0.0.1", path: "/v1/other", method: "DELETE", headers: { host: "api.model.example", "idempotency-key": "m2", "x-test-machine": "a", "content-type": "application/json", "content-length": 2 } }, (response) => done(response.resume().statusCode));
+    sent.once("error", failed).end("{}");
+  });
+  assert.equal(kept, 202, "DELETE is not POST: it is held");
+  assert.equal(arrived.size, 1, "and it did not leave");
+  const held = (await operate.ledger()).effects.find(({ key }) => key === "m2")!;
+  assert.equal(held.state, "held");
+  assert.equal(held.atOnce, undefined);
+
+  const named = await new Promise((done, failed) => {
+    const sent = request({ port: gateway.port, host: "127.0.0.1", path: "/v1/models", method: "GET", headers: { host: "api.model.example", "x-test-machine": "a" } }, (response) => done(response.resume().statusCode));
+    sent.once("error", failed).end();
+  });
+  assert.equal(named, 403, "a GET changes nothing, so it is not let through, named site or not");
+});
+
+test("the model's key is never in the machine, and the program's own never reaches the site", async (t) => {
+  const { start, operate, arrived, with: withWhat } = await setUp(t);
+  const gateway = await start("", "api.model.example:POST");
+  await operate.run({ do: "begin", machine: "a" });
+  // The program brings a credential of its own, as a machine that was given one by mistake would: it is named
+  // in the audit and goes no further. The site is asked with the gateway's token, which only the gateway has.
+  const answer = await new Promise<{ status: number; text: string }>((done, failed) => {
+    const sent = request({ port: gateway.port, host: "127.0.0.1", path: "/v1/messages", method: "POST", headers: { host: "api.model.example", "idempotency-key": "m1", "x-test-machine": "a", "content-type": "application/json", authorization: "Bearer sk-machine-junk" } }, async (response) => {
+      let text = "";
+      for await (const chunk of response) text += String(chunk);
+      done({ status: response.statusCode!, text });
+    });
+    sent.once("error", failed).end("{}");
+  });
+  assert.equal(answer.status, 200);
+  const effect = (await operate.ledger()).effects.find(({ key }) => key === "m1")!;
+  const [authorization] = withWhat.get(effect.id)!;
+  assert.equal(authorization, "Bearer test-model-key", "the site was asked with the gateway's own token");
+  assert.doesNotMatch(answer.text, /test-model-key/, "the machine never sees the key");
+  assert.deepEqual(effect.web!.without, ["authorization"], "what the program brought of its own is named, and goes no further");
+  await seal(operate, "a");
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+  assert.equal(arrived.size, 1, "and committing sends nothing again: it left when it was asked");
+});
+
+test("a gateway killed after the request was written down and before it left: everything else is still held, and the audit is not lost", async (t) => {
+  const { start, operate, arrived } = await setUp(t);
+  const doomed = await start("after-asked-once", "api.model.example:POST");
+  await operate.run({ do: "begin", machine: "a" });
+  const dying = siteAsk(doomed, "a", "m1", "{}", "api.model.example", "/v1/messages");
+  await assert.rejects(dying, "the program's connection dies with the gateway");
+  await doomed.ended;
+  assert.equal(arrived.size, 0, "the question never left");
+
+  const gateway = await start("", "api.model.example:POST");
+  const held = await ask(gateway, "a", "p1", { euros: 5 });
+  assert.equal(held.status, 202, "everything that is not named for this is held as before");
+  assert.equal(arrived.size, 0);
+  // What was written down is on the disk: the audit, not the question.
+  const effect = (await operate.ledger()).effects.find(({ key }) => key === "m1")!;
+  assert.equal(effect.state, "approved", "written down, never sent");
+  assert.equal(effect.atOnce, true);
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  assert.deepEqual((await operate.checkpoint(checkpoint)).asked.map(({ id, state }) => [id, state]), [[effect.id, "approved"]], "undo review already shows it");
+
+  // Whoever asks again with the same key completes it: it never left, so this is not asking twice.
+  const again = await siteAsk(gateway, "a", "m1", "{}", "api.model.example", "/v1/messages");
+  assert.equal(again.status, 200);
+  assert.equal((await operate.ledger()).effects.find(({ key }) => key === "m1")!.state, "sent");
+  assert.equal(arrived.size, 1, "the site was asked once");
+});
+
+test("the count from undo review matches what was sent, and to where", async (t) => {
+  const { start, operate, arrived, home } = await setUp(t);
+  const gateway = await start("", "api.model.example:POST");
+  await operate.run({ do: "begin", machine: "a" });
+  await siteAsk(gateway, "a", "m1", JSON.stringify({ one: 1 }), "api.model.example", "/v1/messages");
+  await siteAsk(gateway, "a", "m2", JSON.stringify({ two: 2 }), "api.model.example", "/v1/messages");
+  await seal(operate, "a");
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  const { asked } = await operate.checkpoint(checkpoint);
+  assert.equal(asked.length, 2, "two were asked at once");
+  assert.deepEqual([...new Set(asked.map(({ route }) => route))], ["api.model.example"], "and the review says to where");
+  assert.equal(arrived.size, 2, "the count matches what the site received");
+  assert.deepEqual(asked.map(({ state }) => state), ["sent", "sent"]);
+  assert.equal((await operate.checkpoint(checkpoint)).releases.length, 0, "and none of it waits for a commit");
+
+  // What the person sees, in the words of the command line.
+  const review = spawnSync(process.execPath, [join(import.meta.dirname, "../src/cli.ts"), "review", checkpoint], { env: { PATH: process.env["PATH"], UNDO_SOCKET: join(home, "operator.sock") }, encoding: "utf8" });
+  assert.equal(review.status, 0, review.stderr);
+  assert.match(review.stdout, /ASKED AT ONCE, the site was named for this: 2 to api\.model\.example/, "how many went out, and to where");
+  assert.match(review.stdout, /asked at once/, "each of them, in full");
+});
+
+test("an answer that comes in pieces reaches the program in pieces, and the ledger keeps it whole", async (t) => {
+  const { start, operate, arrived } = await setUp(t, { sse: true });
+  const gateway = await start("", "api.model.example:POST");
+  await operate.run({ do: "begin", machine: "a" });
+  const answer = await streamAsk(gateway, "a", "m1", JSON.stringify({ stream: true }));
+  assert.equal(answer.status, 200);
+  assert.equal(answer.type, "text/event-stream", "the answer's own kind is the program's");
+  assert.deepEqual(answer.pieces, ["event: piece\n", "data: one\n\n", "data: two\n\n"], "each piece as it came, not one at the end");
+  const effect = (await operate.ledger()).effects.find(({ key }) => key === "m1")!;
+  assert.equal(effect.state, "sent");
+  assert.equal(effect.answer, "200 event: piece\ndata: one\n\ndata: two\n\n", "put together again, for the audit");
+  assert.equal(arrived.size, 1);
+});
+
+test("what left at once is named by the undo of the branch that asked for it", async (t) => {
+  const { start, operate, arrived } = await setUp(t);
+  const gateway = await start("", "api.model.example:POST");
+  await operate.run({ do: "begin", machine: "a" });
+  await seal(operate, "a");
+  const answer = await siteAsk(gateway, "a", "m1", "{}", "api.model.example", "/v1/messages");
+  assert.equal(answer.status, 200);
+  const held = await ask(gateway, "a", "p1", { euros: 5 });
+  assert.equal(held.status, 202);
+  await seal(operate, "a");
+  const [before] = (await operate.ledger()).segments.filter(({ state }) => state === "sealed").map(({ id }) => id);
+  await operate.run({ do: "undo", machine: "a", checkpoint: before! });
+  const { left } = await operate.undone("a", before!);
+  assert.deepEqual(left.map(({ key, state }) => [key, state]), [["m1", "sent"]], "the question that left at once is named, though the branch is gone");
+  const effect = (await operate.ledger()).effects.find(({ key }) => key === "m1")!;
+  assert.equal(effect.state, "sent", "the audit survives the undo");
+  assert.equal((await operate.ledger()).effects.find(({ key }) => key === "p1")!.state, "discarded", "what was only held did not leave, and is gone");
+  assert.equal(arrived.size, 1);
+  // `undo review` of a checkpoint names what was asked on it and before it; what was asked after it, on a
+  // branch that is gone, the undo itself names, as the deepEqual above says. The ledger forgets neither.
 });

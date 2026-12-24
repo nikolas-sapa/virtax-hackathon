@@ -6,7 +6,8 @@ An AI agent that can do real work can also do real damage: charge a card twice, 
 machine back to how it was. You cannot take back what it told the world.
 
 So here an agent works in a small virtual machine that can reach only our gateway. The gateway **holds** everything the agent sends:
-payments, orders, messages. You look at it and say yes, or you undo. After an undo the machine is back as it was, with everything in its
+payments, orders, messages — everything but what it sends to a site that you named to be asked at once, such as the model the agent thinks
+with. You look at it and say yes, or you undo. After an undo the machine is back as it was, with everything in its
 memory, and what it wanted to send never left.
 
 ![A stuck shop is copied three times while it runs. One copy loses the orders, one would charge people twice, one is right. Only the right one's payments reach the payment company.](docs/picture.svg)
@@ -142,7 +143,9 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 
 ## What it promises
 
-1. Nothing leaves that was not committed, and a commit releases exactly what was reviewed.
+1. Nothing leaves that was not committed, and a commit releases exactly what was reviewed. The one exception, which a person digs on
+   purpose: to a site they named to be **asked at once**, a request leaves the moment it is asked — what an agent writes to its model —
+   and no undo takes it back. Every such request is written down, and `undo review` says how many went out and to where.
 2. An effect discarded by an undo never leaves. One that had already left is named by the undo.
 3. At most one branch is committed at a time. Only an undo, which names what has left, can give up a committed one.
 4. The effects before a checkpoint are exactly those the machine remembers there.
@@ -153,6 +156,10 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 **And what it does not:**
 
 - What was sent stays sent. If the third of five fails, two have left and the rest wait for you.
+- **A site named to be asked at once is a hole in "nothing leaves", dug on purpose.** The agent's questions to its model leave at once,
+  before anyone has reviewed them, and an undo of a branch does not take them back — the model has already read them. The audit names
+  every one and where it went, and the model's key stays in the gateway, so the machine never has it. But what the agent said, the model
+  has heard, whatever you undo. Name only sites that can be trusted with what the agent may ever think.
 - **A "no" blocks everything behind it** until you say `undo pass`, unless the program has already heard it.
 - Only what goes through the gateway is held. That is HTTP and HTTPS, not a mail server or a database outside the machine.
 - A machine can be saved 63 times, and each guess uses one. So it is not for long work yet.

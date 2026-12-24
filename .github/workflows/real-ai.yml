@@ -5,9 +5,8 @@ on:
   workflow_dispatch:
     inputs:
       models:
-        description: "haiku: a cheap trial with one copy. all: the whole demo, with Opus, Sonnet and Haiku"
-        type: choice
-        options: [haiku, all]
+        description: "haiku: a cheap trial with one copy. opus, sonnet, haiku, with commas for more than one. all: the whole demo, with Opus, Sonnet and Haiku"
+        type: string
         default: haiku
 permissions:
   contents: read
@@ -36,7 +35,10 @@ jobs:
           source .virtax/env
           echo "::add-mask::$VIRTAX_API_KEY"
           export AGENT=yes
-          if [ "$MODELS" = all ]; then demo/rehearse.sh; else AGENT_MODELS=claude-haiku-5-5 killtests/04-three-copies.sh; fi
+          if [ "$MODELS" = all ]; then demo/rehearse.sh; else
+            # haiku,sonnet becomes the models' full names, one copy each, cheapest first.
+            AGENT_MODELS=$(printf '%s\n' "$MODELS" | tr ',' ' ' | sed -E 's/\bhaiku\b/claude-haiku-5-5/g; s/\bsonnet\b/claude-sonnet-5-6/g; s/\bopus\b/claude-opus-5-6/g') killtests/04-three-copies.sh
+          fi
       - name: What it cost
         if: always()
         run: |

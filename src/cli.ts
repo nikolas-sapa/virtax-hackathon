@@ -9,7 +9,7 @@ const USAGE = `undo start NAME IMAGE [-- ARGS…]     start an agent's machine t
                                      run programs that call websites in it once this has returned
 undo checkpoint MACHINE [LABEL]      save the machine, memory included
 undo ls                              checkpoints, machines and effects
-undo review CHECKPOINT [--json]      what a commit would release, in full
+undo review CHECKPOINT [--json]      what a commit would release, in full, and what was asked at once
 undo commit CHECKPOINT MANIFEST      release exactly what was reviewed, and give up every other branch
 undo back MACHINE CHECKPOINT         put the machine back, and discard what it asked for since
 undo fork CHECKPOINT                 another machine from there, on a branch of its own
@@ -69,12 +69,21 @@ switch (verb) {
     break;
   }
   case "review": {
-    const { releases, manifest } = await gateway.checkpoint(need(0));
+    const { releases, manifest, asked } = await gateway.checkpoint(need(0));
     if (rest.includes("--json")) {
-      console.log(JSON.stringify({ releases, manifest }));
+      console.log(JSON.stringify({ releases, manifest, asked }));
       break;
     }
     console.log(releases.map(line).join("\n") || "  nothing");
+    // What left at once, without this commit and without any: the sites a person named for this. It is not
+    // released here — it already left, and no undo of a branch takes it back, so it is named wherever the
+    // history is read.
+    const atOnce = asked ?? [];
+    if (atOnce.length) {
+      const where = [...atOnce.reduce((count, { route }) => count.set(route, (count.get(route) ?? 0) + 1), new Map<string, number>())];
+      console.log(`\nASKED AT ONCE, the site was named for this: ${where.map(([site, count]) => `${count} to ${site}`).join(", ")}`);
+      console.log(atOnce.map(line).join("\n"));
+    }
     console.log(`\nundo commit ${need(0)} ${manifest}`);
     break;
   }

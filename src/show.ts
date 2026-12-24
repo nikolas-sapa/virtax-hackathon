@@ -10,9 +10,10 @@ export const shown = (text: string): string =>
     .replace(/ {4,}/g, (spaces) => `<${spaces.length} spaces>`);
 /** Rows that no terminal of 80 columns wraps: a row it wrapped would go on without its mark. */
 export const rows = (text: string): string[] => text.match(/[\u1100-\u{10ffff}]/u.test(text) ? /.{1,35}/gu : /.{1,70}/gu) ?? [];
-export const line = ({ id, state, passed, route, repeats, like, guess, ignored, verdict, made, truth, web, body }: Effect): string =>
+export const line = ({ id, state, passed, route, repeats, like, guess, ignored, verdict, made, truth, web, atOnce, body }: Effect): string =>
   [
-    `  ${id}  ${state}${passed ? ", passed over" : ""}  ${route}`,
+    `  ${id}  ${state}${passed ? ", passed over" : ""}  ${route}${atOnce ? ", asked at once" : ""}`,
+    ...(atOnce ? ["    THE SITE WAS NAMED TO BE ASKED AT ONCE: this left without a commit, and no undo takes it back"] : []),
     ...(repeats ? [`    REPEATS ${repeats}, which already left`] : []),
     ...(like ? [`    SAME AS ${like}: meant twice, or the program lost the answer and asked again`] : []),
     ...(verdict !== undefined ? [`    THE GUESS WAS ${verdict.toUpperCase()}: the true answer ${verdict === "right" ? "was what was guessed" : "was not what was guessed"}`] : []),
