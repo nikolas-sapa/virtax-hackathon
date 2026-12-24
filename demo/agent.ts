@@ -1,5 +1,5 @@
 // A real AI agent repairs the jammed shop in one copy of its machine. It is told the goal, the shop's status and live.ts,
-// and nothing else: what is wrong, and how the shop works inside, it has to find out by itself.
+// and nothing else. The status names the error. How the shop works inside, and the repair, it has to find out by itself.
 //
 //   node demo/agent.ts MACHINE [MODEL]     needs credentials for the Claude API, and costs a little
 //

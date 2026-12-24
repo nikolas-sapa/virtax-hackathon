@@ -99,7 +99,7 @@ What to say and to show, word for word, is in [doc 17](17-video-and-submission.m
 1. **0:00** A shop knows nothing of us. It charges cards at a website, is told "paid" at once, and sends parcels. One order jams it. 16 orders
    are in its memory and in no file: a restart would lose them. The payment company has heard nothing.
 2. **0:30** Three copies of the running machine, at once: the same process, the same orders. An AI agent works in each, each a different model. It
-   is told the goal and has to find out what is wrong. The same check judges every copy, and one that is right is kept. (The script
+   is told the goal and sees the error, and has to find the repair. The same check judges every copy, and one that is right is kept. (The script
    says yes in the person's place, here and in 5. Enter only sets the pace.)
 3. **1:15** While its payments go out, kill the gateway. Another one finishes the work.
 4. **1:40** One card is really declined, long after the shop sent that parcel. Nobody runs a command: the machine goes back to the moment it
