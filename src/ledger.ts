@@ -295,20 +295,26 @@ export const unreplaced = (ledger: Ledger, effect: Effect): string | undefined =
 const wentOn = (ledger: Ledger, effect: Effect): Segment | undefined =>
   [...ledger.segments.values()].find(({ parent, machine }) => parent === effect.segment && machine === effect.machine);
 
+/** Whether the history up to `checkpoint` went on from this guess, and the machine that asked has not heard the truth. */
+const onItsGuess = (ledger: Ledger, effect: Effect, checkpoint: string): boolean => {
+  const line = effect.heard ? undefined : wentOn(ledger, effect);
+  return line !== undefined && path(ledger, checkpoint).includes(line);
+};
+
 /** The effect to send next: the oldest approved one whose history has none on its way, refused, in doubt, or
  *  guessed wrong and not yet told to a program. A wrong guess stops the ones after it whatever its status, even a
  *  "200". Once a program has the true answer, it stops them no longer, even if it is a refusal: the program knows.
- *  What was asked for on the guess itself was approved on a false belief, and never leaves. */
+ *  What was asked for on the guess itself was approved on a false belief, and never leaves. A person's no was never sent,
+ *  so it stops only that: its program may have given up long ago, and then nobody would ever be told. */
 export function nextToSend(ledger: Ledger): Effect | undefined {
   const stuck = (effect: Effect): boolean =>
     unreplaced(ledger, effect) !== undefined ||
     effectsOn(ledger, effect.segment).some((before) => {
-      const { state, passed, verdict, told, heard } = before;
+      const { state, passed, verdict, told, refused } = before;
       if (state === "sending" || state === "unknown") return true;
       if (verdict !== "wrong") return state === "rejected" && !passed;
-      if (!told) return true;
-      const line = heard ? undefined : wentOn(ledger, before);
-      return line !== undefined && path(ledger, effect.segment).includes(line);
+      if (!told && refused === undefined) return true;
+      return onItsGuess(ledger, before, effect.segment);
     });
   return [...ledger.effects.values()].find((effect) => effect.state === "approved" && !stuck(effect));
 }
@@ -460,6 +466,9 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
     case "commit": {
       if (segmentOf(ledger, command.checkpoint).state !== "sealed") throw new Refused("wrong-state", `${command.checkpoint} is not a checkpoint one can commit`);
       if (manifestOf(ledger, command.checkpoint) !== command.manifest) throw new Refused("manifest-changed", "what this commit releases is not what was reviewed");
+      // It would give up the other branches for one that is about to go back itself.
+      const no = effectsOn(ledger, command.checkpoint).find((effect) => effect.refused !== undefined && onItsGuess(ledger, effect, command.checkpoint));
+      if (no) throw new Refused("wrong-state", `a person said no to ${no.id}, and ${command.checkpoint} went on as if it had been done: its machine goes back first`);
       // One history becomes real, so every branch that left it before this checkpoint is given up.
       const way = new Set(path(ledger, command.checkpoint).map((segment) => segment.id));
       const others = [...ledger.segments.values()].filter(

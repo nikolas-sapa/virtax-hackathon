@@ -590,6 +590,7 @@ test("a person says no to one request, and the gateway is killed before anyone h
   const gateway = await start("", "api.payments.example");
   assert.deepEqual((await operate.guesses()).rewind, [{ effect: id, checkpoint: moment, machines: ["a"], refused: true }], "the next one knows of it, and which machine must hear it");
   await assert.rejects(operate.run({ do: "commit", checkpoint: last, manifest }), /not what was reviewed/, "a commit that was reviewed before the no comes too late");
+  await assert.rejects(operate.run({ do: "commit", checkpoint: last, manifest: (await operate.checkpoint(last)).manifest }), /its machine goes back first/, "and what was built on it cannot be committed at all");
   await assert.rejects(operate.run({ do: "refuse", effect: id, reason: "again" }), /only what is still held/);
   await operate.run({ do: "undo", machine: "a", checkpoint: moment });
   await operate.run({ do: "bind", checkpoint: moment, machine: "b", insteadOf: "a" });
@@ -620,6 +621,32 @@ test("a no to a request whose program still waits is its answer at once, and not
   assert.deepEqual((await operate.guesses()).save, [], "nobody waits for a save any more");
   await seal(operate, "a");
   assert.deepEqual((await operate.guesses()).rewind, []);
+});
+
+test("a no to a request whose program has given up does not hold up what the machine asks for later", async (t) => {
+  const { start, operate, arrived } = await setUp(t, { guess: JSON.stringify({ status: "paid" }), said: () => '{"status":"paid"}' });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  // It asks, and hangs up before the machine is saved. Nobody will ever ask for this again.
+  await new Promise<void>((done) => {
+    const sent = request({ port: gateway.port, host: "127.0.0.1", path: "/", method: "POST", headers: { host: "api.payments.example", "idempotency-key": "gone", "x-test-machine": "a" } });
+    sent.once("error", () => done()).end("{}");
+    void (async () => { while ((await operate.ledger()).effects.length < 1) await soon(); sent.destroy(); })();
+  });
+  await operate.run({ do: "refuse", effect: (await effectOf(operate, "gone")).id, reason: "no" });
+  await seal(operate, "a");
+  const [moment] = (await operate.ledger()).segments.map(({ id }) => id) as [string];
+  await operate.run({ do: "undo", machine: "a", checkpoint: moment });
+  await operate.run({ do: "bind", checkpoint: moment, machine: "b", insteadOf: "a" });
+  const later = siteAsk(gateway, "b", "later");
+  while ((await operate.ledger()).effects.length < 2) await soon();
+  await seal(operate, "b");
+  await later;
+  const checkpoint = (await effectOf(operate, "later")).segment;
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+  for (let tries = 0; tries < 100 && arrived.size < 1; tries++) await soon();
+  assert.equal((await effectOf(operate, "later")).state, "sent");
+  assert.deepEqual([...arrived.keys()].length, 1);
 });
 
 test("nobody can say no to a request whose program would never hear it", async (t) => {

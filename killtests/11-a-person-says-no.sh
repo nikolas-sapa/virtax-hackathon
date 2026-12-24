@@ -66,7 +66,8 @@ late=$(head -1 "$RESULTS/earlier" | jq -r .id)
 if undo refuse "$late" "too late" 2>"$RESULTS/late.said"; then late=taken; else late=refused; fi
 check "a no that comes after the commit is refused, and the person is told so" "refused 1" "$late $(grep -c 'only what is still held can be refused' "$RESULTS/late.said" || true)"
 rewind=$(watched | sed -n "s/.*$no was refused by a person: .* in \([0-9]*\) ms\$/\1/p" | tail -1)
-holds "the watcher put it back" test -n "$rewind"
+# Killed in the middle of the undo, it is finished by the next look, which says so without a time.
+holds "the watcher put it back" test -n "$rewind$(watched | grep 'an undo that was cut short is finished' || true)"
 
 finish "$(jq -n --argjson again "$again" --argjson rewind "${rewind:-null}" --arg model "$([ -n "$AGENT" ] && echo "$model" || echo stand-in)" \
     --argjson cost "$([ -n "$AGENT" ] && jq -s 'map(select(.type == "result") | .total_cost_usd)' "$RESULTS/before.jsonl" "$RESULTS/after.jsonl" || echo null)" \

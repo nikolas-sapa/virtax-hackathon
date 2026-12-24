@@ -255,6 +255,7 @@ test("a person says no to two requests of one agent, and it goes back once, to t
   const [one, two, three] = moments as [typeof moments[0], typeof moments[0], typeof moments[0]];
   await gateway.run({ do: "refuse", effect: three.effect, reason: "not this one" });
   await gateway.run({ do: "refuse", effect: two.effect, reason: "nor this one" });
+  assert.deepEqual((await gateway.guesses()).rewind.map(({ effect }) => effect), [two.effect], "going back to the first gives up the other too");
 
   const { did } = await once(gateway, controller);
   assert.equal(did.length, 1);

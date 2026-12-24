@@ -80,6 +80,9 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
     if (event?.is === "undone") for (const segment of event.void) abandoned.add(segment);
     if (command.do === "commit" && event) for (const [id] of command.manifest.matchAll(/eff_\d+/g)) {
       assert.ok(!saidNo.has(id), `${id} was committed after a person had said no to it`);
+      const effect = ledger.effects.get(id)!;
+      const built = effectsOn(ledger, effect.segment).find((before) => saidNo.has(before.id) && before.key !== undefined && believed.get(id)!.includes(before.key));
+      assert.ok(built === undefined, `${id} was committed, and its program asked for it believing that ${built?.id} was done, which a person had refused`);
       released.add(id);
     }
     if (event) record(event);
@@ -472,7 +475,8 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
     for (const effect of ledger.effects.values()) {
       if (!arrivals.has(effect.id) || effect.verdict === "wrong") continue;
       const stopped = effectsOn(ledger, effect.segment).find((before) =>
-        before.id !== effect.id && before.verdict === "wrong" && !before.told && (wrongAt.get(before.id) ?? Infinity) < arrivedAt.get(effect.id)!);
+        // A person's no was never sent, and stops only what was asked for on its guess: see `arrive`.
+        before.id !== effect.id && !saidNo.has(before.id) && before.verdict === "wrong" && !before.told && (wrongAt.get(before.id) ?? Infinity) < arrivedAt.get(effect.id)!);
       assert.ok(stopped === undefined, `${effect.id} arrived after ${stopped?.id} was known wrong, and was not told the truth`);
     }
   }
@@ -488,6 +492,8 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
   }
   // The watcher comes by until it has nothing to do. Then no program holds a wrong guess, in whatever copy it runs. One round
   // is enough, unless a person said no to an earlier request while an undo was half done: each round goes further back.
+  watch();
+  if (fault === "none" && saidNo.size === 0) assert.deepEqual(toRewind(ledger), [], "one round of the watcher puts everything right");
   for (let rounds = ledger.segments.size; rounds > 0 && toRewind(ledger).length; rounds--) watch();
   if (fault === "none") assert.deepEqual(toRewind(ledger), [], "the watcher puts everything right");
   for (const guest of guests.values()) {
