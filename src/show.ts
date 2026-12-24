@@ -28,6 +28,10 @@ export const line = ({ id, state, passed, route, repeats, like, guess, ignored, 
     ...rows(shown(body)).map((row) => `    | ${row}`),
   ].join("\n");
 
+/** What was never held, because a person let that website be asked at once. */
+export const atOnceAccount = (atOnce: Readonly<Record<string, number>>, indent = "  "): string =>
+  Object.entries(atOnce).map(([what, times]) => `${indent}ASKED AT ONCE, and not held: ${times} × ${shown(what)}`).join("\n");
+
 /** What `undo back` says, and the watcher says too: the effects that had already left when the machine went back,
  *  and that no undo can take back. */
 export const leftAccount = (left: readonly Effect[]): string =>

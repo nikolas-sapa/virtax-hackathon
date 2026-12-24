@@ -16,14 +16,14 @@ import type { Operator } from "../src/operator.ts";
 import { Watcher } from "../src/watcher.ts";
 import { Store } from "../src/store.ts";
 
-async function setUp(t: TestContext, relay?: { script: string; cert: string; key: string }, exec?: { code?: number; errors?: string }) {
+async function setUp(t: TestContext, relay?: { script: string; cert: string; key: string }, exec?: { code?: number; errors?: string }, atOnce: string[] = []) {
   const home = mkdtempSync(join(tmpdir(), "undo-"));
   const ran: string[] = [];
   let answered: { output?: string; errors?: string; code?: number } = { output: "0\n", ...exec };
   const cluster = await control({ exec: ({ machine, command, user }) => (ran.push(`${machine} ${command.join(" ")} ${user ?? "root"}`), answered) });
   const client = await connect({ endpoint: "api.virtax.example", apiKey: "test" });
   const store = new Store(join(home, "ledger.db"));
-  const guest = { address: "10.64.255.200", sites: ["a.example", "b.example"], ca: "OUR CA\n", cut: Buffer.from("the program").toString("base64"), ...(relay === undefined ? {} : { relay }) };
+  const guest = { address: "10.64.255.200", sites: ["a.example", "b.example", ...atOnce], atOnce, ca: "OUR CA\n", cut: Buffer.from("the program").toString("base64"), ...(relay === undefined ? {} : { relay }) };
   const server = createServer(operatorsDoor(store, new Sender(store, {}), guest));
   await new Promise<void>((done) => server.listen(join(home, "operator.sock"), done));
   const said: string[] = [];
@@ -188,6 +188,13 @@ test("a machine of another image has the relay in it before its first checkpoint
   // The checkpoint of such a machine saves it with the relay inside: on a real virtax a copy of it runs the
   // relay again, which kill-test 6 does.
   await controller.checkpoint(agent.id);
+});
+
+test("a website that is asked at once is never at the relay, but at the gateway itself", async (t) => {
+  const { agent, files } = await setUp(t, { script: "the relay", cert: "THE CERT", key: "THE KEY" }, undefined, ["model.example"]);
+  const hosts = Buffer.from(files(agent.id).get("/etc/hosts")!.bytes!).toString();
+  assert.match(hosts, /^127\.0\.0\.2 a\.example b\.example$/m);
+  assert.match(hosts, /^10\.64\.255\.200 model\.example$/m);
 });
 
 test("a machine whose image cannot run the relay is started without it, and said so", async (t) => {
