@@ -107,5 +107,6 @@ What to say and to show, word for word, is in [doc 17](17-video-and-submission.m
 5. **2:10** A second look, and the rest is released. The log is exact: 15 payments, 1 declined, no parcel for that order.
 6. **2:30** What it does not promise, and how to run it.
 
-If the AI is away on the day, the same command without `AGENT=yes` shows the same with three fixes of ours, and we say so. **No real model has
-run it yet:** so far a stand-in that costs nothing has answered in its place (`killtests/model.ts`). The screen only reads, and adds nothing else.
+If the AI is away on the day, the same command without `AGENT=yes` shows the same with three fixes of ours, and we say so. Real models
+have run it four times on GitHub's servers since 24 December, and [every run passed](16-numbers.md#with-real-ai-models). None has run on our own yet. Our checks use
+a stand-in that costs nothing (`killtests/model.ts`). The screen only reads, and adds nothing else.

@@ -1,0 +1,215 @@
+{
+  "test": "09-declined, with AGENT=yes",
+  "what": "four runs with real models, each on a GitHub server of its own. What was found is in our words, from each run's log",
+  "dollars_in_all": 0.56,
+  "runs": [
+    {
+      "run": "51594481967",
+      "at": "2026-12-24T13:29:59Z",
+      "host": {
+        "cpu": "Intel(R) Xeon(R) 6975P-C",
+        "cpus": 4,
+        "kernel": "7.0.0-1021-aws",
+        "virtualization": "amazon"
+      },
+      "virtax": "0.1.19",
+      "pass": true,
+      "copies": {
+        "claude-opus-5-6": {
+          "found": "right",
+          "answers": 6,
+          "input": 14,
+          "cache_write": 6890,
+          "cache_read": 22412,
+          "output": 1752,
+          "dollars": 0.074
+        },
+        "claude-sonnet-5-6": {
+          "found": "right",
+          "answers": 7,
+          "input": 16,
+          "cache_write": 7562,
+          "cache_read": 27717,
+          "output": 2430,
+          "dollars": 0.046
+        },
+        "claude-haiku-5-5": {
+          "found": "right when it was judged. A check of its own was still waiting, and would have killed its shop 15 seconds after it was started",
+          "answers": 8,
+          "input": 18,
+          "cache_write": 9050,
+          "cache_read": 40055,
+          "output": 3692,
+          "dollars": 0.0034
+        }
+      },
+      "numbers": {
+        "orders": 16,
+        "declined_order": 9,
+        "ms_for_each_order_on_a_guess": 711,
+        "saves_for_a_guess": 47,
+        "save_ms": {
+          "median": 90,
+          "slowest": 968
+        },
+        "rewind_ms": 237
+      }
+    },
+    {
+      "run": "51595169999",
+      "at": "2026-12-24T13:36:02Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "virtax": "0.1.19",
+      "pass": true,
+      "copies": {
+        "claude-opus-5-6": {
+          "found": "right",
+          "answers": 7,
+          "input": 16,
+          "cache_write": 6772,
+          "cache_read": 27908,
+          "output": 1908,
+          "dollars": 0.0777
+        },
+        "claude-sonnet-5-6": {
+          "found": "right",
+          "answers": 9,
+          "input": 20,
+          "cache_write": 6871,
+          "cache_read": 31978,
+          "output": 2551,
+          "dollars": 0.0459
+        },
+        "claude-haiku-5-5": {
+          "found": "its shop was dead, killed by a check of its own. It said that the shop was running",
+          "answers": 8,
+          "input": 18,
+          "cache_write": 8341,
+          "cache_read": 33197,
+          "output": 3538,
+          "dollars": 0.0031
+        }
+      },
+      "numbers": {
+        "orders": 16,
+        "declined_order": 14,
+        "ms_for_each_order_on_a_guess": 814,
+        "saves_for_a_guess": 39,
+        "save_ms": {
+          "median": 132,
+          "slowest": 737
+        },
+        "rewind_ms": 535
+      }
+    },
+    {
+      "run": "51595194731",
+      "at": "2026-12-24T13:40:08Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "virtax": "0.1.19",
+      "pass": true,
+      "copies": {
+        "claude-opus-5-6": {
+          "found": "right",
+          "answers": 7,
+          "input": 16,
+          "cache_write": 10469,
+          "cache_read": 46524,
+          "output": 2395,
+          "dollars": 0.1096
+        },
+        "claude-sonnet-5-6": {
+          "found": "right",
+          "answers": 11,
+          "input": 24,
+          "cache_write": 7204,
+          "cache_read": 41242,
+          "output": 2760,
+          "dollars": 0.0498
+        },
+        "claude-haiku-5-5": {
+          "found": "right",
+          "answers": 8,
+          "input": 18,
+          "cache_write": 6876,
+          "cache_read": 27239,
+          "output": 3189,
+          "dollars": 0.0027
+        }
+      },
+      "numbers": {
+        "orders": 16,
+        "declined_order": 14,
+        "ms_for_each_order_on_a_guess": 850,
+        "saves_for_a_guess": 36,
+        "save_ms": {
+          "median": 115.5,
+          "slowest": 751
+        },
+        "rewind_ms": 500
+      }
+    },
+    {
+      "run": "51598227570",
+      "at": "2026-12-24T13:54:24Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "virtax": "0.1.19",
+      "pass": true,
+      "copies": {
+        "claude-opus-5-6": {
+          "found": "right",
+          "answers": 5,
+          "input": 12,
+          "cache_write": 8974,
+          "cache_read": 23832,
+          "output": 1832,
+          "dollars": 0.0863
+        },
+        "claude-sonnet-5-6": {
+          "found": "right",
+          "answers": 7,
+          "input": 16,
+          "cache_write": 8870,
+          "cache_read": 32434,
+          "output": 2926,
+          "dollars": 0.0547
+        },
+        "claude-haiku-5-5": {
+          "found": "its shop was dead, killed by a check of its own. It said so itself",
+          "answers": 11,
+          "input": 24,
+          "cache_write": 14410,
+          "cache_read": 87794,
+          "output": 6451,
+          "dollars": 0.0059
+        }
+      },
+      "numbers": {
+        "orders": 16,
+        "declined_order": 14,
+        "ms_for_each_order_on_a_guess": 896,
+        "saves_for_a_guess": 40,
+        "save_ms": {
+          "median": 120,
+          "slowest": 752
+        },
+        "rewind_ms": 441
+      }
+    }
+  ]
+}
