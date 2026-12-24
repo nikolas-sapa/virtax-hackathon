@@ -1,0 +1,9 @@
+<!-- provenance: pasted verbatim from #virtax-hackathon on the boxd Discord, 2026-12-24, answer by the virtax maintainers to our three questions (issue #7). Text below is unmodified. -->
+
+Hi! Thanks for trying it on GCP.
+
+Points: there's no cap on points. The limit is 64 memory layers per machine, and each capture adds one. Up to 0.1.19, layers held by the machine's own points were never merged, so it stopped at the 64th capture and removing older points didn't help. Fixed in 0.1.20, which isn't out yet but is coming later today: you can then capture indefinitely and kept points stay valid. Removing old points of a live machine is supported (vx point remove). No automatic pruning yet; keep the last N yourself for now. Note: points captured while the machine said its capture "is tried again" can hold a disk slightly older than their memory (also fixed in 0.1.20), so retake any that must be exact.
+
+Rollback: routing a port breaks connections already open through it. It isn't a clean hangup: the client sees a reset or a timeout on its next send. That happens at the route, not when the old machine is removed. There's no built-in drain today. Pattern: start the replacement, let the old version finish what's in flight, route, then remove. Clients should reconnect and retry, with idempotent requests.
+
+Capture latency: yes, it's bound by the pool. Our 0.118 s is "until the point is ready" (memory and disks in the pool) on NVMe over TCP; the machine is only held still for an instant. On one server the pool is a file on the server's disk, and every write lands there twice (local store, then pool). pd-standard gives roughly 12 MB/s at 100 GB and pd-balanced roughly 28, which fits your 18 s and 3 s. Use pd-ssd, Hyperdisk or local SSD, and size up. A zonal Cloud Storage bucket as the pool also works: https://docs.virtax.dev/setup/google-zonal-pool
