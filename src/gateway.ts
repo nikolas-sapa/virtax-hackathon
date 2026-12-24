@@ -28,6 +28,8 @@ export const CONNECTIONS = 128;
 /** How long an ordinary program waits for a checkpoint to end, a checkpoint for programs to read their answers, and we
  *  for a program to close its connection once it has its answer. */
 const MS = { gate: 30_000, quiet: 2_000, close: 10_000 };
+/** What a caller is told when the history its request stood on has moved — a checkpoint took it, or an undo did: ask again. */
+const MOVED = "the machine's history moved while this was asked; ask again";
 const STATUS: Record<Code, number> = {
   // 503: ask again. A machine just started from a point runs for a moment before it is bound to its history.
   "unknown-machine": 503, "gate-closed": 503,
@@ -108,11 +110,15 @@ export type WhoIs = (address: string) => Promise<string | undefined>;
  *  has the true answer after a wrong guess, so what waited behind that request may go on. */
 export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: readonly string[] = [], lines = new Lines(), relay?: string, told = (): void => {}): RequestListener {
   const named = Object.keys(routes).filter((route) => !sites.includes(route));
-  const held = (response: ServerResponse, segment: string, asked: (effect: Effect) => boolean): void => {
+  const held = (response: ServerResponse, segment: string | undefined, asked: (effect: Effect) => boolean): void => {
     crashPoint("after-held");
-    const effect = effectsOn(store.ledger, segment).findLast(asked)!;
+    // The machine's history moved while we were asking — a checkpoint took it, or an undo took the effect away.
+    // There is nothing here to hold on to: the caller is told to ask again, instead of a crash it cannot read.
+    const effect = segment === undefined ? undefined : effectsOn(store.ledger, segment).findLast(asked);
+    if (effect === undefined)
+      return reply(response, 503, { error: "gate-closed", message: MOVED });
     // On a route that names a guess, the mark tells the relay to wait and ask again: the true answer is still to come.
-    reply(response, 202, { status: effect.state, effect_id: effect.id, message: "held outside this machine; it leaves when a person commits it" },
+    return reply(response, 202, { status: effect.state, effect_id: effect.id, message: "held outside this machine; it leaves when a person commits it" },
       effect.guess !== undefined ? { "x-undo": "held" } : undefined);
   };
 
@@ -148,7 +154,7 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
 
     if (guess === undefined || !relayed) {
       lines.took(machine, socket);
-      return held(response, ledger.open.get(machine)!, (effect) => (key ? effect.key === key : effect.key === undefined));
+      return held(response, ledger.open.get(machine), (effect) => (key ? effect.key === key : effect.key === undefined));
     }
     crashPoint("after-asked");
 
@@ -170,18 +176,23 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
     // This handler's own effect, never another's: a request without a key always makes a new one. Only one with a key can
     // have been asked before. It is then looked for by that key on the history the caller stands on now, and not under
     // the machine it was first asked by: a machine that was put back has a new id, and its relay kept the key in memory.
-    const effect = event?.is === "asked" ? ledger.effects.get(event.effect)! : effectsOn(ledger, ledger.open.get(machine)!).find((each) => each.key === key)!;
+    // The history may have moved meanwhile (a checkpoint, an undo): then the effect is not here, and the relay is
+    // told to ask again, not given a crash.
+    const effect = event?.is === "asked" ? ledger.effects.get(event.effect)
+      : ledger.open.get(machine) !== undefined ? effectsOn(ledger, ledger.open.get(machine)!).find((each) => each.key === key) : undefined;
+    if (effect === undefined)
+      return reply(response, 503, { error: "gate-closed", message: MOVED });
     if (truthOf(effect) !== undefined) return answer(effect);
     // A copy of the machine that asked: held, as ever, until a person commits. The relay asks again. The machine that
     // asked itself waits for its guess below, also when the gateway died before it was served.
-    if (effect.machine !== machine) return held(response, ledger.open.get(machine)!, (each) => each.id === effect.id);
+    if (effect.machine !== machine) return held(response, ledger.open.get(machine), (each) => each.id === effect.id);
     const waited = await lines.until(
-      () => hungUp(socket) || truthOf(effect) !== undefined || ledger.segments.get(effect.segment)!.state !== "open",
+      () => hungUp(socket) || truthOf(effect) !== undefined || ledger.segments.get(effect.segment)?.state !== "open",
       MS.gate,
     );
     if (hungUp(socket)) return;
     if (truthOf(effect) !== undefined) return answer(effect);
-    if (!waited || ledger.segments.get(effect.segment)!.state !== "sealed")
+    if (!waited || ledger.segments.get(effect.segment)?.state !== "sealed")
       return reply(response, 503, { error: "gate-closed", message: "no checkpoint was sealed while this waited; ask again" });
     // The guess may hold places for ids nobody can guess. The gateway makes ids up for them, long, random, and
     // unlike anything else, and writes them down before the guess is served, so a crash cannot lose what the
@@ -263,6 +274,9 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
 
       const command = JSON.parse(body) as Command;
       if (!OPERATORS.has(command.do)) throw new Refused("wrong-state", `an operator cannot ${command.do}`);
+      // An answer is how the settle says what came of it. Without one, the steps below would read what is not there.
+      if (command.do === "settle" && typeof command.answer !== "string")
+        throw new Refused("wrong-state", "a settle says what came of it: an answer such as `200 {\"status\":\"paid\"}`");
       // A person settles by hand: the true ids are learned here too, in the same durable step as the settle, so a
       // crash cannot lose what was sent in their place.
       if (command.do === "settle" && command.as === "sent") {

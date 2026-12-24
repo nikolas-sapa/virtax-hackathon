@@ -469,6 +469,22 @@ test("a person can settle by hand a truth the gateway could not place", async (t
   assert.doesNotMatch(refundArrived, /undoid/, "the made-up id never left");
 });
 
+test("a settle that says nothing is refused, not crashed", async (t) => {
+  const { start, operate } = await setUp(t, { guess: JSON.stringify({ status: "paid", id: "@id" }) });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const charge = siteAsk(gateway, "a", "k1");
+  while ((await operate.ledger()).effects.length < 1) await soon();
+  await seal(operate, "a");
+  await charge;
+  const id = (await effectOf(operate, "k1")).id;
+  // An answer is how a settle says what came of it. One without it gets a refusal it can read, in the machine's own words.
+  await assert.rejects(
+    operate.run({ do: "settle", effect: id, as: "sent", answer: undefined } as unknown as Parameters<typeof operate.run>[0]),
+    /answer/,
+  );
+});
+
 test("a replay reaches the world under the key the request was born with", async (t) => {
   const { start, operate, arrived } = await setUp(t);
   const gateway = await start();
