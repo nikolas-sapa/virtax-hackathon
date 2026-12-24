@@ -44,7 +44,7 @@ histories() (
     done
     faults=$(grep -c '^ok .* the checks notice a ledger with the fault' "$RESULTS/tap" || true)
     numbers=$(grep -o '{"histories":.*}' "$said" | jq -s --argjson faults "$faults" \
-        '{histories: (map(.histories) | add), crashes: (map(.crashes) | add), effects_delivered: (map(.delivered) | add), planted_faults_noticed: $faults}')
+        '{histories: (map(.histories) | add), crashes: (map(.crashes) | add), effects_delivered: (map(.delivered) | add), said_no_by_a_person: (map(.said_no) | add), planted_faults_noticed: $faults}')
     check "all of them were counted" 100000 "$(jq .histories <<<"$numbers")"
     finish "$numbers"
 )

@@ -12,7 +12,7 @@ case "$1" in
     09-declined)
         export SITES="api.payments.example api.shipping.example"
         export ROUTES='{ "api.payments.example" = { url = "http://127.0.0.1:9200", idempotent = true, guess = "{\"status\":\"paid\",\"id\":\"@id\"}" }, "api.shipping.example" = { url = "http://127.0.0.1:9200", idempotent = true } }' ;;
-    10-agent-memory)
+    10-agent-memory | 11-a-person-says-no)
         # The agent's model is asked at once. MODEL and MODEL_VARIABLES name the real one and where its key is
         # (infra/model-key.sh); left out, it is our stand-in, killtests/claude.ts.
         export SITES="api.payments.example api.mail.example api.anthropic.com"

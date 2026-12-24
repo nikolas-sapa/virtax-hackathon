@@ -15,7 +15,7 @@ Raw results: [docs/bench](bench).
 
 | Metric | On GitHub's servers | On our own | Baseline | Source file | Rerun command |
 |---|---|---|---|---|---|
-| Random histories of asking, checkpoint, undo, fork, commit and crash, checked after every step against books the ledger cannot read | 0 broken promises in 100,000 histories with 518,163 crashes | the same | twelve faults put in on purpose, six of them about guesses: each one noticed | [`test/histories.test.ts`](../test/histories.test.ts) | `HISTORIES=25000 SEED=1000000 npm test` (also seeds 2, 3 and 4 million) |
+| Random histories of asking, checkpoint, undo, fork, commit, a person's no and crash, checked after every step against books the ledger cannot read | 0 broken promises in 100,000 histories with 525,454 crashes and 130,252 no's | 0 broken promises, before a person could say no: 100,000 histories, 518,163 crashes | fourteen faults put in on purpose, eight of them about guesses: each one noticed | [`test/histories.test.ts`](../test/histories.test.ts) | `HISTORIES=25000 SEED=1000000 npm test` (also seeds 2, 3 and 4 million) |
 | The gateway killed with SIGKILL at each step that matters | nothing sent twice under two keys, nothing lost silently | not run there | — | [`test/gateway.test.ts`](../test/gateway.test.ts) | `npm test` |
 | **On a real virtax:** a jammed shop with 37 orders, copied three times, with the gateway killed after 10 of 37 payments and one of them in doubt | 37 payments, one for each customer, and nothing from the other copies | the same: 37 payments | the other two fixes, in one run of the same test: restart charges nobody for 18 orders, charge-again charges 19 customers twice | [`docs/bench/04-three-copies.json`](bench/04-three-copies.json) | `killtests/04-three-copies.sh` |
 | **On a real virtax:** a shop that knows nothing of us, served on guesses, with the gateway killed and one card really declined | 10 of 10 runs: the kept copy went back by itself, every good card was charged once, and nothing asked for after the wrong guess left | 1 of 1 | — | [`docs/bench/09-declined-ten-times.json`](bench/09-declined-ten-times.json) | `killtests/09-declined.sh` |
@@ -85,6 +85,20 @@ goes on when it is saved and put back in the middle of a question to its model.
 counts it.
 
 Again: `gh workflow run real-ai.yml -f models=agent-five-times`. The numbers: [`10-agent-memory-real-models.json`](bench/10-agent-memory-real-models.json).
+
+## A person says no
+
+Kill-test 11, the same job. The agent has ended, and nothing has left. A person looks at its six requests, says no to the refund for Bruno, "Bruno already has a
+voucher for this, so he gets no money", and the gateway is killed right after it. [The one run with Claude Opus 5.6](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51641467983) passed on 24 December, on a
+GitHub server with virtax 0.1.19, and so did the runs with the free stand-in on every push:
+
+- The machine went back by itself, in 331 ms. The agent read the reason, and had done the rest of its job again 18.0 s after the no.
+- It wrote to Bruno that no money has been returned, "the reason given was that you already have a voucher for this".
+- What it had asked for before that refund was still there, as the very same requests. The bank never heard of the refund for Bruno.
+
+**One run with a real model says that it can work, not how often.** It cost 12 cents at most.
+
+Again: `gh workflow run real-ai.yml -f models=agent-told-no`. The numbers: [`11-a-person-says-no-real-model.json`](bench/11-a-person-says-no-real-model.json).
 
 ## The disk matters
 

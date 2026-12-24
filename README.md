@@ -72,7 +72,7 @@ npm ci --ignore-scripts && npm run check && npm test
 The tests also use `openssl`, `curl`, `python3`, and `gcc` with a C toolchain (`sudo apt-get install -y build-essential` on Ubuntu): one test compiles a small C program.
 
 **The whole demo**, on a Linux server that you can spare: x86-64 with KVM, kernel 6.17 or later (Ubuntu 26.04 has it), 100 GB of [fast disk](docs/16-numbers.md#the-disk-matters),
-Docker that your user may use (on Ubuntu: `sudo apt-get install -y docker.io buildx && sudo usermod -aG docker $USER`, then log in again), Node 24, `jq`, `curl`, and `sudo` without a password. It installs virtax on that server. The screen is at `http://127.0.0.1:8090` while it runs.
+Docker that your user may use (on Ubuntu: `sudo apt-get install -y docker.io docker-buildx && sudo usermod -aG docker $USER`, then log in again), Node 24, `jq`, `curl`, and `sudo` without a password. It installs virtax on that server. The screen is at `http://127.0.0.1:8090` while it runs.
 
 ```sh
 npm ci --ignore-scripts
@@ -90,6 +90,7 @@ undo checkpoint MACHINE      # save it, memory and disks
 undo fork CHECKPOINT         # a copy that goes on from there; as many as you like
 undo review CHECKPOINT       # all that would be sent, in full
 undo commit CHECKPOINT …     # send exactly that. Every other copy is given up
+undo refuse EFFECT "reason"  # say no to one request that got a guess: its machine goes back to it, and hears why
 undo back MACHINE CHECKPOINT # or put the machine back, and forget what it asked for since
 ```
 
@@ -105,8 +106,8 @@ Measured on GitHub's servers, and on our own on Google Cloud, which is slower. B
 | What | GitHub's servers | Our server |
 |---|---|---|
 | The demo above, with a killed gateway and a declined card | right in 10 of 10 runs | right in the one run we measured |
-| Random histories of saves, undos, copies and crashes, checked after every step | 100,000 histories, 518,163 crashes, 0 broken promises | the same |
-| Faults that we put in on purpose, to test those checks | 12 of 12 noticed | the same |
+| Random histories of saves, undos, copies, a person's no's and crashes, checked after every step | 100,000 histories, 130,252 no's, 525,454 crashes, 0 broken promises | 0 broken promises, before a person could say no: 100,000 histories, 518,163 crashes |
+| Faults that we put in on purpose, to test those checks | 14 of 14 noticed | 12 of the 12 there were |
 | Putting a machine back after a wrong guess | median 316 ms, slowest 426 ms, 10 runs | 526 ms, 1 run |
 | Saving a small running machine, 12 times | median 79 ms, slowest 192 ms | median 233 ms, slowest 1,103 ms |
 | Saving the shop of the demo for each guess | median 188 ms. The slowest one of a run took 0.7 to 2.3 seconds, 10 runs | median 428 ms, slowest 2.7 seconds, 1 run |
@@ -135,7 +136,7 @@ The hard part is that the machine and the outside world must always agree, also 
 | Asking at once | An agent's question to its model can be neither held nor guessed. Where a person's route says so, it goes out and the answer streams back. | [`src/at-once.ts`](src/at-once.ts) | It is counted on disk before its first byte leaves, and the model's key is added outside the machine. |
 | The sender | Releases committed effects to the outside, one at a time, in order. | [`src/sender.ts`](src/sender.ts) | An effect is on disk as `sending` before the first byte leaves. |
 | The dead-connection closer | After an undo or a fork, closes the connections a copy brought along, whose address it no longer has. | [`guest/cut.c`](guest/cut.c) | Takes each stale socket from the process that holds it (`pidfd_getfd`) and shuts it down; the program sees what it sees when any server breaks off. |
-| The command line | The operator's commands: `start`, `checkpoint`, `ls`, `fork`, `review`, `commit`, `back`, `settle`, `pass`, `told`, `clean`. | [`src/cli.ts`](src/cli.ts) | Only root may open the gateway's socket. A refusal is said in one line. |
+| The command line | The operator's commands: `start`, `checkpoint`, `ls`, `fork`, `review`, `commit`, `refuse`, `back`, `settle`, `pass`, `told`, `clean`. | [`src/cli.ts`](src/cli.ts) | Only root may open the gateway's socket. A refusal is said in one line. |
 | The tests | Random histories, kills at every step that matters, faults planted on purpose. | [`test/`](test) | The world below keeps its own books and never reads the ledger's opinion. |
 | The kill-tests | The same promises on a real virtax, with the gateway and the undo killed at every step, and the numbers recorded. | [`killtests/`](killtests) | Each run writes its raw numbers to `.results/`; the committed copies live in [`docs/bench`](docs/bench). |
 
@@ -150,15 +151,16 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 5. All of this holds after a crash at any step. An effect whose fate cannot be known is called `unknown`, not guessed.
 6. A program gets a guess only where a route says so. A person wrote the guess, never a model, and the reviewer sees it as one.
 7. When a guess was wrong, nothing that was asked for after it leaves. The machine goes back to the moment it asked, and gets the true answer.
+8. A person can say no to one request that got a guess, until it is committed. It never leaves, and the program that asked hears why. Of a no and a commit, exactly one counts.
 
 **And what it does not:**
 
 - What was sent stays sent. If the third of five fails, two have left and the rest wait for you.
-- **A "no" blocks everything behind it** until you say `undo pass`, unless the program has already heard it.
+- **A receiver's "no" blocks everything behind it** until you say `undo pass`, unless the program has already heard it.
 - What an agent writes to its own model has left, also from a history that is undone. The model's company can read it, and [can act on it](docs/18-security.md#the-hole-for-an-agents-model).
 - Only what goes through the gateway is held. That is HTTP and HTTPS, not a mail server or a database outside the machine.
 - A machine can be saved 63 times, and each guess uses one. So it is not for long work yet.
-- Real AI models have done two jobs only, both ours: this shop, in five runs, and [three refunds](docs/16-numbers.md#the-memory-of-an-ai-agent-goes-back), in eleven. That says little of how they do elsewhere.
+- Real AI models have done two jobs only, both ours: this shop, in five runs, and [three refunds](docs/16-numbers.md#the-memory-of-an-ai-agent-goes-back), in twelve. That says little of how they do elsewhere.
 
 [The full list](docs/13-attack.md#what-we-still-cannot-promise).
 

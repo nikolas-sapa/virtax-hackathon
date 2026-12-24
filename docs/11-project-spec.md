@@ -29,6 +29,9 @@ and we kill it at every step to try to prove otherwise.*
 7. When a guess was wrong, nothing that was asked for after the save leaves. The machine goes back to the moment it
    asked, and gets the true answer. In doubt after a crash or a timeout, a person decides, as in 5.
 
+8. A person can say no to one request that got a guess and is still held. It never leaves. The machine goes back to the moment
+   it asked, hears the reason, and what it asked for before stays. Of a no and a commit, exactly one counts.
+
 `test/histories.test.ts` checks these after every step of random histories.
 
 ## How it works
@@ -42,7 +45,7 @@ and we kill it at every step to try to prove otherwise.*
         │ point / new machine          └──────────▲──────────┘
         │                                         │ Unix socket
 ┌───────┴─────────────────────────────────────────┴──────────┐
-│ undo: checkpoint · back · fork · review · commit           │
+│ undo: checkpoint · back · fork · review · commit · refuse  │
 └────────────────────────────────────────────────────────────┘
 ```
 
@@ -64,6 +67,10 @@ remove the old one. Killed anywhere, run again.
 **A commit** releases one checkpoint's effects in order and gives up every branch that parted before it. After it, no
 branch can start from an earlier checkpoint; only an undo, which says what has left, goes back past a commit. A refused
 effect stops the ones after it until a person lets them pass.
+
+**A person's no** (`undo refuse EFFECT "reason"`) is one event. From then on the effect is `rejected`, its guess was wrong, and
+its true answer is a 403 with the reason: the rewind for wrong guesses does the rest. What was built on it cannot be committed.
+A request that got no guess cannot be refused, for its program was told `held` and would never hear it.
 
 ## What a program sees
 
@@ -99,7 +106,7 @@ On 24 December the three of us decided that the video shows this one, and not th
 machine, never waits for approval, and never does harm without it ([#76](https://github.com/nikolas-sapa/virtax-hackathon/issues/76)).
 
 **The experiment that decides if it can be done has passed** ([kill-test 10](16-numbers.md#the-memory-of-an-ai-agent-goes-back)): Claude Code goes back with its memory
-and goes on differently. Still to do: a person's no to one request (#79), a job with more traps (#80), and the screen, the rehearsals and the video (#75). Until
+and goes on differently. A person can say no to one request ([kill-test 11](15-guess-and-rewind.md#a-person-says-no)). Still to do: a job with more traps (#80), and the screen, the rehearsals and the video (#75). Until
 those are done, the demo below is what we can show.
 
 ## The demo (three minutes)

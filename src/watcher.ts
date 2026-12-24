@@ -38,15 +38,17 @@ export class Watcher {
   async look(): Promise<Promise<void>[]> {
     const { save, rewind, finish } = await this.#gateway.guesses();
     const begun: (Promise<void> | undefined)[] = [];
-    for (const { effect, checkpoint, machines } of rewind)
-      begun.push(this.#begin(checkpoint, `${effect} was guessed wrong, and its machine did not go back`, async () => {
+    for (const { effect, checkpoint, machines, refused } of rewind) {
+      const why = `${effect} was ${refused ? "refused by a person" : "guessed wrong"}`;
+      begun.push(this.#begin(checkpoint, `${why}, and its machine did not go back`, async () => {
         // An undo that was cut short goes on under the name of the machine it was begun for.
         let from = machines[0]!;
         for (const machine of machines.length > 1 ? machines : []) if (await this.#controller.insteadOf(machine)) from = machine;
         const { machine, left, ms } = await this.#controller.undo(from, checkpoint);
-        this.#say(`${effect} was guessed wrong: ${from} went back to ${checkpoint} as ${machine.id}, in ${ms.toFixed(0)} ms`);
+        this.#say(`${why}: ${from} went back to ${checkpoint} as ${machine.id}, in ${ms.toFixed(0)} ms`);
         if (left.length) this.#say(leftAccount(left));
       }));
+    }
 
     const now = performance.now();
     for (const machine of this.#unfinished.keys()) if (!finish.some((each) => each.machine === machine)) this.#unfinished.delete(machine);

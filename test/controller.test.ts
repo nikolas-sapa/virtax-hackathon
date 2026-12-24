@@ -244,6 +244,29 @@ test("the watcher rewinds the machine of a wrong guess, and only that one", asyn
   assert.deepEqual(new Set((await client.machine.list()).map((machine) => machine.id)), new Set(alive));
 });
 
+test("a person says no to two requests of one agent, and it goes back once, to the first of them", async (t) => {
+  const { client, controller, store, agent, gateway } = await setUp(t);
+  const moments: { effect: string; checkpoint: string }[] = [];
+  for (const key of ["one", "two", "three"]) {
+    const asked = store.run({ do: "ask", machine: agent.id, key, route: "site", body: `{"of":"${key}"}`, guess: '{"status":"paid"}' });
+    assert.ok(asked?.is === "asked");
+    moments.push({ effect: asked.effect, checkpoint: (await controller.checkpoint(agent.id)).checkpoint });
+  }
+  const [one, two, three] = moments as [typeof moments[0], typeof moments[0], typeof moments[0]];
+  await gateway.run({ do: "refuse", effect: three.effect, reason: "not this one" });
+  await gateway.run({ do: "refuse", effect: two.effect, reason: "nor this one" });
+  assert.deepEqual((await gateway.guesses()).rewind.map(({ effect }) => effect), [two.effect], "going back to the first gives up the other too");
+
+  const { did } = await once(gateway, controller);
+  assert.equal(did.length, 1);
+  assert.match(did[0]!, new RegExp(`^${two.effect} was refused by a person: ${agent.id} went back to ${two.checkpoint} as`));
+  const { effects, segments } = await gateway.ledger();
+  assert.equal(segments.findLast((segment) => segment.state === "open")!.parent, two.checkpoint);
+  assert.equal(effects.find(({ id }) => id === one.effect)!.state, "held", "what it asked for before the first no stays");
+  assert.equal((await client.machine.list()).length, 1);
+  assert.deepEqual((await once(gateway, controller)).did, [], "and no second time for the other");
+});
+
 test("the watcher leaves what nobody can tell alone, for a person decides", async (t) => {
   const { client, controller, store, agent, gateway } = await setUp(t);
   const asked = store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: '{"status":"paid"}' });

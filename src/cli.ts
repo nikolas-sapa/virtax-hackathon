@@ -12,6 +12,9 @@ undo checkpoint MACHINE [LABEL]      save the machine, memory included
 undo ls                              checkpoints, machines and effects
 undo review CHECKPOINT [--json]      what a commit would release, in full
 undo commit CHECKPOINT MANIFEST      release exactly what was reviewed, and give up every other branch
+undo refuse EFFECT REASON            say no to one request that was answered with a guess, before it is committed.
+                                     Its machine goes back to the moment it asked, by itself, and is told the
+                                     reason. What it asked for before stays, and what it asked for since is gone
 undo back MACHINE CHECKPOINT         put the machine back, and discard what it asked for since
 undo fork CHECKPOINT                 another machine from there, on a branch of its own
 undo settle EFFECT sent|rejected [TRUE_ID…|ANSWER]
@@ -88,6 +91,8 @@ switch (verb) {
     console.log(releases.map(line).join("\n") || "  nothing");
     if (Object.keys(atOnce).length) console.log(`\nBy this agent, its copies and the histories it was put back from:\n${atOnceAccount(atOnce)}`);
     console.log(`\nundo commit ${need(0)} ${manifest}`);
+    const no = releases.find((effect) => effect.guess !== undefined);
+    if (no) console.log(`undo refuse ${no.id} "the reason"     # or no to one of them`);
     break;
   }
   case "commit": {
@@ -96,11 +101,12 @@ switch (verb) {
     const { effects } = await gateway.ledger();
     const released = effects.filter((effect) => path.some(({ id }) => id === effect.segment));
     console.log(released.map(line).join("\n") || "  nothing");
-    const wrong = released.find((effect) => effect.verdict === "wrong" && !effect.told);
+    // What a person refused stops nothing here: a commit of what was built on it is not taken.
+    const wrong = released.find((effect) => effect.refused === undefined && effect.verdict === "wrong" && !effect.told);
     if (wrong) {
       console.error(`${wrong.id} was guessed wrong. The machine goes back to the moment it asked, and gets the true answer. What it asks for then needs a new review: see \`undo ls\`.`);
       process.exitCode = 1;
-    } else if (released.some((effect) => effect.state !== "sent" && !effect.passed && !effect.told)) {
+    } else if (released.some((effect) => effect.state !== "sent" && effect.refused === undefined && !effect.passed && !effect.told)) {
       console.error("NOT all of it was sent. Say what became of an unknown one with `undo settle`, or let the rest go on past a rejected one with `undo pass`.");
       process.exitCode = 1;
     }
@@ -129,6 +135,11 @@ switch (verb) {
     const settled = (await gateway.ledger()).effects.find(({ id }) => id === need(0));
     if (settled?.made?.length && !settled.truth && settled.verdict !== "wrong")
       console.error(`The program was given an id that we made up, and nobody has named the true one. What it asks for with ours can never be sent. If it needs it, put the machine back with \`undo back\`.`);
+    break;
+  }
+  case "refuse": {
+    await gateway.run({ do: "refuse", effect: need(0), reason: need(1) && rest.slice(1).join(" ") });
+    console.error(`${need(0)} is never sent. Its program is told why, if it still waits. If it went on with the guess, the machine goes back to the moment it asked, and what it asks for then needs a new review: see \`undo ls\`.`);
     break;
   }
   case "pass":

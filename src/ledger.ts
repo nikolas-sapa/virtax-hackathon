@@ -57,6 +57,8 @@ export interface Effect {
   answer?: string;
   /** Rejected, and a person said that the ones after it may go on. */
   passed?: true;
+  /** Rejected by a person and never sent, and why. The program hears it as the true answer, instead of the guess. */
+  refused?: string;
 }
 
 export interface Segment {
@@ -110,6 +112,8 @@ export type Command =
   | { do: "settle"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string; verdict?: "right" | "wrong"; truth?: readonly string[] }
   /** Lets the effects after a rejected one go on without it. */
   | { do: "pass"; effect: string }
+  /** A person says no to one request that nobody has committed. */
+  | { do: "refuse"; effect: string; reason: string }
   /** A program was given the true answer, in the machine `to`. The gateway says so. Without `to`, a person does. */
   | { do: "told"; effect: string; to?: string }
   /** The gateway made ids up for the places in the route's guess, and writes them down before the guess is served. */
@@ -130,6 +134,7 @@ export type Event =
   | { is: "sending"; effect: string }
   | { is: "settled"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string; verdict?: "right" | "wrong"; truth?: readonly string[] }
   | { is: "passed"; effect: string }
+  | { is: "refused"; effect: string; reason: string }
   | { is: "told"; effect: string; to?: string }
   | { is: "made"; effect: string; ids: readonly string[] }
   | { is: "recovered" };
@@ -290,27 +295,33 @@ export const unreplaced = (ledger: Ledger, effect: Effect): string | undefined =
 const wentOn = (ledger: Ledger, effect: Effect): Segment | undefined =>
   [...ledger.segments.values()].find(({ parent, machine }) => parent === effect.segment && machine === effect.machine);
 
+/** Whether the history up to `checkpoint` went on from this guess, and the machine that asked has not heard the truth. */
+const onItsGuess = (ledger: Ledger, effect: Effect, checkpoint: string): boolean => {
+  const line = effect.heard ? undefined : wentOn(ledger, effect);
+  return line !== undefined && path(ledger, checkpoint).includes(line);
+};
+
 /** The effect to send next: the oldest approved one whose history has none on its way, refused, in doubt, or
  *  guessed wrong and not yet told to a program. A wrong guess stops the ones after it whatever its status, even a
  *  "200". Once a program has the true answer, it stops them no longer, even if it is a refusal: the program knows.
- *  What was asked for on the guess itself was approved on a false belief, and never leaves. */
+ *  What was asked for on the guess itself was approved on a false belief, and never leaves. A person's no was never sent,
+ *  so it stops only that: its program may have given up long ago, and then nobody would ever be told. */
 export function nextToSend(ledger: Ledger): Effect | undefined {
   const stuck = (effect: Effect): boolean =>
     unreplaced(ledger, effect) !== undefined ||
     effectsOn(ledger, effect.segment).some((before) => {
-      const { state, passed, verdict, told, heard } = before;
+      const { state, passed, verdict, told, refused } = before;
       if (state === "sending" || state === "unknown") return true;
       if (verdict !== "wrong") return state === "rejected" && !passed;
-      if (!told) return true;
-      const line = heard ? undefined : wentOn(ledger, before);
-      return line !== undefined && path(ledger, effect.segment).includes(line);
+      if (!told && refused === undefined) return true;
+      return onItsGuess(ledger, before, effect.segment);
     });
   return [...ledger.effects.values()].find((effect) => effect.state === "approved" && !stuck(effect));
 }
 
 /** Machines in which a program waits for a guess that can be served only once the machine is saved. */
 export const toSave = (ledger: Ledger): string[] => [
-  ...new Set([...ledger.effects.values()].filter((effect) => effect.guess !== undefined && ledger.segments.get(effect.segment)!.state === "open").map(({ machine }) => machine)),
+  ...new Set([...ledger.effects.values()].filter((effect) => effect.guess !== undefined && truthOf(effect) === undefined && ledger.segments.get(effect.segment)!.state === "open").map(({ machine }) => machine)),
 ];
 
 /** Machines that took another's place and may not be ready: an undo was cut short after it made them, or still runs. */
@@ -318,13 +329,15 @@ export const toFinish = (ledger: Ledger): { machine: string; insteadOf: string }
   [...ledger.segments.values()].flatMap(({ state, machine, insteadOf, restored }) => (state !== "void" && insteadOf !== undefined && !restored ? [{ machine, insteadOf }] : []));
 
 /** A wrong guess to put right: any one of `machines` goes back to `checkpoint`, and the undo of one gives up all. */
-export interface Rewind { readonly effect: string; readonly checkpoint: string; readonly machines: readonly string[] }
+export interface Rewind { readonly effect: string; readonly checkpoint: string; readonly machines: readonly string[]; /** By a person's no. */ readonly refused?: true }
 
 /** The wrong guesses that a machine still believes, or whose undo was cut short before another machine took its place.
  *  None is owed a place once another copy from there was committed: that one waited, and has the true answer.
- *  Of several in one checkpoint, one is named: a single rewind puts them all right. */
+ *  Of several in one checkpoint, one is named: a single rewind puts them all right. And of several on one line, only the
+ *  first: that rewind gives up the others with all that was built on them. A person can say no to more than one. */
 export function toRewind(ledger: Ledger): Rewind[] {
   const found = new Map<string, Rewind>();
+  const lines = new Set<string>();
   for (const effect of ledger.effects.values()) {
     if (effect.verdict !== "wrong" || effect.heard || found.has(effect.segment) || ledger.segments.get(effect.segment)!.state !== "sealed") continue;
     const line = wentOn(ledger, effect);
@@ -332,9 +345,11 @@ export function toRewind(ledger: Ledger): Rewind[] {
     const believers = below(ledger, [line.id]).map((id) => ledger.segments.get(id)!).reverse();
     const owed = line.undone && !committedAfter(ledger, effect.segment) && ![...ledger.segments.values()].some(({ parent, insteadOf }) => parent === effect.segment && believers.some(({ machine }) => machine === insteadOf));
     const machines = [...new Set(believers.filter(({ state }) => state === "open" || owed).map(({ machine }) => machine))];
-    if (machines.length) found.set(effect.segment, { effect: effect.id, checkpoint: effect.segment, machines });
+    if (!machines.length) continue;
+    found.set(effect.segment, { effect: effect.id, checkpoint: effect.segment, machines, ...(effect.refused === undefined ? {} : { refused: true as const }) });
+    lines.add(line.id);
   }
-  return [...found.values()];
+  return [...found.values()].filter(({ checkpoint }) => !path(ledger, checkpoint).some(({ id }) => lines.has(id)));
 }
 
 /** What the agent of `checkpoint` asked at once, and how often, in all its copies and undone histories: all of it left. */
@@ -451,6 +466,9 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
     case "commit": {
       if (segmentOf(ledger, command.checkpoint).state !== "sealed") throw new Refused("wrong-state", `${command.checkpoint} is not a checkpoint one can commit`);
       if (manifestOf(ledger, command.checkpoint) !== command.manifest) throw new Refused("manifest-changed", "what this commit releases is not what was reviewed");
+      // It would give up the other branches for one that is about to go back itself.
+      const no = effectsOn(ledger, command.checkpoint).find((effect) => effect.refused !== undefined && onItsGuess(ledger, effect, command.checkpoint));
+      if (no) throw new Refused("wrong-state", `a person said no to ${no.id}, and ${command.checkpoint} went on as if it had been done: its machine goes back first`);
       // One history becomes real, so every branch that left it before this checkpoint is given up.
       const way = new Set(path(ledger, command.checkpoint).map((segment) => segment.id));
       const others = [...ledger.segments.values()].filter(
@@ -488,8 +506,18 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       if (effect.state !== "rejected" || effect.passed) throw new Refused("wrong-state", `${effect.id} is ${effect.state}, only a rejected effect can be passed over`);
       return { is: "passed", effect: effect.id };
     }
+    case "refuse": {
+      const effect = effectOf(ledger, command.effect);
+      // A commit came first: exactly one of the two counts.
+      if (effect.state !== "held") throw new Refused("wrong-state", `${effect.id} is ${effect.state}: only what is still held can be refused`);
+      // Its program was told "held" and went on. Nobody would hear the no.
+      if (effect.guess === undefined) throw new Refused("wrong-state", `the program that asked for ${effect.id} was not given a guess, and does not wait for an answer: go back to a checkpoint before it instead`);
+      return { is: "refused", effect: effect.id, reason: command.reason };
+    }
     case "told": {
       const effect = effectOf(ledger, command.effect);
+      // It holds nothing else up, so there is nothing to clear. This would only keep its machine from going back.
+      if (command.to === undefined && effect.refused !== undefined) throw new Refused("wrong-state", `a person said no to ${effect.id}: its machine goes back by itself, and its program hears it there`);
       // Only a wrong guess is ever told twice. Said again, it is the same, unless it is now the machine that asked.
       const heard = command.to === undefined || command.to === effect.machine;
       if (effect.verdict !== "wrong" || effect.heard || (effect.told && !heard)) return undefined;
@@ -585,6 +613,15 @@ export function evolve(ledger: Ledger, event: Event): void {
     case "passed":
       ledger.effects.get(event.effect)!.passed = true;
       return;
+    case "refused": {
+      // One step: from here on it can never be sent, and whoever moves machines sees a wrong guess to put right.
+      const effect = ledger.effects.get(event.effect)!;
+      effect.state = "rejected";
+      effect.verdict = "wrong";
+      effect.refused = event.reason;
+      effect.answer = `403 ${JSON.stringify({ error: "refused", message: "a person said no to this request, and it was not done; do not ask for it again", reason: event.reason })}`;
+      return;
+    }
     case "told": {
       const effect = ledger.effects.get(event.effect)!;
       effect.told = true;
