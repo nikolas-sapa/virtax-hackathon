@@ -59,8 +59,9 @@ hold() {
 }
 
 # With AGENT=yes the fixes are not ours: an AI agent writes one in each copy (demo/agent.ts), a different model in each.
+# AGENT_MODELS names other ones than these three. Kill-test 4 can do with one, for a cheap trial.
 # Without it, demo/fixes has them.
-if [ -n "${AGENT:-}" ]; then fixes=(claude-opus-5-6 claude-sonnet-5-6 claude-haiku-5-5); else fixes=(restart charge-again read-comma); fi
+if [ -n "${AGENT:-}" ]; then read -ra fixes <<<"${AGENT_MODELS:-claude-opus-5-6 claude-sonnet-5-6 claude-haiku-5-5}"; else fixes=(restart charge-again read-comma); fi
 agent_in() { # MACHINE MODEL
     # An agent that gives up has not repaired its copy, and the check of the copies will say so.
     node demo/agent.ts "$1" "$2" >"$RESULTS/$2.said" 2>"$RESULTS/$2.steps" || echo "$2 gave up: $(sed -n 's/^gave up: //p' "$RESULTS/$2.steps")"
