@@ -40,6 +40,7 @@ jobs:
       - name: What it cost
         if: always()
         run: |
+          set -o pipefail
           shopt -s nullglob
           steps=(.results/claude-*.steps)
           [ ${#steps[@]} -gt 0 ] || { echo "no model was asked"; exit 0; }

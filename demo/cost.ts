@@ -23,15 +23,21 @@ export function cost(model: string, tokens: ReturnType<typeof spent>): number {
 
 if (import.meta.main) {
   let all = 0;
+  let more = "";
   console.log("| Model | Answers | Tokens in | Tokens out | Cost |\n|---|---|---|---|---|");
   for (const file of process.argv.slice(2)) {
     const model = basename(file, ".steps");
     const said = /^tokens: (.*)$/m.exec(readFileSync(file, "utf8"))?.[1];
-    if (said === undefined) throw new Error(`${file} does not say what was used`);
+    if (said === undefined) {
+      // It was killed before it could say.
+      console.log(`| ${model} | not known | | | not known |`);
+      more = " and more";
+      continue;
+    }
     const tokens = JSON.parse(said) as ReturnType<typeof spent>;
     const dollars = cost(model, tokens);
     all += dollars;
     console.log(`| ${model} | ${tokens.answers} | ${tokens.input + tokens.cache_write + tokens.cache_read} | ${tokens.output} | $${dollars.toFixed(4)} |`);
   }
-  console.log(`| **All** | | | | **$${all.toFixed(2)}** |`);
+  console.log(`| **All** | | | | **$${all.toFixed(2)}${more}** |`);
 }
