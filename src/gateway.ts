@@ -28,6 +28,8 @@ export const CONNECTIONS = 128;
 /** How long an ordinary program waits for a checkpoint to end, a checkpoint for programs to read their answers, and we
  *  for a program to close its connection once it has its answer. */
 const MS = { gate: 30_000, quiet: 2_000, close: 10_000 };
+/** What a caller is told when the history its request stood on has moved — a checkpoint took it, or an undo did: ask again. */
+const MOVED = "the machine's history moved while this was asked; ask again";
 const STATUS: Record<Code, number> = {
   // 503: ask again. A machine just started from a point runs for a moment before it is bound to its history.
   "unknown-machine": 503, "gate-closed": 503,
@@ -114,7 +116,7 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
     // There is nothing here to hold on to: the caller is told to ask again, instead of a crash it cannot read.
     const effect = segment === undefined ? undefined : effectsOn(store.ledger, segment).findLast(asked);
     if (effect === undefined)
-      return reply(response, 503, { error: "gate-closed", message: "the machine's history moved while this was asked; ask again" });
+      return reply(response, 503, { error: "gate-closed", message: MOVED });
     // On a route that names a guess, the mark tells the relay to wait and ask again: the true answer is still to come.
     return reply(response, 202, { status: effect.state, effect_id: effect.id, message: "held outside this machine; it leaves when a person commits it" },
       effect.guess !== undefined ? { "x-undo": "held" } : undefined);
@@ -179,7 +181,7 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
     const effect = event?.is === "asked" ? ledger.effects.get(event.effect)
       : ledger.open.get(machine) !== undefined ? effectsOn(ledger, ledger.open.get(machine)!).find((each) => each.key === key) : undefined;
     if (effect === undefined)
-      return reply(response, 503, { error: "gate-closed", message: "the machine's history moved while this was asked; ask again" });
+      return reply(response, 503, { error: "gate-closed", message: MOVED });
     if (truthOf(effect) !== undefined) return answer(effect);
     // A copy of the machine that asked: held, as ever, until a person commits. The relay asks again. The machine that
     // asked itself waits for its guess below, also when the gateway died before it was served.
