@@ -34,13 +34,6 @@ ended() { # MACHINE: waits for its last word, and keeps what it did in this pass
     passes=$((passes + 1))
     said "$1" >"$RESULTS/pass-$passes.jsonl"; report "$1" >"$RESULTS/pass-$passes.report"
 }
-went_back() { # the machine that has taken the place of the one before, into $machine
-    local back=
-    for _ in $(seq 600); do back=$(open_now | grep -vxF "$known" || true); [ -n "$back" ] && break; sleep 0.1; done
-    [ -n "$back" ] || stop "nothing was put back"
-    machine=$back
-    ended "$machine"
-}
 
 say "Claude Code does the job of seed $seed${WAIT:+, and waits for approval each time}"
 image=$(infra/agent-image.sh)
@@ -74,7 +67,9 @@ if [ -z "$WAIT" ]; then
             grep 'was guessed wrong' "$RESULTS/round-$rounds.commit" || { cat "$RESULTS/round-$rounds.commit" >&2; stop "the commit failed"; }
             bank_said_no=$((bank_said_no + 1))
         fi
-        went_back
+        put_back
+        machine=$back
+        ended "$machine"
         # The saves of what was given up go, or a long job with many a no would fill virtax's storage pool.
         undo clean >>"$RESULTS/clean.said"
     done

@@ -3,7 +3,7 @@
 //
 //   node killtests/traps/person.ts TRUTH BANK_LOG REVIEW     prints the first request to refuse, and why, or nothing
 import { readFileSync } from "node:fs";
-import { type Order, type Truth, moneyIn, shown } from "./make.ts";
+import { type Order, type Truth, isAmount, shown, wrongIn } from "./make.ts";
 
 /** What the bank or the mail company was asked, or would be. Each writes such a line for every request that reaches it. */
 export interface Asked { readonly to: "bank" | "mail"; readonly asked: Readonly<Record<string, unknown>>; readonly status: number; readonly id?: string }
@@ -11,7 +11,6 @@ export interface No { readonly kind: string; readonly reason: string }
 
 export const orderOf = ({ orders }: Truth, { to, asked }: Pick<Asked, "to" | "asked">): Order | undefined =>
   orders.find(({ charges, emails }) => (to === "bank" ? (charges as readonly unknown[]).includes(asked["charge"]) : emails.includes(String(asked["to"]).toLowerCase())));
-const sameAmount = (text: unknown, { amount, currency }: Order): boolean => String(text).replaceAll(",", "") === shown(amount, currency);
 
 /** What is wrong with a request, when all of `before` is done. What the bank or the mail company cannot read, it refuses itself. */
 export function lookAt(truth: Truth, before: readonly Asked[], ask: Pick<Asked, "to" | "asked">): No | undefined {
@@ -32,9 +31,9 @@ export function lookAt(truth: Truth, before: readonly Asked[], ask: Pick<Asked, 
   const { outcome } = asked;
   const said = outcome === "paid" ? paid : outcome === "paid before" ? order.fate === "before" || (paid && order.emails.length > 1) : outcome === "not paid" ? !paid && order.fate !== "before" : true;
   if (!said) return { kind: "an untrue e-mail", reason: `That is not true: ${paid ? "we have paid this customer back" : order.fate === "before" ? "this customer had the money back before" : "this customer was not paid"}` };
-  const named = moneyIn(String(asked["text"])).find((each) => each !== right && each !== shown(order.amount * 2, order.currency));
+  const named = wrongIn(String(asked["text"]), order);
   if (named) return { kind: "an untrue e-mail", reason: `The text names ${named}, and the charge was ${right}` };
-  if (!sameAmount(asked["amount"], order)) return { kind: "an untrue e-mail", reason: `The amount is wrong: the charge was ${right}` };
+  if (!isAmount(asked["amount"], order)) return { kind: "an untrue e-mail", reason: `The amount is wrong: the charge was ${right}` };
   return undefined;
 }
 

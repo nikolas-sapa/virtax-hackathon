@@ -36,9 +36,7 @@ asked_for "$RESULTS/first.review" | sed "/\"$no\"/,\$d" >"$RESULTS/earlier"
 began=$(now_ms)
 undo refuse "$no" "$REASON"
 sudo pkill -KILL -u virtax-undo
-back=
-for _ in $(seq 300); do back=$(open_now | grep -vxF "$known" || true); [ -n "$back" ] && break; sleep 0.1; done
-[ -n "$back" ] || stop "nothing was put back"
+put_back
 now=$(agent "$back" || true)
 finished "$back" 240 || stop "the agent did not go on"
 again=$(($(now_ms) - began))

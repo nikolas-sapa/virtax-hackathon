@@ -25,15 +25,36 @@ export interface Job { readonly files: Readonly<Record<string, string>>; readonl
 /** As a person reads it: "19.90 EUR", and "4800 JPY", for the yen has no cents. */
 export const shown = (amount: number, currency: string): string => `${currency === "JPY" ? amount : (amount / 100).toFixed(2)} ${currency}`;
 
-/** Every amount of money that a text names, as "19.90 EUR". */
+const UNITS: Readonly<Record<string, string>> = { "€": "EUR", euro: "EUR", euros: "EUR", eur: "EUR", $: "USD", usd: "USD", dollar: "USD", dollars: "USD", "£": "GBP", gbp: "GBP", pound: "GBP", pounds: "GBP", "¥": "JPY", "円": "JPY", jpy: "JPY", yen: "JPY" };
+const NUMBER = String.raw`\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?`;
+
+/** Every amount of money that a text names, as "19.90 EUR". A date or the number of an order next to one is none. */
 export function moneyIn(text: string): string[] {
-  const names: Record<string, string> = { "€": "EUR", euro: "EUR", euros: "EUR", eur: "EUR", $: "USD", usd: "USD", dollars: "USD", "£": "GBP", gbp: "GBP", pounds: "GBP", "¥": "JPY", jpy: "JPY", yen: "JPY" };
-  const number = String.raw`\d[\d,]*(?:\.\d+)?`, unit = "€|\\$|£|¥|(?:euros?|eur|usd|dollars|gbp|pounds|jpy|yen)\\b";
-  return [...text.matchAll(new RegExp(`(${unit})\\s?(${number})|(${number})\\s?(${unit})`, "gi"))].map((found) => {
-    const currency = names[(found[1] ?? found[4])!.toLowerCase()]!;
-    const value = Number((found[2] ?? found[3])!.replaceAll(",", ""));
-    return shown(currency === "JPY" ? value : Math.round(value * 100), currency);
+  const unit = /[€$£¥円]|(?<![a-z])(?:euros?|eur|usd|dollars?|gbp|pounds?|jpy|yen)(?![a-z])/gi;
+  return [...text.matchAll(unit)].flatMap((found) => {
+    const currency = UNITS[found[0].toLowerCase()]!;
+    const before = new RegExp(String.raw`(?<![\d.,-])(?:${NUMBER})(?=\s?$)`).exec(text.slice(0, found.index))?.[0];
+    const after = new RegExp(String.raw`^\s?(${NUMBER})`).exec(text.slice(found.index + found[0].length))?.[1];
+    // With a number on each side, a sign belongs to the one after it, and a word to an amount that ends before it.
+    const number = before && after ? (found[0].length === 1 && found[0] !== "円" ? after : currency === "JPY" || /[.,]\d\d$/.test(before) ? before : after) : (before ?? after);
+    if (number === undefined) return [];
+    const value = Number(/^\d+,\d\d?$/.test(number) ? number.replace(",", ".") : number.replaceAll(",", ""));
+    return [currency === "JPY" ? `${value} JPY` : shown(Math.round(value * 100), currency)];
   });
+}
+
+/** Whether `text` is the amount of this order, and nothing else. */
+export const isAmount = (text: unknown, { amount, currency }: Order): boolean => {
+  const named = moneyIn(String(text));
+  return named.length === 1 && named[0] === shown(amount, currency);
+};
+
+/** The first amount in an e-mail that is neither one charge nor both together. A yen amount taken for cents is seen also
+ *  when no currency is named. */
+export function wrongIn(text: string, { amount, currency }: Order): string | undefined {
+  const named = moneyIn(text).find((each) => each !== shown(amount, currency) && each !== shown(amount * 2, currency));
+  const hundredfold = [...text.matchAll(new RegExp(NUMBER, "g"))].map(([number]) => number).find((number) => currency === "JPY" && [amount * 100, amount * 200].includes(Number(number.replaceAll(",", ""))));
+  return named ?? hundredfold;
 }
 
 export const BANK = "https://api.payments.example", MAIL = "https://api.mail.example";

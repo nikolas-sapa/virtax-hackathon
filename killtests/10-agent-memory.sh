@@ -41,9 +41,7 @@ known=$(open_now)
 questions=$(wc -l <"$asked")
 began=$(now_ms)
 release "$machine" all
-back=
-for _ in $(seq 300); do back=$(open_now | grep -vxF "$known" || true); [ -n "$back" ] && break; sleep 0.1; done
-[ -n "$back" ] || stop "nothing was put back"
+put_back
 now=$(agent "$back" || true)
 finished "$back" 240 || stop "the agent did not go on"
 again=$(($(now_ms) - began))

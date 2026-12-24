@@ -22,6 +22,13 @@ save() { # MACHINE LABEL: again when the watcher was saving it too
     return 1
 }
 open_now() { undo ls 2>/dev/null | awk '$2 == "open" {print $3}' | sort; }
+put_back() { # the machine that took the place of the one before, into $back. It is listed a moment before it runs
+    back=
+    for _ in $(seq 600); do back=$(open_now | grep -vxF "$known" || true); [ -n "$back" ] && break; sleep 0.1; done
+    [ -n "$back" ] || stop "nothing was put back"
+    for _ in $(seq 600); do inside "$back" true 2>/dev/null && return; sleep 0.05; done
+    stop "$back was put back, and does not run"
+}
 said() { inside "$1" 'cat /work/said.jsonl 2>/dev/null || true'; }
 report() { inside "$1" 'cat /work/report.txt 2>/dev/null || true' | sort | paste -sd, -; }
 agent() { inside "$1" 'cat /work/pid; ps -o comm= -p "$(cat /work/pid)" | cut -d. -f1 | grep . || echo ended' | paste -sd' ' -; }

@@ -13,7 +13,7 @@ import { type Asked, lookAt, orderOf } from "./person.ts";
 
 const [port, log, truthFile] = process.argv.slice(2) as [string, string, string];
 const truth = JSON.parse(readFileSync(truthFile, "utf8")) as Truth;
-const personMs = Number(process.env["PERSON_MS"] ?? 0);
+const personMs = process.env["PERSON_MS"]; // may be 0: a person who takes no time is one all the same
 const answers = new Map<string, { status: number; body: object }>();
 const done: Asked[] = [];
 
@@ -43,7 +43,7 @@ createServer(async (request, response) => {
   }
   const ask = { to: request.url === "/v1/mails" ? "mail" as const : "bank" as const, asked };
   if (personMs) {
-    await sleep(personMs);
+    await sleep(Number(personMs));
     const no = lookAt(truth, done, ask);
     if (no) {
       appendFileSync(`${log}.nos`, `${JSON.stringify(no)}\n`);
