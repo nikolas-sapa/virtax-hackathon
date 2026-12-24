@@ -38,6 +38,9 @@ jobs:
         run: df -h / && source killtests/routes.sh ${{ matrix.test }} && infra/up.sh
       - name: ${{ matrix.test }}
         timeout-minutes: ${{ (matrix.test == '10-agent-memory' || matrix.test == '11-a-person-says-no' || matrix.test == '12-real-job') && 12 || 5 }}
+        env:
+          # The job in which a copy got the address its machine had when it was saved, and a program waited in vain.
+          SEED: ${{ matrix.test == '12-real-job' && '356302919' || '' }}
         run: |
           source .virtax/env
           echo "::add-mask::$VIRTAX_API_KEY"
