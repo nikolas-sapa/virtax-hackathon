@@ -1,0 +1,458 @@
+// Random histories of several machines that talk to each other, with crashes, against an independent account of what is true.
+//
+// As in histories.test.ts, the world below never reads the ledger's opinion. Everything that a program remembers carries the
+// guesses that it was really built on, and goes from machine to machine with what they say. The checks compare that with
+// what the ledger lets leave, and with where it sends each machine back to.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { type Command, type Event, type Ledger, Refused, decide, dependsOn, effectsOn, empty, evolve, heardOn, leftBehind, manifestOf, nextToSend, path, toGive, toRewind, toSave, truthOf } from "../src/ledger.ts";
+
+function dice(seed: number): (below: number) => number {
+  return (below) => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * below);
+  };
+}
+
+/** Faults put in on purpose, and what the checks must say of each: the five ways in which the first design broke (docs/19), one
+ *  that a review found, today's rule that only the machine that asked goes back, and a copy of a machine of the group. */
+const FAULTS = {
+  "given-after-the-seal": /before it was ever saved|further than to just before/,
+  "own-line-only": /left, built on the guess/,
+  "never-given-again": /took effect 0 times|waits for ever/,
+  "sender-must-ask-again": /took effect 0 times/,
+  "undo-by-hand": /before it was ever saved|nobody alive has said/,
+  "written-during-a-save": /nobody alive has/,
+  "one-machine-back": /still believes the guess/,
+  "group-is-copied": /took effect|twice|waits for ever|nobody alive/,
+} as const;
+type Fault = "none" | keyof typeof FAULTS;
+
+const NAMES = ["front", "warehouse", "books", "mail"];
+const GUESS = JSON.stringify({ status: "paid" });
+
+/** One thing that a program did or learned. `built`: the guesses that it was built on, by the ids of their requests. */
+type Item = { readonly key: string; readonly built: ReadonlySet<string> } & (
+  | { readonly did: "asked"; readonly guessed: boolean }
+  | { readonly did: "called"; readonly to: number }
+  | { readonly did: "hung-up" | "was-guessed" | "was-told" | "was-answered" }
+  /** `key` is the message's id here, as it is for the answer below. */
+  | { readonly did: "was-called" | "answered" }
+);
+type Memory = readonly Item[];
+interface Guest { readonly machine: string; memory: Memory }
+/** Bytes on their way to one machine. They are lost when that machine is gone, or the gateway dies. */
+interface Wire { readonly machine: string; readonly item: Item }
+
+interface Tally { machines_back: number; together: number; saves: number; crashes: number; left: number; chains: number }
+
+function history(seed: number, steps: number, fault: Fault): Tally {
+  const roll = dice(seed);
+  const count = 3 + (seed % 2);
+  let ledger: Ledger = empty();
+  const disk: string[] = [];
+  const tally: Tally = { machines_back: 0, together: 0, saves: 0, crashes: 0, left: 0, chains: 0 };
+
+  const guests: (Guest | undefined)[] = [];
+  const memoryAt = new Map<string, Memory>(); // by checkpoint
+  /** Saves under way, by the number of the machine. The memory is what the point holds. */
+  const saving = new Map<number, { ticket: string; memory: Memory }>();
+  let wire: Wire[] = [];
+  const builtOn = new Map<string, ReadonlySet<string>>(); // by effect, message or reply: what its program had been told
+  /** What became of each guess, by the receiver's own books or by the person's word. */
+  const outcome = new Map<string, "right" | "wrong">();
+  /** Guesses that no program was ever given: the machine that asked got the true answer first. Nobody can have believed one. */
+  const given = new Set<string>();
+  const neverGiven = new Set<string>();
+  const arrivals = new Map<string, number>();
+  /** The guesses that a segment could have known of, kept by hand and not by the ledger's rules. */
+  const couldKnow = new Map<string, Set<string>>();
+  const postponed: { machine: string; what: string }[] = []; // for the fault that gives after the seal
+  let born = 0;
+  let done = false; // the programs begin nothing new
+
+  const record = (event: Event): void => {
+    disk.push(JSON.stringify(event));
+    evolve(ledger, event);
+  };
+  const run = (command: Command): Event | undefined => {
+    const event = decide(ledger, command);
+    if (event) record(event);
+    return event;
+  };
+  const attempt = (command: Command): Event | undefined => {
+    try {
+      return run(command);
+    } catch (error) {
+      if (!(error instanceof Refused)) throw error;
+      return undefined;
+    }
+  };
+  const knows = (memory: Memory): Set<string> => new Set(memory.flatMap(({ built }) => [...built]));
+  const add = (guest: Guest, item: Item): void => void (guest.memory = [...guest.memory, item]);
+  const has = (memory: Memory, did: Item["did"], key: string): boolean => memory.some((item) => item.did === did && item.key === key);
+  const on = (machine: string, segment: string): boolean => path(ledger, ledger.open.get(machine)!).some(({ id }) => id === segment);
+
+  /** By hand: whoever hears something could know all that its sender could have known when it said it. */
+  const learn = (segment: string, guesses: Iterable<string>): void => {
+    const known = couldKnow.get(segment) ?? new Set();
+    for (const guess of guesses) known.add(guess);
+    couldKnow.set(segment, known);
+  };
+  const saidWith = new Map<string, ReadonlySet<string>>();
+  const give = (guest: Guest, what: string): void => {
+    learn(ledger.open.get(guest.machine)!, saidWith.get(what)!);
+    toWire(guest, what);
+  };
+  const toWire = (guest: Guest, what: string): void => {
+    const reply = ledger.replies.get(what);
+    const key = reply ? ledger.messages.get(reply.message)!.key : what;
+    wire.push({ machine: guest.machine, item: { did: reply ? "was-answered" : "was-called", key, built: builtOn.get(what)! } });
+  };
+
+  const crash = (): void => {
+    tally.crashes += 1;
+    wire = [];
+    ledger = empty();
+    for (const row of disk) evolve(ledger, JSON.parse(row) as Event);
+    attempt({ do: "recover" });
+  };
+
+  for (let number = 0; number < count; number++) {
+    const machine = `mch_${++born}`;
+    run({ do: "begin", machine, name: NAMES[number]! });
+    couldKnow.set(ledger.open.get(machine)!, new Set());
+    guests.push({ machine, memory: [] });
+  }
+
+  /** Puts `number` back to `checkpoint`, as the watcher does. It may be cut short after the first of its two steps. */
+  const putBack = (number: number, checkpoint: string): void => {
+    const last = [...ledger.segments.values()].findLast(({ id }) => path(ledger, id)[0]!.name === NAMES[number])!;
+    const old = last.machine;
+    if (ledger.open.has(old)) {
+      const way = path(ledger, last.id);
+      const first = way[way.findIndex(({ id }) => id === checkpoint) + 1]!;
+      const wrong = (segment: string): string[] => [...couldKnow.get(segment)!].filter((guess) => outcome.get(guess) === "wrong" && !neverGiven.has(guess));
+      if (fault === "none" || fault === "given-after-the-seal") {
+        assert.ok(wrong(first.id).length > 0, `${NAMES[number]} goes back to ${checkpoint}, further than to just before it could have heard something wrong`);
+        assert.deepEqual(wrong(checkpoint), [], `${NAMES[number]} goes back to ${checkpoint}, where it could have heard something wrong already`);
+      }
+      run({ do: "undo", machine: old, checkpoint });
+      assert.deepEqual(leftBehind(ledger, old, checkpoint).map(({ id }) => id), [], "in a group, nothing that is undone has ever left");
+      guests[number] = undefined;
+      saving.delete(number);
+      wire = wire.filter(({ machine }) => machine !== old);
+      tally.machines_back += 1;
+      if (!roll(5)) return void (roll(2) && crash());
+    }
+    const machine = `mch_${++born}`;
+    run({ do: "bind", checkpoint, machine, insteadOf: old });
+    learn(ledger.open.get(machine)!, couldKnow.get(checkpoint)!);
+    guests[number] = { machine, memory: memoryAt.get(checkpoint)! };
+    run({ do: "restored", machine });
+  };
+
+  /** All that could happen now, each with the kind of thing that it is. */
+  const possible = (): [kind: string, go: () => void][] => {
+    const all: [string, () => void][] = [];
+    const save = new Set(toSave(ledger));
+    guests.forEach((guest, number) => {
+      if (!guest) return;
+      const { machine, memory } = guest;
+      const open = ledger.open.get(machine)!;
+      const gated = ledger.gated.has(machine);
+
+      // --- the programs
+      const built = (): Set<string> => knows(guest.memory);
+      if (!done) {
+        for (let to = 0; to < count; to++) all.push(["calls", () => add(guest, { did: "called", key: `k${roll(1e9)}`, to, built: built() })]);
+        for (const guessed of [true, false]) all.push([guessed ? "asks for a guess" : "asks", () => add(guest, { did: "asked", key: `k${roll(1e9)}`, guessed, built: built() })]);
+        for (const { did, key } of memory) if (did === "called" && !has(memory, "was-answered", key) && !has(memory, "hung-up", key)) all.push(["hangs up", () => add(guest, { did: "hung-up", key, built: new Set() })]);
+      }
+      for (const { did, key } of memory) if (did === "was-called" && !has(memory, "answered", key)) all.push(["answers", () => add(guest, { did: "answered", key, built: built() })]);
+
+      // --- its relay and the gateway. During a save nothing of the machine is written down
+      const writes = !gated || fault === "written-during-a-save";
+      /** With that fault the ledger does not look at the gate. */
+      const write = (command: Command): Event | undefined => {
+        const ticket = fault === "written-during-a-save" ? ledger.gated.get(machine) : undefined;
+        if (ticket !== undefined) ledger.gated.delete(machine);
+        const event = run(command);
+        if (ticket !== undefined) ledger.gated.set(machine, ticket);
+        return event;
+      };
+      const effects = effectsOn(ledger, open);
+      if (writes) for (const item of memory) {
+        const { did, key } = item;
+        if (did === "asked" && !effects.some((effect) => effect.key === key)) all.push(["is held", () => {
+          const event = write({ do: "ask", machine, key, route: item.guessed ? "bank" : "courier", body: key, ...(item.guessed ? { guess: GUESS } : {}) });
+          builtOn.set((event as { effect: string }).effect, item.built);
+        }]);
+        if (did === "called" && !has(memory, "hung-up", key) && ![...ledger.messages.values()].some((message) => message.key === key && on(machine, message.segment))) all.push(["is written down", () => {
+          const { message } = write({ do: "post", machine, key, to: NAMES[item.to]!, body: key }) as { message: string };
+          builtOn.set(message, item.built);
+          saidWith.set(message, new Set(couldKnow.get(open)));
+        }]);
+        if (did === "answered" && ![...ledger.replies.values()].some((reply) => reply.message === key && on(machine, reply.segment))) all.push(["is written down", () => {
+          const { reply } = write({ do: "reply", machine, message: key, answer: "200 heard" }) as { reply: string };
+          builtOn.set(reply, item.built);
+          saidWith.set(reply, new Set(couldKnow.get(open)));
+        }]);
+      }
+      for (const item of memory) {
+        if (item.did !== "asked" || !item.guessed || has(memory, "was-guessed", item.key) || has(memory, "was-told", item.key)) continue;
+        const effect = effects.find((each) => each.key === item.key);
+        if (!effect) continue;
+        if (truthOf(effect) !== undefined) all.push(["is told", () => {
+          if (effect.verdict === "wrong") run({ do: "told", effect: effect.id, to: machine });
+          if (!given.has(effect.id) && machine === effect.machine) neverGiven.add(effect.id);
+          add(guest, { did: "was-told", key: item.key, built: new Set() });
+        }]);
+        else if (effect.machine === machine && ledger.segments.get(effect.segment)!.state === "sealed") all.push(["is guessed", () => {
+          given.add(effect.id);
+          add(guest, { did: "was-guessed", key: item.key, built: new Set([effect.id]) });
+        }]);
+      }
+
+      // --- what it hears
+      const { now, withSave } = toGive(ledger, machine);
+      const asksAgain = (what: string): boolean => {
+        // With that fault a message that has to be given a second time is, only if its sender's program still waits.
+        if (fault !== "sender-must-ask-again") return true;
+        const message = ledger.messages.get(what);
+        if (!message || ![...ledger.segments.values()].some(({ heard }) => heard?.includes(what))) return true;
+        return !guests.some((each) => each && has(each.memory, "hung-up", message.key));
+      };
+      if (!gated) for (const what of now) if (asksAgain(what)) all.push(["hears", () => {
+        run({ do: "give", machine, what });
+        give(guest, what);
+      }]);
+      if (fault !== "never-given-again") for (const what of heardOn(ledger, machine)) {
+        const reply = ledger.replies.get(what);
+        const [did, key] = reply ? ["was-answered" as const, ledger.messages.get(reply.message)!.key] : ["was-called" as const, what];
+        if (!has(memory, did, key) && !wire.some((each) => each.machine === machine && each.item.did === did && each.item.key === key)) all.push(["hears again", () => toWire(guest, what)]);
+      }
+
+      // --- the watcher, and a person who saves so that there is something to commit
+      const wanted = save.has(machine) || (effects.some((effect) => effect.segment === open && effect.state === "held") && (done || !roll(6)));
+      const at = saving.get(number);
+      // A gate that a killed watcher left closed is taken over by the next save, whether there is another reason for one or not.
+      if (at === undefined && (wanted || gated)) all.push(["save begins", () => {
+        const { ticket } = run({ do: "close-gate", machine }) as { ticket: string };
+        saving.set(number, { ticket, memory: guest.memory });
+      }]);
+      if (at) all.push(["is saved", () => {
+        saving.delete(number);
+        if (!done && !roll(8)) return void (roll(2) ? run({ do: "open-gate", machine, ticket: at.ticket }) : crash()); // the capture failed, or its watcher was killed
+        const event = decide(ledger, { do: "seal", machine, ticket: at.ticket, point: `pnt_${open}` }) as Event & { is: "sealed" };
+        const { heard = [], ...rest } = event;
+        record(fault === "given-after-the-seal" ? rest : event);
+        tally.saves += 1;
+        memoryAt.set(open, at.memory);
+        const next = ledger.open.get(machine)!;
+        learn(next, couldKnow.get(open)!);
+        // From here on it could have been told each guess that it had asked for.
+        learn(next, effectsOn(ledger, open).filter((effect) => effect.segment === open && effect.guess !== undefined && effect.machine === machine).map(({ id }) => id));
+        if (fault === "given-after-the-seal") return void postponed.push(...heard.map((what) => ({ machine, what })));
+        for (const what of heard) give(guest, what);
+      }]);
+    });
+    for (const { machine, what } of postponed.splice(0)) {
+      const guest = guests.find((each) => each?.machine === machine);
+      if (!guest || heardOn(ledger, machine).includes(what)) continue;
+      if (ledger.gated.has(machine)) postponed.push({ machine, what });
+      else all.push(["hears", () => { record({ is: "given", machine, what }); give(guest, what); }]), postponed.push({ machine, what });
+    }
+    wire.forEach((each) => all.push(["arrives", () => {
+      wire = wire.filter((other) => other !== each);
+      const guest = guests.find((other) => other?.machine === each.machine);
+      // The relay knows by its id what it has already.
+      if (guest && !has(guest.memory, each.item.did, each.item.key)) add(guest, each.item);
+    }]));
+
+    // --- the watcher puts back
+    const back = toRewind(ledger);
+    for (const { machines, checkpoint } of back) all.push(["goes back", () => {
+      const number = NAMES.indexOf(path(ledger, checkpoint)[0]!.name!);
+      if (fault === "one-machine-back" && ledger.effects.get(back[0]!.effect)!.machine !== machines[0]) return;
+      if (back.length > 1) tally.together += 1;
+      putBack(number, checkpoint);
+    }]);
+
+    // --- a person
+    guests.forEach((guest, number) => {
+      if (!guest) return;
+      const sealed = path(ledger, ledger.open.get(guest.machine)!).filter(({ state }) => state === "sealed");
+      const last = sealed.at(-1);
+      if (last && effectsOn(ledger, last.id).some(({ state }) => state === "held")) all.push(["commits", () => {
+        const checkpoint = done ? last : sealed[roll(sealed.length)]!;
+        attempt({ do: "commit", checkpoint: checkpoint.id, manifest: manifestOf(ledger, checkpoint.id) });
+      }]);
+      if (last && fault === "none" && !done) all.push(["is refused", () => {
+        assert.throws(() => run({ do: "bind", checkpoint: last.id, machine: "mch_copy" }), Refused, "a machine of a group is not copied");
+        const { checkpoint } = back.find(({ machines }) => machines.includes(guest.machine)) ?? {};
+        for (const { id } of sealed) if (id !== checkpoint) assert.throws(() => run({ do: "undo", machine: guest.machine, checkpoint: id }), Refused, "nobody puts it back by hand");
+      }]);
+      if (last && fault === "undo-by-hand" && !back.length && !done) all.push(["goes back by hand", () => {
+        const { id } = sealed[roll(sealed.length)]!;
+        const first = path(ledger, ledger.open.get(guest.machine)!).find(({ parent }) => parent === id)!;
+        const all = [...ledger.segments.values()].filter((segment) => path(ledger, segment.id).includes(first)).map((segment) => segment.id);
+        if (effectsOn(ledger, ledger.open.get(guest.machine)!).some((effect) => all.includes(effect.segment) && effect.state !== "held")) return;
+        const old = guest.machine;
+        record({ is: "undone", machine: old, checkpoint: id, void: all });
+        const machine = `mch_${++born}`;
+        record({ is: "bound", checkpoint: id, machine, segment: `cp_${ledger.count + 1}`, insteadOf: old });
+        learn(ledger.open.get(machine)!, couldKnow.get(id)!);
+        guests[number] = { machine, memory: memoryAt.get(id)! };
+        saving.delete(number);
+      }]);
+      if (last && fault === "group-is-copied" && !done) all.push(["is copied", () => {
+        const machine = `mch_${++born}`;
+        record({ is: "bound", checkpoint: last.id, machine, segment: `cp_${ledger.count + 1}` });
+        learn(ledger.open.get(machine)!, couldKnow.get(last.id)!);
+        guests.push({ machine, memory: memoryAt.get(last.id)! });
+      }]);
+    });
+    for (const effect of ledger.effects.values()) {
+      if (effect.state === "held" && effect.guess !== undefined && !done) all.push(["is refused by a person", () => {
+        run({ do: "refuse", effect: effect.id, reason: "not this one" });
+        outcome.set(effect.id, "wrong");
+      }]);
+      if (effect.state === "rejected" && effect.guess === undefined && !effect.passed) all.push(["is passed over", () => void run({ do: "pass", effect: effect.id })]);
+      if (effect.state === "unknown") all.push(["is settled by hand", () => {
+        const came = arrivals.has(effect.id);
+        if (effect.guess !== undefined) outcome.set(effect.id, came ? "right" : "wrong");
+        run({ do: "settle", effect: effect.id, as: came ? "sent" : "rejected", answer: came ? `200 ${GUESS}` : "402 {}" });
+      }]);
+    }
+
+    // --- the world
+    const next = nextToSend(ledger)
+      // With that fault the sender looks only at the machine's own line.
+      ?? (fault === "own-line-only" ? [...ledger.effects.values()].find((effect) => effect.state === "approved" && !effectsOn(ledger, effect.segment).some((before) => before !== effect && before.guess !== undefined && before.state !== "sent")) : undefined);
+    if (next) all.push(["leaves", () => {
+      if (fault === "own-line-only") record({ is: "sending", effect: next.id });
+      else run({ do: "send", effect: next.id });
+      if (!done && !roll(8)) return crash(); // written down, and not sent
+      const wrong = next.guess !== undefined && !roll(3);
+      if (!wrong) {
+        // Promise 9, by what the program had really been told when it asked for this.
+        for (const guess of builtOn.get(next.id)!) assert.equal(outcome.get(guess), "right", `${next.id} left, built on the guess ${guess}, which was ${outcome.get(guess) ?? "not confirmed"}`);
+        arrivals.set(next.id, (arrivals.get(next.id) ?? 0) + 1);
+        assert.equal(arrivals.get(next.id), 1, `${next.id} arrived twice`);
+        tally.left += 1;
+      }
+      if (!done && !roll(8)) return crash(); // the outcome was not written down
+      if (next.guess !== undefined) {
+        outcome.set(next.id, wrong ? "wrong" : "right");
+        run({ do: "settle", effect: next.id, as: wrong ? "rejected" : "sent", answer: wrong ? "402 {}" : `200 ${GUESS}`, verdict: wrong ? "wrong" : "right" });
+      } else run({ do: "settle", effect: next.id, as: "sent", answer: "200 {}" });
+    }]);
+    if (!done) all.push(["crash", crash]);
+    return all;
+  };
+
+  /** Whenever nobody has to go back, nobody believes anything wrong, or acted on what nobody alive has said. */
+  const check = (): void => {
+    if (fault !== "one-machine-back" && toRewind(ledger).length) return;
+    for (const guest of guests) {
+      if (!guest) continue;
+      const number = guests.indexOf(guest);
+      for (const guess of knows(guest.memory)) assert.notEqual(outcome.get(guess), "wrong", `${NAMES[number]} still believes the guess ${guess}, which was wrong`);
+      const seen = new Set<string>();
+      for (const { did, key } of guest.memory) {
+        assert.ok(!seen.has(`${did} ${key}`), `${NAMES[number]} ${did} ${key} twice`);
+        seen.add(`${did} ${key}`);
+        if (did === "was-called") assert.ok(guests.some((each) => each && has(each.memory, "called", ledger.messages.get(key)!.key)), `${NAMES[number]} acted on ${key}, which nobody alive has said`);
+      }
+    }
+  };
+  const step = (): boolean => {
+    let all = possible();
+    // Most of the time what has begun goes on, so that beliefs travel far before they are judged.
+    if (roll(4)) {
+      const goesOn = all.filter(([kind]) => !/^(calls|asks|asks for a guess|hangs up|is refused by a person|is refused|leaves|commits|crash|goes back by hand|is copied)$/.test(kind));
+      if (goesOn.length) all = goesOn;
+    }
+    if (!all.length) return false;
+    // A kind first, so that a rare one is not drowned by the many of another.
+    const kinds = [...new Set(all.map(([kind]) => kind))];
+    const kind = kinds[roll(kinds.length)]!;
+    if (kind === "crash" && roll(4)) return true;
+    const same = all.filter((each) => each[0] === kind);
+    same[roll(same.length)]![1]();
+    check();
+    return true;
+  };
+
+  for (let at = 0; at < steps; at++) step();
+  tally.chains = Math.max(0, ...[...ledger.segments.values()].map(({ id }) => dependsOn(ledger, id).size));
+
+  // The programs begin nothing new, and a person says yes to what is there. Then everything comes to rest.
+  done = true;
+  for (let left = 3000; possible().length; left--) {
+    assert.ok(left > 0, "it never comes to rest");
+    step();
+  }
+  guests.forEach((guest, number) => {
+    assert.ok(guest, `${NAMES[number]} is down for ever`);
+    const { memory, machine } = guest;
+    for (const item of memory) {
+      const { did, key } = item;
+      if (did === "called") {
+        const message = [...ledger.messages.values()].find((each) => each.key === key && on(machine, each.segment));
+        const heard = message ? guests[item.to]!.memory.filter((each) => each.did === "was-called" && each.key === message.id).length : 0;
+        if (!has(memory, "hung-up", key) || message) assert.equal(heard, 1, `what ${NAMES[number]} said with ${key} took effect ${heard} times`);
+        assert.ok(has(memory, "hung-up", key) || has(memory, "was-answered", key), `${NAMES[number]} waits for ever for the answer to ${key}`);
+      }
+      if (did === "asked" && item.guessed) assert.ok(has(memory, "was-guessed", key) || has(memory, "was-told", key), `${NAMES[number]} waits for ever for the answer to ${key}`);
+      if (did === "asked") {
+        const effect = effectsOn(ledger, ledger.open.get(machine)!).find((each) => each.key === key)!;
+        assert.ok(effect.state === "sent" ? arrivals.get(effect.id) === 1 : effect.state === "rejected" && !arrivals.has(effect.id), `${effect.id} is ${effect.state} in the end, and arrived ${arrivals.get(effect.id) ?? 0} times`);
+      }
+    }
+  });
+  // Whatever arrived was asked for by a program that still remembers it: nothing real came from a history that was undone.
+  for (const id of arrivals.keys()) assert.ok(guests.some((guest) => guest && has(guest.memory, "asked", ledger.effects.get(id)!.key!)), `${id} arrived, and nobody alive has asked for it`);
+  const again = empty();
+  for (const row of disk) evolve(again, JSON.parse(row) as Event);
+  assert.deepEqual(again, ledger, "what was written is what is read back");
+  return tally;
+}
+
+const HISTORIES = Number(process.env["HISTORIES"] ?? 1000);
+const FIRST = Number(process.env["SEED"] ?? 1);
+
+test(`${HISTORIES} random histories of a group keep every promise`, () => {
+  const total: Tally = { machines_back: 0, together: 0, saves: 0, crashes: 0, left: 0, chains: 0 };
+  for (let seed = FIRST; seed < FIRST + HISTORIES; seed++) {
+    try {
+      const tally = history(seed, 20 + (seed % 100), "none");
+      for (const what of Object.keys(total) as (keyof Tally)[]) total[what] += tally[what];
+    } catch (error) {
+      throw new Error(`SEED=${seed}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
+  }
+  console.log(JSON.stringify({ histories: HISTORIES, first_seed: FIRST, ...total }));
+  assert.ok(total.machines_back > HISTORIES && total.together > HISTORIES / 4 && total.crashes > HISTORIES && total.left > HISTORIES, "the histories must do enough to mean something");
+});
+
+for (const [fault, says] of Object.entries(FAULTS) as [keyof typeof FAULTS, RegExp][]) {
+  test(`the checks notice a group with the fault ${fault}`, () => {
+    const other = new Map<string, number>();
+    for (let seed = 1; seed <= 2000; seed++) {
+      try {
+        history(seed, 20 + (seed % 100), fault);
+      } catch (error) {
+        if (!(error instanceof Error)) throw error;
+        if (says.test(error.message)) return;
+        // Something else broke on the way: that does not show that this fault would be noticed for what it is.
+        const what = error.message.split("\n")[0]!.replace(/\w*\d+/g, "_");
+        other.set(what, (other.get(what) ?? 0) + 1);
+      }
+    }
+    assert.fail(`2000 histories went by, and nobody said ${says}. What was said: ${JSON.stringify([...other])}`);
+  });
+}
