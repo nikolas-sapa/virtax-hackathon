@@ -112,7 +112,8 @@ machine back, as when a bank declines.
   said no to the same before.
 - **The gateway remembers what the agent cannot.** If the machine goes back to before the no for another reason, the agent has forgotten the no too, and asks
   for the same. In four of [ten runs](16-numbers.md#a-job-with-traps) a person had to refuse one payment twice. With `undo refuse EFFECT "the reason" --always` the very same
-  request, asked by this agent, its copies, or after an undo, is told that no at once: no guess, no save, no rewind. `undo review` shows each time it happened, and
+  request, asked by this agent, its copies, or after an undo, is told that no at once: no guess, no save, no rewind. One that is held already, in a copy or a second time, is
+  refused with it. `undo review` shows each time it happened, and
   `undo allow EFFECT` takes the "always" back.
 - **It is the person who says "always".** Not every no lasts: "this customer was not paid" is right about an e-mail until the customer is paid. And only the very
   same request counts, letter for letter, headers aside. In other words, or with an id that we made up in it, it is a new one, held for a review.

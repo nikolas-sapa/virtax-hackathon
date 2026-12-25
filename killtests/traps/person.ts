@@ -55,7 +55,7 @@ if (import.meta.main) {
     const ask = { to: route.includes("mail") ? "mail" as const : "bank" as const, asked };
     const no = lookAt(known, before, ask);
     if (no) {
-      console.log(JSON.stringify({ effect: id, ...no, asked }));
+      console.log(JSON.stringify({ effect: id, ...no, body }));
       break;
     }
     before.push({ ...ask, status: 200 });

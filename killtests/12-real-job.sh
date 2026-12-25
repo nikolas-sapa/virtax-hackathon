@@ -21,7 +21,14 @@ source "$(dirname "$0")/lib.sh"
 seed=${SEED:-$((RANDOM * 32768 + RANDOM))} pause=${PERSON_S:-0}
 job=$RESULTS/job truth=$RESULTS/job/truth.json
 rm -rf "$job" "$RESULTS"/bank.jsonl.nos "$RESULTS"/pass-* "$RESULTS"/round-* "$RESULTS/clean.said" "$RESULTS/refused-again.jsonl"
+# How many of a person's always the stand-in will forget: those for customers who come after the one that the bank refuses.
+asked_again() {
+    jq -nR --slurpfile truth "$truth" '$truth[0].orders as $orders | ($orders[] | select(.fate == "bank") | .charges[1]) as $bank | [inputs | split(",")[2]] | .[index($bank):]
+        | map(select(. as $charge | any($orders[]; (.fate == "person" or .fate == "before" or .trap == "no cents") and .charges[1] == $charge))) | length' "$job/work/complaints.csv"
+}
 node killtests/traps/make.ts "$seed" "$job"
+# In one job of five there is none, and the stand-in's run would show nothing of it. A seed that was asked for stays.
+until [ -n "$AGENT$WAIT${SEED:-}" ] || [ "$(asked_again)" -gt 0 ]; do seed=$((seed + 1)); node killtests/traps/make.ts "$seed" "$job"; done
 world=(env "PERSON_MS=$([ -z "$WAIT" ] || echo $((pause * 1000)))" node killtests/traps/world.ts 9500 "$RESULTS/bank.jsonl" "$truth")
 stand_in=(node killtests/traps/model.ts 9510 "$RESULTS/model.jsonl")
 source "$(dirname "$0")/agent.sh"
@@ -76,10 +83,9 @@ if [ -z "$WAIT" ]; then
     watched | sed -n 's/.* went back to .* in \([0-9]*\) ms$/\1/p' >"$RESULTS/rewinds"
     # Each time the machine goes back to before a no, the agent asks for the same again, and must not get another guess.
     jq -c '.refusedAgain[] | {effect: .id, as: .no, body}' "$RESULTS/round-$rounds.review" | tee "$RESULTS/refused-again.jsonl"
-    check "nobody had to say an always twice" 0 "$(jq -s 'map(select(.always) | .asked) | length - (unique | length)' "$nos")"
+    check "nobody had to say an always twice" 0 "$(jq -s 'map(select(.always) | .body) | length - (unique | length)' "$nos")"
     [ -n "$AGENT" ] || check "the agent asked again for what a person had refused before the bank did, and was told no at once" \
-        "$(jq -nR --slurpfile truth "$truth" '$truth[0].orders as $orders | ($orders[] | select(.fate == "bank") | .charges[1]) as $bank | [inputs | split(",")[2]] | .[index($bank):]
-            | map(select(. as $charge | any($orders[]; (.fate == "person" or .fate == "before" or .trap == "no cents") and .charges[1] == $charge))) | length' "$job/work/complaints.csv")" "$(wc -l <"$RESULTS/refused-again.jsonl" | tr -d ' ')"
+        "$(asked_again)" "$(wc -l <"$RESULTS/refused-again.jsonl" | tr -d ' ')"
     check "the bank refused one, long after the agent had written that it was paid, and it went back" 1 "$bank_said_no"
 else
     jq -c . "$nos"

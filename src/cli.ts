@@ -87,12 +87,12 @@ switch (verb) {
   case "review": {
     const { releases, manifest, atOnce, refusedAgain } = await gateway.checkpoint(need(0));
     if (rest.includes("--json")) {
-      console.log(JSON.stringify({ releases, manifest, atOnce }));
+      console.log(JSON.stringify({ releases, manifest, atOnce, refusedAgain }));
       break;
     }
     console.log(releases.map(line).join("\n") || "  nothing");
     if (Object.keys(atOnce).length) console.log(`\nBy this agent, its copies and the histories it was put back from:\n${atOnceAccount(atOnce)}`);
-    if (refusedAgain.length) console.log(`\nAsked again, and refused at once because a person had said always. \`undo allow EFFECT\` takes that back:\n${refusedAgain.map(line).join("\n")}`);
+    if (refusedAgain.length) console.log(`\nRefused by itself, because a person had said always to the same request. \`undo allow EFFECT\` takes that back:\n${refusedAgain.map(line).join("\n")}`);
     console.log(`\nundo commit ${need(0)} ${manifest}`);
     const no = releases.find((effect) => effect.guess !== undefined);
     if (no) console.log(`undo refuse ${no.id} "the reason"     # or no to one of them`);

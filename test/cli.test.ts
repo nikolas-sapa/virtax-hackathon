@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { operator } from "../src/operator.ts";
 
 const undo = (socket: string, ...words: string[]) =>
   spawnSync(process.execPath, [join(import.meta.dirname, "../src/cli.ts"), ...words], { env: { PATH: process.env["PATH"], UNDO_SOCKET: socket }, encoding: "utf8" });
@@ -41,6 +42,8 @@ test("a mistake is answered in one line, and with an exit code that a script can
   }
   const empty = undo(socket, "ls");
   assert.deepEqual([empty.status, empty.stdout, empty.stderr], [0, "", ""], "nothing was started yet");
+  await operator(socket).run({ do: "begin", machine: "m" });
+  assert.deepEqual(JSON.parse(undo(socket, "review", "cp_1", "--json").stdout), { releases: [], manifest: "nothing", atOnce: {}, refusedAgain: [] }, "a script reads all that a person sees");
   const away = undo(join(home, "nothing.sock"), "ls");
   assert.match(away.stderr, /^undo: the gateway does not answer \(ENOENT\).*\n$/);
   assert.equal(away.status, 1);
