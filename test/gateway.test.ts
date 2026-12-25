@@ -638,7 +638,7 @@ test("a no that counts always answers the very same request at once, until a per
   const again = await siteAsk(gateway, "b", "k1", '{"euros":2}');
   assert.equal(again.undo, "answer", "no guess, and no save to wait for");
   assert.match((JSON.parse(again.text) as { answer: string }).answer, /^403 .*do not ask for it again.*Bruno has a voucher/);
-  assert.deepEqual(await operate.guesses(), { save: [], rewind: [], finish: [{ machine: "b", insteadOf: "a" }] }, "and nothing goes back");
+  assert.deepEqual(await operate.guesses(), { save: [], rewind: [], finish: [{ machine: "b", insteadOf: "a" }], gated: [] }, "and nothing goes back");
   const known = await effectOf(operate, "k1");
   assert.deepEqual([known.state, known.no, known.guess], ["rejected", always.id, undefined], "the person is not told of a guess that nobody was given");
   assert.equal(await guessed(gateway, "b", "k2", '{"euros":3}'), "guess", "another amount is another request");

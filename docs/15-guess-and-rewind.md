@@ -90,7 +90,8 @@ copy made while the program still waited is different: it was told nothing yet, 
 
 Today a person runs `undo`, and only that command holds the key to virtax. Here a service that always runs needs it. It must not be
 the gateway, which the machines can reach: it is a program of its own, which asks the gateway what to do. It keeps no notes, so one that was
-killed half-way is started again and finishes the work.
+killed half-way is started again and finishes the work. One that was killed during a save leaves the gate of that machine closed, and nothing the machine asks for is written down. The next one opens it after
+90 seconds, longer than any save is waited for ([#107](https://github.com/nikolas-sapa/virtax-hackathon/issues/107)).
 
 ### A person must approve again
 

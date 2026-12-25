@@ -43,7 +43,7 @@ In this order. The gates are hard: one missed means that we stop, and submit wha
 |---|---|---|---|
 | #95 | The rules | 🟦 Fanis | **Done on 25 December.** Random histories of several machines pass, and eight faults put in on purpose are noticed |
 | #96 | Messages between machines | 🟦 Fanis | **Done on 25 December.** Nothing lost and nothing twice, with the gateway killed at each step |
-| #97 | Several machines go back together | 🟦 Fanis | Also with the watcher and the undo killed on the way |
+| #97 | Several machines go back together | 🟦 Fanis | **Done on 25 December,** on one computer without virtax. Also with the watcher killed at each step |
 | #98 | On a real virtax | 🟦 Fanis | **Gate: evening of 27 December.** Passed once: three machines go back, a fourth keeps counting |
 | #99 | Ten times, and the same mistake handled three ways | open | Results in `docs/bench/` |
 | #100 | The demo, where the person picks live | open | Ready by the freeze, or the video shows `demo/job.sh` |
