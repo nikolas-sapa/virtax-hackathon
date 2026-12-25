@@ -5,6 +5,7 @@
 TEST=02-session
 source "$(dirname "$0")/lib.sh"
 ROUNDS=${ROUNDS:-5}
+SAVES=${SAVES:-80}
 
 say "a machine with tmux and an agent stand-in"
 net=$(vx network create --name kt2 --json | id)
@@ -48,5 +49,27 @@ for round in $(seq "$ROUNDS"); do
     vx machine remove "$restored" --disks all >/dev/null
 done
 
+# Up to virtax 0.1.19 the 64th save of a machine never ended, and nothing said why. Each guess needs a save.
+say "one machine is saved $SAVES times more"
+inside "$machine" 'echo first > /root/when'
+saves=() begun=$(now_ms) early=
+for save in $(seq "$SAVES"); do
+    [ "$save" != "$SAVES" ] || inside "$machine" 'echo last > /root/when'
+    t0=$(now_ms)
+    late=$(timeout 60 vx machine capture "$machine" --name "kt2-save-$save" --json | id) || break
+    timeout 60 vx point wait "$late" >/dev/null || break
+    saves+=($(($(now_ms) - t0)))
+    [ -n "$early" ] || early=$late
+done
+check "each of them is ready" "$SAVES" "${#saves[@]}"
+echo "$SAVES saves took $(($(now_ms) - begun)) ms; the pool: $(vx cluster totals --json 2>/dev/null | tr -d ' \n' || true)"
+for which in "$early first" "$late last"; do
+    back=$(from_point "${which% *}" "kt2-${which#* }" "$net")
+    check "a machine starts from the ${which#* } of them, as it was then" "${which#* }" "$(inside "$back" 'cat /root/when')"
+    vx machine stop "$back" --force --wait >/dev/null
+    vx machine remove "$back" --disks all >/dev/null
+done
+
 finish "$(printf '%s\n' "${times[@]}" | jq -s --arg old "$old" --arg new "$new" --argjson m "$(printf '%s\n' "${times[@]}" | median)" \
-    '{undo_to_readable_session_ms:{median:$m,runs:.},address:{before:$old,after:$new}}')"
+    --argjson saves "$(printf '%s\n' "${saves[@]}" | jq -s '{times:length,median:(sort | .[length / 2 | floor]),slowest:max}')" \
+    '{one_machine_saved_ms:$saves,undo_to_readable_session_ms:{median:$m,runs:.},address:{before:$old,after:$new}}')"

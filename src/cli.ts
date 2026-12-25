@@ -72,7 +72,7 @@ switch (verb) {
     const { checkpoint, ms, savesLeft } = await withMachines((c) => c.checkpoint(need(0), rest[1])).finally(() => clearTimeout(slow));
     console.log(checkpoint);
     console.error(`saved in ${ms.toFixed(0)} ms`);
-    if (savesLeft <= 3) console.error(`virtax saves this machine ${savesLeft} more times. What it asks for after the last one can never be sent: finish its work, or go back to an earlier checkpoint.`);
+    if (savesLeft !== undefined && savesLeft <= 3) console.error(`virtax's storage pool has room for ${savesLeft} more saves. What a machine asks for after the last one cannot be sent until there is room again. A larger pool makes room, and \`undo clean\` does if there are histories that are over.`);
     break;
   }
   case "ls": {
