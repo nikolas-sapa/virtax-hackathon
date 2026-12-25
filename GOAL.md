@@ -9,6 +9,7 @@ Win (or place) in the virtax holiday hackathon with **Undo for AI agents** — a
 - [ ] A public repo with a README that a stranger can follow: what it does, how to run it, what was built during the hackathon
 - [ ] A working system on virtax: agent in a VM → effects held → checkpoint → undo → fork → commit of one branch ([spec](docs/11-project-spec.md))
 - [x] Guess and rewind ([doc 15](docs/15-guess-and-rewind.md)), ten times out of ten on a real virtax. The team chose it on 23 December. The three-copies demo is its first half
+- [ ] **The raised target, planned:** one mistake is undone in every machine that could have heard it, and the others keep running ([doc 19](docs/19-a-belief-that-spread.md), [#94](https://github.com/nikolas-sapa/virtax-hackathon/issues/94)). If it misses a gate in [PLAN.md](PLAN.md), we submit without it
 - [ ] `bench.sh`: one command regenerates every number in the README, with committed result artifacts
 - [ ] A ≤3-minute video showing the real system, honest timings, working demo in the first 90 seconds
 - [ ] Submitted via virtax.dev/hackathon/submit **at least 24h before** the deadline (2 Jan, 23:59 CET)
@@ -43,4 +44,4 @@ Win (or place) in the virtax holiday hackathon with **Undo for AI agents** — a
 
 ## Out of scope (declared, not failed)
 
-Multi-user, several workers, GPU, Windows, non-virtax platforms, a dashboard, lessons after an undo. Ordinary programs are in scope since 22 December: [doc 14](docs/14-ordinary-programs.md).
+Multi-user, several servers, machines that talk to each other by anything but HTTP, GPU, Windows, non-virtax platforms, a dashboard, lessons after an undo. Ordinary programs are in scope since 22 December: [doc 14](docs/14-ordinary-programs.md).

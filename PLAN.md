@@ -6,6 +6,9 @@ Who does what, by when, and what "done" means. Background: [GOAL](GOAL.md) · [s
 
 **Guess and rewind is our entry**: the team decided it on 23 December, and it is on `main` ([doc 15](docs/15-guess-and-rewind.md)).
 
+**The raised target, 25 December:** one mistake is undone in every machine that could have heard it ([doc 19](docs/19-a-belief-that-spread.md), [#94](https://github.com/nikolas-sapa/virtax-hackathon/issues/94)). Fanis proposes it, and the pull request
+that brought this line is where the team says yes or no. What is on `main` stays our entry until it passes.
+
 Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 1st are free, and stay free.
 
 **Roles:** 🟦 Platform (virtax, server, bench) · 🟩 Agent layer (the scripted agent, the forks demo, tests) · 🟨 Surface (README, video, Discord)
@@ -31,6 +34,23 @@ Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 
 | #1 | A server of our own: GCP, Intel N2, **Ubuntu 26.04** (`ubuntu-2604-lts-amd64`), nested virtualization, **100 GB of disk**: 60 for the pool, and 20 that virtax keeps free | 🟦 | `infra/up.sh` and all kill-tests pass on it |
 | #7 | Ask in the Discord: save number 64 of a machine never ends, also after the old ones were removed. Is there a way around it? | 🟨 | Answers in the issue |
 | – | Read the spec and the code; agree on the cuts below | all | Said in the issue |
+
+## The raised target: one mistake, many machines
+
+In this order. The gates are hard: one missed means that we stop, and submit what is on `main`. Until the server is needed, nobody has to give up a free day but Fanis, who builds it.
+
+| Issue | Task | Who | Done when |
+|---|---|---|---|
+| #95 | The rules | 🟦 Fanis | **Gate: evening of 26 December.** Random histories of several machines pass, and five faults put in on purpose are noticed |
+| #96 | Messages between machines | 🟦 Fanis | Nothing lost and nothing twice, with the gateway killed at each step |
+| #97 | Several machines go back together | 🟦 Fanis | Also with the watcher and the undo killed on the way |
+| #98 | On a real virtax | 🟦 Fanis | **Gate: evening of 27 December.** Passed once: three machines go back, a fourth keeps counting |
+| #99 | Ten times, and the same mistake handled three ways | open | Results in `docs/bench/` |
+| #100 | The demo, where the person picks live | open | Ready by the freeze, or the video shows `demo/job.sh` |
+| #104 | Read the four closest papers | open | Before the video |
+
+Only once #98 passes: #101 faster saves, #70 one command to install it, #102 a list for the people who make virtax. What is not ready by the freeze on 29 December, 18:00, is left out.
+We could go on after it and hand in again until 2 January, but **only if all three of us agree in #18**.
 
 ## 27 to 28 December
 
@@ -67,6 +87,6 @@ On 2 January, #25: resubmit only if it is strictly better. The deadline is 23:59
 
 ## If we fall behind
 
-1. Drop the pass-through route. 2. Drop pruning, state the limit. 3. Drop the real agent; the scripted fixes stay, and we say so. 4. Drop the screen; record the terminal.
+First the raised target goes: #101, #70 and #102, then all of #94. After that: 1. Drop the pass-through route. 2. Drop pruning, state the limit. 3. Drop the real agent; the scripted fixes stay, and we say so. 4. Drop the screen; record the terminal.
 
 Never drop: the live test green, the README, the video, submitting on the 30th.

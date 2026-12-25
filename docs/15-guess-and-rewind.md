@@ -192,7 +192,7 @@ We do not say "give an AI root on production". A judge could take that apart wit
 | Idea | Why |
 |---|---|
 | Postgres, e-mail and Git through the gateway | Each is a project of its own. A database inside the machine is rewound with it already |
-| Several machines at one instant | [Multiverse](https://github.com/rhedwan/Virtax), a rival, does it already. We put the whole shop in one machine |
+| Several machines at one instant | [Multiverse](https://github.com/rhedwan/Virtax), a rival, does it already. We put the whole shop in one machine. Since 25 December we plan [another way](19-a-belief-that-spread.md): each machine is saved when it hears something new |
 | Rejecting a branch when what it read outside has changed | It needs reading first (issue #30). Later, if there is time |
 | A hundred copies | We have run three at once. We start with 3 to 10 and claim only what we measure |
 

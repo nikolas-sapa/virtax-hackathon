@@ -1,7 +1,7 @@
 # 11 — Project spec: Undo for AI agents
 
 Status: core built and tested; see [PLAN.md](../PLAN.md) for what is left. Everything here is built, except where it says *planned*.
-Believable answers, and a rewind when one was wrong, are in [doc 15](15-guess-and-rewind.md). This replaces the first spec, after
+Believable answers, and a rewind when one was wrong, are in [doc 15](15-guess-and-rewind.md). *Planned:* the same for several machines that talk to each other, in [doc 19](19-a-belief-that-spread.md). This replaces the first spec, after
 [the attack](13-attack.md). The first one is in git history.
 
 ## In one sentence
@@ -99,7 +99,7 @@ Credentials for receivers live in the gateway. The agent never has them.
 
 ## Out of scope
 
-Holding anything but HTTP, such as SQL or SMTP; several workers; several machines saved at one instant; a dashboard; lessons after an undo.
+Holding anything but HTTP, such as SQL or SMTP; several servers; several machines saved at one instant (in [doc 19](19-a-belief-that-spread.md) each is saved when it hears something new); a dashboard; lessons after an undo.
 
 ## The demo (three minutes)
 

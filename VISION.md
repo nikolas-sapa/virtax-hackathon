@@ -3,7 +3,7 @@
 `Undo for AI agents` exists so that people can let AI agents act boldly without fearing what they break — nothing an agent asks of the outside world leaves until it is committed, and one command restores its machine, down to the running session in memory.
 It serves developers and teams who run AI agents on real machines and currently have no real undo: existing checkpoint tools explicitly cannot undo shell commands, installed packages, or anything outside a tracked file tree.
 Where a route says so, an agent need not wait for the world either: it gets a believable answer at once, and if the true one differs, its machine goes back to the moment it asked ([doc 15](docs/15-guess-and-rewind.md)). Undo is then not only a button but how the system recovers.
-It owns exactly one thing: keeping a machine's checkpoints and what that machine told the world in agreement, built on virtax Points.
+It owns exactly one thing: keeping the checkpoints of machines and what those machines told the world, and each other, in agreement, built on virtax Points. The part about each other is planned.
 
 ## Honest restore, choreographed not hidden
 
@@ -39,7 +39,8 @@ Negative results are published, not scrubbed; a smaller honest demo beats a larg
 ## Scope
 
 This is not a sandbox platform, not a hosting product, not an agent framework, and not a multi-tenant cluster — the sponsor already sells those.
-It is single-node, single-agent, single-user for the demo; multi-anything is future work, stated as such.
+It is single-node and single-user; more than that is future work, stated as such.
+It began with one agent in one machine. Proposed on 25 December, for the team to agree on: a small group of machines that talk to each other, so that one mistake is undone in all that could have heard it ([doc 19](docs/19-a-belief-that-spread.md)). It is not built.
 It runs only where virtax runs: Linux with KVM, kernel 6.17+.
 
 A change aligns when it makes the undo loop faster, more complete, or more honestly measured, and when its demo survives a live rerun by the platform's authors.
