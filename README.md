@@ -163,7 +163,7 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 - **A receiver's "no" blocks everything behind it** until you say `undo pass`, unless the program has already heard it.
 - What an agent writes to its own model has left, also from a history that is undone. The model's company can read it, and [can act on it](docs/18-security.md#the-hole-for-an-agents-model).
 - Only what goes through the gateway is held. That is HTTP and HTTPS, not a mail server or a database outside the machine.
-- Each guess is a save, and our storage pool of 60 GiB has room for about 150. Longer work needs a larger one, or `undo clean` on the way.
+- Each guess is a save, and our storage pool of 60 GiB has room for about 150. Longer work needs a larger one. `undo clean` gives back only what undone histories and lost copies took.
 - Real AI models have done three jobs only, all ours: this shop, in five runs, [three refunds](docs/16-numbers.md#the-memory-of-an-ai-agent-goes-back), in twelve, and [a job with traps](docs/16-numbers.md#a-job-with-traps), in thirteen. That says little of how they do elsewhere.
 - The person who says no in our tests is a script that knows the truth. What a careless person lets through leaves.
 

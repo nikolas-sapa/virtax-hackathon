@@ -52,6 +52,7 @@ export class Controller {
   readonly #gateway: Operator;
   readonly #takeOver: number;
   readonly #patience: number;
+  #saving = 0;
   constructor(client: Client, gateway: Operator, { takeOver = TAKE_OVER_MS, patience = PATIENCE_MS } = {}) {
     this.#client = client;
     this.#gateway = gateway;
@@ -127,9 +128,20 @@ export class Controller {
   async checkpoint(machine: string, label?: string, tried = 0): Promise<{ checkpoint: string; ms: number; savesLeft: number | undefined }> {
     const began = performance.now();
     const pool = await this.#pool();
-    const room = pool && Math.floor((pool.size - Math.min(pool.size / 2, RESERVE_BYTES) - pool.used) / SAVE_BYTES);
+    const room = pool && Math.floor((pool.size - Math.min(pool.size / 2, RESERVE_BYTES) - pool.used) / SAVE_BYTES) - this.#saving;
     if (room !== undefined && room < (label === GUESS ? 1 + FOR_THE_PERSON : 1))
-      throw new Error(`virtax's storage pool has room for ${Math.max(0, room)} more saves${label === GUESS ? ", and the last ones are for a person. The programs in the machine wait for the true answers now" : ""}. \`undo clean\` makes room, or a larger pool`);
+      throw new Error(`virtax's storage pool has room for ${Math.max(0, room)} more saves${label === GUESS ? ", and the last ones are for a person. The programs in the machine wait for the true answers now" : ""}. A larger pool makes room, and \`undo clean\` does if there are histories that are over`);
+    // Those under way may not be in the pool's figures yet.
+    this.#saving += 1;
+    try {
+      const checkpoint = await this.#save(machine, label, tried);
+      return { checkpoint, ms: performance.now() - began, savesLeft: room === undefined ? undefined : room - 1 };
+    } finally {
+      this.#saving -= 1;
+    }
+  }
+
+  async #save(machine: string, label: string | undefined, tried: number): Promise<string> {
     const { event: closed } = await this.#close(machine);
     if (closed?.is !== "gate-closed") throw new Error("the gateway did not close the gate");
     const { ticket } = closed;
@@ -149,7 +161,7 @@ export class Controller {
     const { event } = await this.#gateway.run({ do: "seal", machine, ticket, point: point.id, ...(label ? { label } : {}) });
     if (event?.is !== "sealed") throw new Error("the gateway did not seal the checkpoint");
     const { segments } = await this.#gateway.ledger();
-    return { checkpoint: segments.find((segment) => segment.point === point.id)!.id, ms: performance.now() - began, savesLeft: room === undefined ? undefined : room - 1 };
+    return segments.find((segment) => segment.point === point.id)!.id;
   }
 
   /** The watcher and a person may save a machine at once: the second waits for the first. A gate that stays closed was

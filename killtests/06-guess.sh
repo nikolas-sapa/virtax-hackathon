@@ -117,7 +117,9 @@ check "each of them was made" "$SAVES" "$done"
 [ "$done" = "$SAVES" ] || cat "$RESULTS/save.said"
 booked=$((($(pool) - full) / SAVES / 1048576))
 echo "each booked $booked MiB of the storage pool; $(tail -1 "$RESULTS/save.said")"
-holds "and its program still runs" test "$(inside "$b" 'echo here')" = here
+# src/controller.ts counts on this. A pool that is fuller than we think would make the next save wait in silence.
+holds "and each took room in the pool, no more than we count with" test "$booked" -gt 0 -a "$booked" -le 200
+holds "and the machine still answers" test "$(inside "$b" 'echo here')" = here
 
 finish "$(jq -n --argjson booked "$booked" --argjson charges "$(wc -l <"$world")" --argjson commit_to_true_answer_ms "$rewound" --argjson answer_to_program_ms "${relay_ms:-0}" \
     '{saves_of_one_machine:'"$SAVES"',a_save_books_mib:$booked,charges_asked_once:$charges,commit_to_true_answer_ms:$commit_to_true_answer_ms,answer_to_program_ms:$answer_to_program_ms}')"

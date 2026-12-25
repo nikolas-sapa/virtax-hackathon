@@ -579,6 +579,10 @@ test("the watcher leaves the last room in the storage pool to a person, and a fu
   assert.deepEqual([...store.ledger.gated], [], "and the machine goes on");
   pool = 200; room = 4;
   assert.equal((await controller.checkpoint(agent.id, "guess")).savesLeft, 3);
+  // Two at once: the pool's figures do not show the first yet.
+  const other = await controller.fork([...store.ledger.segments.values()].find(({ state }) => state === "sealed")!.id);
+  const both = await Promise.allSettled([agent.id, other.id].map((id) => controller.checkpoint(id, "guess")));
+  assert.deepEqual(both.map(({ status }) => status).sort(), ["fulfilled", "rejected"], "and the last three are still for the person");
 });
 
 test("a machine can be saved more often than its memory once had layers", async (t) => {
