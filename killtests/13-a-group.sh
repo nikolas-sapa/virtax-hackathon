@@ -10,8 +10,9 @@
 # has said no. Three machines go back by themselves, each to just before it could have heard, and the same processes go on with
 # the truth. The fourth never stops.
 #
-# The judge: the same four programs run on this server too, plainly, where everybody waits for the true answers. In the end the
-# programs remember the same in both, and the bank and the courier have written down the same.
+# The judge: the shop, the warehouse and the bookkeeper run on this server too, plainly, where everybody waits for the true answers.
+# In the end the three remember the same in both, and the bank and the courier have written down the same. Only the ids of the
+# charges differ: a program keeps the one that we made up for a guess, and the true one stands in all that leaves.
 #
 # CALM=yes: nobody is killed. That is for the times that it takes.
 #
@@ -70,7 +71,12 @@ say "the same programs without us: everybody waits for the true answers"
 here=http://127.0.0.1
 python3 killtests/group/books.py 9263 & running+=($!)
 COURIER=$here:9250 BOOKS=$here:9263 python3 killtests/group/warehouse.py 9262 & running+=($!)
-until curl -s "$here:9262/state" >/dev/null && curl -s "$here:9263/state" >/dev/null; do sleep 0.1; done
+listens() { # PORT: waits until something does
+    for _ in $(seq 100); do (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null && return; sleep 0.1; done
+    echo "nothing listens on port $1" >&2
+    return 1
+}
+for port in 9200 9250 9262 9263; do listens "$port"; done
 BANK=$here:9250 WAREHOUSE=$here:9262 python3 killtests/group/shop.py 9261 "$ORDERS" & running+=($!)
 for _ in $(seq 100); do [ "$(curl -s "$here:9261/state" | jq '.orders | length')" = 3 ] && break; sleep 0.1; done
 for at in shop:9261 warehouse:9262 books:9263; do curl -s "$here:${at#*:}/state" | remembered >"$RESULTS/${at%:*}.plain.states"; done
@@ -139,7 +145,7 @@ for _ in $(seq 600); do [ "$(lines_of "$bank.declined")" -ge 1 ] && break; sleep
 declined=$(($(now_ms) + 300)) # it takes the bank 0.3 s to answer
 if [ -z "$CALM" ]; then
     sleep 0.5
-    sudo pkill -KILL -u virtax-undo || true
+    sudo pkill -KILL -u virtax-undo # which fails if there was nothing to kill
 else
     status=0; wait "$commit" || status=$?
     holds "the commit command says that the guess was wrong, and that others go back too" grep -q 'was guessed wrong.*Every other machine that could have heard of it goes back too' "$RESULTS/commit.said"
@@ -155,6 +161,7 @@ for name in shop warehouse books; do
     [ -n "$machine" ] && [ "$machine" != "${first[$name]}" ] || stop "$name did not go back"
     now[$name]=$machine
 done
+for name in shop warehouse books; do until_state "$name" .born >/dev/null || stop "the $name that went back does not answer"; done
 all_back_ms=$(($(now_ms) - declined))
 until_state shop '(.orders | length == 3) and .orders[1].status == "declined"' >/dev/null || stop "the shop was not told the truth"
 check "the counter is the same machine" "${first[counter]}" "$(where "${host[counter]}")"
@@ -178,6 +185,8 @@ for name in shop warehouse books; do
     state "$name" | remembered >"$RESULTS/$name.group.states"
     check "$name remembers the same" "$(cat "$RESULTS/$name.plain.states")" "$(cat "$RESULTS/$name.group.states")"
 done
+ids=$(for name in shop warehouse books; do state "$name" | jq -c '[.. | objects | select(has("charge")) | [.order, .charge]]'; done | sort -u)
+check "and all three know each charge by the same id" "1 3" "$(wc -l <<<"$ids" | tr -d ' ') $(jq 'length' <<<"$ids" | head -n 1)"
 companies "$bank" >"$RESULTS/companies.group.states"
 check "the bank and the courier have written down the same" "$(cat "$RESULTS/companies.plain.states")" "$(cat "$RESULTS/companies.group.states")"
 check "no id that we made up ever left" 0 "$(cat "$bank" "$bank.declined" "$bank.parcels" "$bank.again" | grep -c undoid || true)"
@@ -198,4 +207,4 @@ watched | sed -n 's/.*was guessed wrong: .* in \([0-9]*\) ms$/\1/p' >"$RESULTS/r
 watched | sed -n 's/.*while a program waited, in \([0-9]*\) ms$/\1/p' >"$RESULTS/saves"
 
 finish "$(jq -n --argjson spread "$spread_ms" --argjson back "$all_back_ms" --argjson rewind "$([ -s "$RESULTS/rewinds" ] && median <"$RESULTS/rewinds" || echo null)" --argjson saves "$(lines_of "$RESULTS/saves")" --argjson save "$(median <"$RESULTS/saves")" --argjson pause "$(jq .longest_pause_ms <<<"$counter")" \
-    '{machines:4,went_back:3,three_orders_on_guesses_ms:$spread,saves_for_a_guess:$saves,save_ms_median:$save,rewind_ms_median:$rewind,from_the_no_until_all_three_are_back_ms:$back,longest_pause_of_the_fourth_ms:$pause}')"
+    '{machines:4,went_back:3,three_orders_on_guesses_ms:$spread,saves_for_a_guess:$saves,save_ms_median:$save,rewind_ms_median:$rewind,from_the_no_until_all_three_answer_again_ms:$back,longest_pause_of_the_fourth_ms:$pause}')"

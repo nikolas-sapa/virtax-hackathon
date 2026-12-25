@@ -49,7 +49,7 @@ export function table(runs: Runs): string {
   }
   for (const test of tests) {
     const columns = runs.map(([, results]) => new Map(numbersOf(results.find((result) => result.test === test)?.numbers)));
-    const again = test === "00-histories" ? "part of `./bench.sh`" : `\`killtests/${test}.sh\``;
+    const again = test === "00-histories" ? "part of `./bench.sh`" : test.endsWith("-calm") ? `\`CALM=yes killtests/${test.slice(0, -5)}.sh\`` : `\`killtests/${test}.sh\``;
     out.push("", `## ${test}`, "", `Again: ${again}`, "", row(["Number", ...names, "Difference"]), row(Array<string>(names.length + 2).fill("---")));
     for (const number of new Set(columns.flatMap((column) => [...column.keys()]))) {
       const values = columns.map((column) => column.get(number));

@@ -62,14 +62,16 @@ gateway_for() { # TEST
 failed=()
 tests=(00-histories)
 histories || failed+=(00-histories)
-for script in killtests/[0-9]*.sh; do
-    test=$(basename "$script" .sh)
-    tests+=("$test")
-    gateway_for "$test"
+measure() { # TEST [CALM]: with CALM, the test that kills nobody, for its times
+    local name=$1${2:+-calm}
+    tests+=("$name")
+    gateway_for "$1"
     node killtests/leftovers.ts note "$RESULTS/before"
-    "$script" || failed+=("$test")
-    node killtests/leftovers.ts remove "$RESULTS/before" || echo "bench: could not clean up after $test" >&2
-done
+    CALM=${2:-} "killtests/$1.sh" || failed+=("$name")
+    node killtests/leftovers.ts remove "$RESULTS/before" || echo "bench: could not clean up after $name" >&2
+}
+for script in killtests/[0-9]*.sh; do measure "$(basename "$script" .sh)"; done
+measure 13-a-group yes
 gateway_for 01-platform # as infra/up.sh leaves it
 [ ${#failed[@]} = 0 ] || stop "NOTHING was published, because these failed: ${failed[*]}. Their results are in $RESULTS"
 

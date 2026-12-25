@@ -63,7 +63,7 @@ eff_7  held  api.payments.example
 
 **4. Undo a mistake that has spread.** Machines talk to each other. A shop is told "paid", which is our guess, and tells the warehouse. The warehouse books a courier and tells the bookkeeper. Then the bank says no, and three machines believe something false.
 
-**Every machine that could have heard of it goes back to just before it first could, by itself. The others keep running.** The programs are ordinary ones and know nothing of us. On a real virtax three of four machines went back in 1.5 seconds, the courier never heard of the refused order, and the fourth machine, which had asked the warehouse something earlier, was never touched. In the end the three remember what they would have remembered if everybody had waited for the bank. [How it works](docs/19-a-belief-that-spread.md).
+**Every machine that could have heard of it goes back to just before it first could, by itself. The others keep running.** The programs are ordinary ones and know nothing of us. On a real virtax three of four machines went back in 1.5 seconds, the courier never heard of the refused order, and the fourth machine, which had asked the warehouse something earlier, was never touched. In the end the three remember what they would have remembered if everybody had waited for the bank, but for the ids that we made up for the charges. [How it works](docs/19-a-belief-that-spread.md).
 
 ## See it
 

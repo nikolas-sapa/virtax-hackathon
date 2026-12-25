@@ -97,14 +97,15 @@ Now that it works on a real virtax, we can go further: [faster saves](https://gi
 A person says yes to all of it with one line. We kill the gateway when the first payment has arrived, and again after the bank has said no. Nobody runs a command. The shop, the warehouse and
 the bookkeeper go back, and the same processes go on with the truth. The counter is never touched: its longest pause was 57 ms.
 
-**How it is judged:** the same four programs also run without us, where everybody waits for the true answers. In the end the programs must remember the same in both, and the bank and
-the courier must have written down the same. They do.
+**How it is judged:** the shop, the warehouse and the bookkeeper also run without us, where everybody waits for the true answers. In the end the three must remember the same in both, and the
+bank and the courier must have written down the same. They do. Only the ids of the charges differ in the memories: a program keeps the one that we made up for a guess, all three the same one, and
+the gateway puts the true one into all that leaves.
 
 | [One run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51851527202), on a GitHub server with virtax 0.1.21 | With the gateway killed twice | With nobody killed |
 |---|---|---|
 | Three orders through three machines, on guesses | 4.5 s | 4.4 s |
 | Saves for that, and the median of one | 12 in the whole run, 97 ms | 12, 93 ms |
-| From the bank's no until all three were back | 4.2 s, with the start of a new gateway in it | 1.5 s |
+| From the bank's no until all three programs answered again | 4.2 s, with the start of a new gateway in it | 1.5 s |
 
 Two runs are not many: [ten are next](https://github.com/nikolas-sapa/virtax-hackathon/issues/99). In the first try, one check failed: the test looked for unfinished undos ten seconds too early.
 The numbers are in [`13-a-group.json`](bench/13-a-group.json) and [`13-a-group-calm.json`](bench/13-a-group-calm.json).
