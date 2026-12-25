@@ -13,7 +13,7 @@
 AGENT=${AGENT:-}
 TEST=09-declined${AGENT:+-agent}
 source "$(dirname "$0")/lib.sh"
-ORDERS=16 # a save for each guess, and a machine's memory can have 64 layers
+ORDERS=16 # a save for each guess
 paid=$RESULTS/paid.jsonl orders=$RESULTS/orders.json
 for log in "$paid" "$paid.again" "$paid.declined" "$paid.parcels"; do : >"$log"; done
 node demo/payments.ts 9200 "$paid" 100 &

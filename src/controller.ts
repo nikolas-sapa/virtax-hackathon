@@ -29,9 +29,12 @@ const PATIENCE_MS = 20_000;
 const SAVE_PATIENCE = 4;
 /** Longer than any save is waited for: one that still runs must not lose its gate. */
 const TAKE_OVER_MS = PATIENCE_MS * SAVE_PATIENCE + 10_000;
-/** virtax saves a machine 63 times, the saves before it was copied included. The next one never ends, also when the
- *  old ones were removed. The watcher leaves a few of them to the person, who needs one for each review. */
-const SAVES = { person: 63, watcher: 60 };
+/** What a save books of the storage pool. When the pool is full, a save never ends, and virtax says nothing: we look first. */
+const SAVE_BYTES = 192 * 2 ** 20;
+/** virtax keeps half of the pool in reserve, this much at most. */
+const RESERVE_BYTES = 64 * 2 ** 30;
+/** The watcher leaves the last saves to the person, who needs one for each review. */
+const FOR_THE_PERSON = 3;
 /** The label of a save that the watcher makes. */
 export const GUESS = "guess";
 
@@ -39,15 +42,6 @@ export const GUESS = "guess";
 const crashPoint = (name: string): void => {
   if (process.env["UNDO_CRASH_AT"] === name) process.kill(process.pid, "SIGKILL");
 };
-
-/** How often `machine` was saved, with the saves of the machines that it was copied from. */
-function savesOf(segments: Segment[], machine: string): number {
-  const byId = new Map(segments.map((segment) => [segment.id, segment]));
-  let at = segments.find((segment) => segment.machine === machine && segment.state === "open");
-  let saves = 0;
-  while (at?.parent && (at = byId.get(at.parent))) saves++;
-  return saves;
-}
 
 export interface Undone { machine: Machine; left: Effect[]; ms: number }
 
@@ -130,11 +124,12 @@ export class Controller {
   }
 
   /** `tried`: how often the watcher gave this save up before. */
-  async checkpoint(machine: string, label?: string, tried = 0): Promise<{ checkpoint: string; ms: number; savesLeft: number }> {
+  async checkpoint(machine: string, label?: string, tried = 0): Promise<{ checkpoint: string; ms: number; savesLeft: number | undefined }> {
     const began = performance.now();
-    const saves = savesOf((await this.#gateway.ledger()).segments, machine);
-    const most = label === GUESS ? SAVES.watcher : SAVES.person;
-    if (saves >= most) throw new Error(`${machine} was saved ${saves} times, and virtax saves a machine ${SAVES.person} times at most${label === GUESS ? ": the rest is for a person. Its programs wait for the true answers now" : ""}`);
+    const pool = await this.#pool();
+    const room = pool && Math.floor((pool.size - Math.min(pool.size / 2, RESERVE_BYTES) - pool.used) / SAVE_BYTES);
+    if (room !== undefined && room < (label === GUESS ? 1 + FOR_THE_PERSON : 1))
+      throw new Error(`virtax's storage pool has room for ${Math.max(0, room)} more saves${label === GUESS ? ", and the last ones are for a person. The programs in the machine wait for the true answers now" : ""}. \`undo clean\` makes room, or a larger pool`);
     const { event: closed } = await this.#close(machine);
     if (closed?.is !== "gate-closed") throw new Error("the gateway did not close the gate");
     const { ticket } = closed;
@@ -154,7 +149,7 @@ export class Controller {
     const { event } = await this.#gateway.run({ do: "seal", machine, ticket, point: point.id, ...(label ? { label } : {}) });
     if (event?.is !== "sealed") throw new Error("the gateway did not seal the checkpoint");
     const { segments } = await this.#gateway.ledger();
-    return { checkpoint: segments.find((segment) => segment.point === point.id)!.id, ms: performance.now() - began, savesLeft: SAVES.person - saves - 1 };
+    return { checkpoint: segments.find((segment) => segment.point === point.id)!.id, ms: performance.now() - began, savesLeft: room === undefined ? undefined : room - 1 };
   }
 
   /** The watcher and a person may save a machine at once: the second waits for the first. A gate that stays closed was
@@ -307,6 +302,12 @@ export class Controller {
     return running;
   }
 
+  /** Nothing when virtax does not say: then nobody is kept from trying. */
+  async #pool(): Promise<{ size: number; used: number } | undefined> {
+    const totals = await Promise.race([this.#client.cluster.totals().catch(() => undefined), sleep(1_000, undefined, { ref: false })]);
+    return totals?.pool ? { size: Number(totals.pool), used: Number(totals.poolUsed) } : undefined;
+  }
+
   /** Waits for virtax, but not for ever: then it says for what, and how full the pool is, the usual reason. */
   async #soon<Done>(what: string, wait: (signal: AbortSignal) => Promise<Done>, patience = this.#patience): Promise<Done> {
     const signal = AbortSignal.timeout(patience);
@@ -315,8 +316,8 @@ export class Controller {
       return await Promise.race([wait(signal), late]);
     } catch (error) {
       if (!signal.aborted) throw error;
-      const totals = await Promise.race([this.#client.cluster.totals().catch(() => undefined), sleep(1_000, undefined, { ref: false })]);
-      const full = totals?.pool ? `. Its storage pool is ${Math.round((Number(totals.poolUsed) / Number(totals.pool)) * 100)}% full` : "";
+      const pool = await this.#pool();
+      const full = pool ? `. Its storage pool is ${Math.round((pool.used / pool.size) * 100)}% full` : "";
       throw new Error(`virtax was not done with ${what} after ${patience / 1000} s${full}`, { cause: error });
     }
   }
