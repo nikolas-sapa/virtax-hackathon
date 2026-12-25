@@ -16,7 +16,8 @@ if (import.meta.main) {
   createServer(async (request, response) => {
     let text = "";
     for await (const chunk of request) text += String(chunk);
-    const key = String(request.headers["idempotency-key"]);
+    // Without a key, each request is a new one.
+    const key = String(request.headers["idempotency-key"] ?? randomBytes(8).toString("hex"));
     const asked = JSON.parse(text) as { card?: string };
     let answer = answers.get(key);
     if (answer) appendFileSync(`${log}.again`, `${JSON.stringify(asked)}\n`);
