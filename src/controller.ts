@@ -30,7 +30,7 @@ const SAVE_PATIENCE = 4;
 /** Longer than any save is waited for: one that still runs must not lose its gate. */
 const TAKE_OVER_MS = PATIENCE_MS * SAVE_PATIENCE + 10_000;
 /** What a save books of the storage pool. When the pool is full, a save never ends, and virtax says nothing: we look first. */
-const SAVE_BYTES = 192 * 2 ** 20;
+const SAVE_BYTES = 200 * 2 ** 20;
 /** virtax keeps half of the pool in reserve, this much at most. */
 const RESERVE_BYTES = 64 * 2 ** 30;
 /** The watcher leaves the last saves to the person, who needs one for each review. */

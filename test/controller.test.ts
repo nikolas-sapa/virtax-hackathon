@@ -566,7 +566,7 @@ test("an old machine that could not be removed is removed later, and nobody wait
 test("the watcher leaves the last room in the storage pool to a person, and a full pool is said and not waited for", async (t) => {
   const { client, controller, store, agent, gateway, said } = await setUp(t);
   const totals = await client.cluster.totals();
-  const GIB = 2 ** 30, SAVE = 192 * 2 ** 20;
+  const GIB = 2 ** 30, SAVE = 200 * 2 ** 20;
   // Of 60 GiB virtax keeps 30 in reserve, and of 200 GiB it keeps 64.
   let room = 3, pool = 60;
   t.mock.method(client.cluster, "totals", async () => ({ ...totals, pool: pool * GIB, poolUsed: (pool - Math.min(pool / 2, 64)) * GIB - room * SAVE }));
