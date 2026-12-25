@@ -39,7 +39,7 @@ interface Asked {
 interface Guest { readonly id: string; memory: Asked[] }
 /** A fault put in on purpose: the checks must notice each of them. */
 type Fault = "none" | "no-gate" | "send-before-write" | "undo-keeps-held" | "commit-keeps-branches" | "forget-what-left" | "half-read"
-  | "guess-unsaid" | "wrong-guess-kept" | "mapping-lost" | "made-up-sent" | "copy-keeps-guess" | "told-frees-all" | "no-unwritten" | "no-after-commit";
+  | "guess-unsaid" | "wrong-guess-kept" | "mapping-lost" | "made-up-sent" | "copy-keeps-guess" | "told-frees-all" | "no-unwritten" | "no-after-commit" | "always-forgotten";
 
 /** The route that names a guess: a fixed answer, made by nobody, with a place for an id nobody can guess. The
  *  receiver declines what says bad. The true id is derived from the body, so it is the same on every look. */
@@ -47,11 +47,11 @@ const GUESS = JSON.stringify({ status: "paid", id: "@id" });
 const trueAnswer = (body: string): string =>
   JSON.stringify({ status: body.includes("bad") ? "declined" : "paid", id: `pay_true_${body.replace(/\W/g, "")}` });
 
-function history(seed: number, steps: number, fault: Fault): { refused: number; crashes: number; delivered: number; said_no: number } {
+function history(seed: number, steps: number, fault: Fault): { refused: number; crashes: number; delivered: number; said_no: number; remembered: number } {
   const roll = dice(seed);
   let ledger: Ledger = empty();
   const disk: string[] = [];
-  const tally = { refused: 0, crashes: 0, delivered: 0, said_no: 0 };
+  const tally = { refused: 0, crashes: 0, delivered: 0, said_no: 0, remembered: 0 };
 
   const guests = new Map<string, Guest>();
   const memoryAt = new Map<string, Asked[]>(); // by checkpoint
@@ -63,6 +63,7 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
   const declined = new Set<string>(); // what the receiver said no to, so that nothing came of it
   const released = new Set<string>(); // what a commit let go, by the manifest that the person gave
   const saidNo = new Set<string>(); // what a person said no to
+  const never = new Set<string>(); // what a person said no to always: the request itself, whoever asks it
   const undone = new Set<string>(); // effects an undo said it discarded
   const doubt = new Set<string>(); // bodies whose program lost the answer when the gateway was killed
   const abandoned = new Set<string>(); // segments an undo gave up, saying what had left; a commit may not do so quietly
@@ -77,6 +78,7 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
     let event = decide(ledger, command);
     if (fault === "undo-keeps-held" && event?.is === "undone") event = { ...event, void: event.void.slice(1) };
     if (fault === "commit-keeps-branches" && event?.is === "committed") event = { ...event, void: [] };
+    if (fault === "always-forgotten" && event?.is === "refused") event = { is: "refused", effect: event.effect, reason: event.reason };
     if (event?.is === "undone") for (const segment of event.void) abandoned.add(segment);
     if (command.do === "commit" && event) for (const [id] of command.manifest.matchAll(/eff_\d+/g)) {
       assert.ok(!saidNo.has(id), `${id} was committed after a person had said no to it`);
@@ -139,6 +141,7 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
     run({ do: "recover" });
   };
 
+  const same = ({ body, web }: { body: string; web?: Web }): string => JSON.stringify({ body, web });
   const ask = (guest: Guest, request: Asked): void => {
     // It is in the guest's memory before it is on the wire.
     if (!guest.memory.includes(request)) guest.memory = [...guest.memory, request];
@@ -157,6 +160,17 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
       return;
     }
     if (event?.is === "asked") believed.set(event.effect, beliefs(guest));
+    const guessed = request.route === "shop" && event?.is === "asked" ? ledger.effects.get(event.effect)! : undefined;
+    if (guessed && fault !== "guess-unsaid") {
+      assert.equal(guessed.refused !== undefined, never.has(same(guessed)), `${guessed.id} is refused at once when a person has said always to the same request, and only then`);
+      if (guessed.refused !== undefined) {
+        saidNo.add(guessed.id);
+        wrongAt.set(guessed.id, now);
+        tally.remembered += 1;
+        if (roll(5) === 0) return crash(); // written down, and the program has not heard it
+        tellWaiting(guessed);
+      }
+    }
     // On a route that names a guess the program waits: it is told the guess when the machine is saved.
     if (event?.is !== "asked" || request.route === "shop") return;
     if (roll(5) === 0) return; // the answer is lost on its way
@@ -211,7 +225,12 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
     const effect = pick(roll(4) ? all.filter(({ state }) => state === "held") : all);
     if (!effect) return;
     const { id } = effect;
-    let event = attempt({ do: "refuse", effect: id, reason: "not this one" });
+    if (roll(12) === 0 && never.has(same(effect))) {
+      if (attempt({ do: "allow", effect: id })) never.delete(same(effect));
+      return;
+    }
+    const always = roll(3) === 0;
+    let event = attempt({ do: "refuse", effect: id, reason: "not this one", always });
     // With the fault a no is taken although a commit came first.
     if (fault === "no-after-commit" && effect.state === "approved") record((event = { is: "refused", effect: id, reason: "too late" }));
     if (!event) return;
@@ -219,6 +238,7 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
     if (fault === "no-unwritten") disk[disk.length - 1] = JSON.stringify({ is: "recovered" });
     assert.ok(!released.has(id), `a person said no to ${id} after it was committed, and was not told so`);
     saidNo.add(id);
+    if (always && fault !== "no-unwritten") never.add(same(effect));
     wrongAt.set(id, now);
     tally.said_no += 1;
     if (roll(5) === 0) return crash(); // written down, and no program has heard it
@@ -249,7 +269,10 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
       // A program that was given a made-up id uses it in what it asks for later, in the body or in the website's
       // path, and the true id must go out in its place.
       const holds = guest.memory.find((asked) => asked.holds !== undefined)?.holds;
-      const fresh = holds !== undefined && roll(3) === 0
+      const fresh = never.size && roll(3) === 0
+        // It asks for the very thing that a person has said always no to: it may have forgotten, or be a copy.
+        ? { ...something(), route: "shop" as const, ...JSON.parse(pick([...never])!) as { body: string; web?: Web } }
+        : holds !== undefined && roll(3) > 0
         ? { ...something(), web: { method: "POST", path: `/charges/${holds}/capture`, headers: {} } }
         : something();
       // A machine that was undone may still be running for a moment, and still asks. It must be refused.
@@ -515,10 +538,11 @@ const HISTORIES = Number(process.env["HISTORIES"] ?? 2000);
 const FIRST = Number(process.env["SEED"] ?? 1);
 
 test(`${HISTORIES} random histories keep every promise`, () => {
-  const total = { refused: 0, crashes: 0, delivered: 0, said_no: 0 };
+  const total = { refused: 0, crashes: 0, delivered: 0, said_no: 0, remembered: 0 };
   for (let seed = FIRST; seed < FIRST + HISTORIES; seed++) {
     try {
-      const { refused, crashes, delivered, said_no } = history(seed, 80, "none");
+      const { refused, crashes, delivered, said_no, remembered } = history(seed, 80, "none");
+      total.remembered += remembered;
       total.refused += refused;
       total.crashes += crashes;
       total.delivered += delivered;
@@ -528,20 +552,19 @@ test(`${HISTORIES} random histories keep every promise`, () => {
     }
   }
   console.log(JSON.stringify({ histories: HISTORIES, first_seed: FIRST, ...total }));
-  assert.ok(total.crashes > HISTORIES && total.delivered > HISTORIES && total.said_no > HISTORIES / 2, "the histories must do enough to mean something");
+  assert.ok(total.crashes > HISTORIES && total.delivered > HISTORIES && total.said_no > HISTORIES / 2 && total.remembered > HISTORIES / 4, "the histories must do enough to mean something");
 });
 
-for (const fault of ["no-gate", "send-before-write", "undo-keeps-held", "commit-keeps-branches", "forget-what-left", "half-read", "guess-unsaid", "wrong-guess-kept", "mapping-lost", "made-up-sent", "copy-keeps-guess", "told-frees-all", "no-unwritten", "no-after-commit"] as const) {
+for (const fault of ["no-gate", "send-before-write", "undo-keeps-held", "commit-keeps-branches", "forget-what-left", "half-read", "guess-unsaid", "wrong-guess-kept", "mapping-lost", "made-up-sent", "copy-keeps-guess", "told-frees-all", "no-unwritten", "no-after-commit", "always-forgotten"] as const) {
   test(`the checks notice a ledger with the fault ${fault}`, () => {
-    let caught = 0;
-    for (let seed = 1; seed <= 300; seed++) {
+    for (let seed = 1; seed <= 5000; seed++) {
       try {
         history(seed, 80, fault);
       } catch (error) {
-        if (error instanceof assert.AssertionError) caught += 1;
-        else if (!(error instanceof Refused)) throw error;
+        if (error instanceof assert.AssertionError) return;
+        if (!(error instanceof Refused)) throw error;
       }
     }
-    assert.ok(caught > 0, "300 histories went by and nothing was noticed");
+    assert.fail("5000 histories went by and nothing was noticed");
   });
 }

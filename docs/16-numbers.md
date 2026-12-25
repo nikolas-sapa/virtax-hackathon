@@ -116,8 +116,8 @@ only what the bank and the mail company wrote down. We also read all the e-mails
 refused. None of these 20 left. The machines went back 24 times, and the agent wrote those customers the truth.
 
 **In four of the ten runs the person had to say no to the same payment twice.** The no of the bank came later, but to an earlier request. The machine went back to
-before the person's no, so the agent had forgotten it, and asked again. That was held for a new review, as [doc 15](15-guess-and-rewind.md#a-person-says-no) says. A person who had not looked
-again would have let it through.
+before the person's no, so the agent had forgotten it, and asked again. That was held for a new review. A person who had not looked
+again would have let it through. Since then a person can say `--always`, and [the gateway remembers it](15-guess-and-rewind.md#a-person-says-no). These ten runs are from before that.
 
 | | Median | Ten runs |
 |---|---|---|
