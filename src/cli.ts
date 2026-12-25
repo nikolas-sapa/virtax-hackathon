@@ -15,6 +15,8 @@ undo commit CHECKPOINT MANIFEST      release exactly what was reviewed, and give
 undo refuse EFFECT REASON            say no to one request that was answered with a guess, before it is committed.
                                      Its machine goes back to the moment it asked, by itself, and is told the
                                      reason. What it asked for before stays, and what it asked for since is gone
+undo refuse EFFECT REASON --always   the same, and whenever this agent asks the very same again, it is told no at once
+undo allow EFFECT                    take that back: the next time it asks, a person decides again
 undo back MACHINE CHECKPOINT         put the machine back, and discard what it asked for since
 undo fork CHECKPOINT                 another machine from there, on a branch of its own
 undo settle EFFECT sent|rejected [TRUE_ID…|ANSWER]
@@ -83,13 +85,14 @@ switch (verb) {
     break;
   }
   case "review": {
-    const { releases, manifest, atOnce } = await gateway.checkpoint(need(0));
+    const { releases, manifest, atOnce, refusedAgain } = await gateway.checkpoint(need(0));
     if (rest.includes("--json")) {
-      console.log(JSON.stringify({ releases, manifest, atOnce }));
+      console.log(JSON.stringify({ releases, manifest, atOnce, refusedAgain }));
       break;
     }
     console.log(releases.map(line).join("\n") || "  nothing");
     if (Object.keys(atOnce).length) console.log(`\nBy this agent, its copies and the histories it was put back from:\n${atOnceAccount(atOnce)}`);
+    if (refusedAgain.length) console.log(`\nRefused by itself, because a person had said always to the same request. \`undo allow EFFECT\` takes that back:\n${refusedAgain.map(line).join("\n")}`);
     console.log(`\nundo commit ${need(0)} ${manifest}`);
     const no = releases.find((effect) => effect.guess !== undefined);
     if (no) console.log(`undo refuse ${no.id} "the reason"     # or no to one of them`);
@@ -142,10 +145,16 @@ switch (verb) {
     break;
   }
   case "refuse": {
-    await gateway.run({ do: "refuse", effect: need(0), reason: need(1) && rest.slice(1).join(" ") });
+    const effect = need(0);
+    const always = rest.at(-1) === "--always" || rest[1] === "--always";
+    if (always) rest.splice(rest[1] === "--always" ? 1 : -1, 1);
+    await gateway.run({ do: "refuse", effect, reason: need(1) && rest.slice(1).join(" "), ...(always ? { always } : {}) });
     console.error(`${need(0)} is never sent. Its program is told why, if it still waits. If it went on with the guess, the machine goes back to the moment it asked, and what it asks for then needs a new review: see \`undo ls\`.`);
     break;
   }
+  case "allow":
+    await gateway.run({ do: "allow", effect: need(0) });
+    break;
   case "pass":
     await gateway.run({ do: "pass", effect: need(0) });
     break;

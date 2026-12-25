@@ -59,6 +59,10 @@ export interface Effect {
   passed?: true;
   /** Rejected by a person and never sent, and why. The program hears it as the true answer, instead of the guess. */
   refused?: string;
+  /** That no counts for the very same request too, whenever this agent asks it again, until a person allows it. */
+  always?: true;
+  /** A person said no to that one, which was the same. With `refused` too, this one was answered with that no. */
+  no?: string;
 }
 
 export interface Segment {
@@ -112,8 +116,10 @@ export type Command =
   | { do: "settle"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string; verdict?: "right" | "wrong"; truth?: readonly string[] }
   /** Lets the effects after a rejected one go on without it. */
   | { do: "pass"; effect: string }
-  /** A person says no to one request that nobody has committed. */
-  | { do: "refuse"; effect: string; reason: string }
+  /** A person says no to one request that nobody has committed. `always`: and to the very same one from now on. */
+  | { do: "refuse"; effect: string; reason: string; always?: boolean }
+  /** A person takes back that a no counts from now on. What was refused stays refused. */
+  | { do: "allow"; effect: string }
   /** A program was given the true answer, in the machine `to`. The gateway says so. Without `to`, a person does. */
   | { do: "told"; effect: string; to?: string }
   /** The gateway made ids up for the places in the route's guess, and writes them down before the guess is served. */
@@ -122,7 +128,7 @@ export type Command =
 
 export type Event =
   | { is: "begun"; segment: string; machine: string }
-  | { is: "asked"; effect: string; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; like?: string; repeats?: string }
+  | { is: "asked"; effect: string; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; like?: string; repeats?: string; no?: string; refused?: string }
   | { is: "asked-at-once"; segment: string; what: string }
   | { is: "gate-closed"; machine: string; ticket: string }
   | { is: "gate-opened"; machine: string }
@@ -134,7 +140,8 @@ export type Event =
   | { is: "sending"; effect: string }
   | { is: "settled"; effect: string; as: "sent" | "rejected" | "unknown"; answer: string; verdict?: "right" | "wrong"; truth?: readonly string[] }
   | { is: "passed"; effect: string }
-  | { is: "refused"; effect: string; reason: string }
+  | { is: "refused"; effect: string; reason: string; always?: true; also?: string[] }
+  | { is: "allowed"; effects: string[] }
   | { is: "told"; effect: string; to?: string }
   | { is: "made"; effect: string; ids: readonly string[] }
   | { is: "recovered" };
@@ -218,6 +225,10 @@ export function effectsOn(ledger: Ledger, checkpoint: string): Effect[] {
 /** What a commit of `checkpoint` would release now. */
 export const toRelease = (ledger: Ledger, checkpoint: string): Effect[] =>
   effectsOn(ledger, checkpoint).filter((effect) => effect.state === "held");
+
+/** What was refused on the way to `checkpoint` because a person had said always to the same request. */
+export const refusedAgain = (ledger: Ledger, checkpoint: string): Effect[] =>
+  effectsOn(ledger, checkpoint).filter(({ no, refused }) => no !== undefined && refused !== undefined);
 
 /** Names exactly what was reviewed; a commit is refused if it would release anything else. */
 export const manifestOf = (ledger: Ledger, checkpoint: string): string =>
@@ -379,6 +390,12 @@ export const bornAs = (ledger: Ledger, id: string): string => {
 const sizeOf = ({ key, body, web }: { key?: string; body: string; web?: Web }): number =>
   body.length + (key?.length ?? 0) + (web ? JSON.stringify(web).length : 0);
 
+/** All that this agent asked for, in all its copies and undone histories. */
+const relativesOf = (ledger: Ledger, segment: string): Effect[] => {
+  const family = new Set(below(ledger, [path(ledger, segment)[0]!.id]));
+  return [...ledger.effects.values()].filter((effect) => family.has(effect.segment));
+};
+
 export function decide(ledger: Ledger, command: Command): Event | undefined {
   const id = (kind: string): string => `${kind}_${ledger.count + 1}`;
   switch (command.do) {
@@ -397,18 +414,25 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
         if (!sameRequest(before, command)) throw new Refused("key-reused", `the key ${key} was used for another request`, before.id);
         return undefined;
       }
-      const family = new Set(below(ledger, [path(ledger, segment.id)[0]!.id]));
-      const relatives = [...ledger.effects.values()].filter((effect) => family.has(effect.segment));
+      const relatives = relativesOf(ledger, segment.id);
       const size = relatives.reduce((sum, effect) => sum + sizeOf(effect), sizeOf(command));
       if (relatives.length >= MOST.effects || size > MOST.characters) throw new Refused("too-much", "this agent has asked for all it may");
       const left = relatives.find((effect) => LEFT.has(effect.state) && sameRequest(effect, command) && segmentOf(ledger, effect.segment).state === "void");
       if (left && !command.repeat) throw new Refused("already-left", "the same request already left on a history that was undone", left.id);
+      // Its machine may have gone back to before the no, or be a copy: then it cannot know, and we do.
+      const noes = relatives.filter((effect) => effect.refused !== undefined && sameRequest(effect, command));
+      const no = noes.find((effect) => effect.always) ?? noes.at(-1);
       const like = key === undefined ? history.find((effect) => effect.key === undefined && sameRequest(effect, command)) : undefined;
+      // Only a program that waits for an answer can be told no. Of any other the reviewer sees that it was refused before.
+      const known = no?.always && command.guess !== undefined ? no.refused : undefined;
       return {
         is: "asked", effect: id("eff"), machine, route, body,
-        ...(key === undefined ? {} : { key }), ...(web ? { web } : {}), ...(command.guess === undefined ? {} : { guess: command.guess }),
-        ...(command.ignored === undefined ? {} : { ignored: command.ignored }),
+        ...(key === undefined ? {} : { key }), ...(web ? { web } : {}),
+        // Told no, it is never given the guess.
+        ...(command.guess === undefined || known !== undefined ? {} : { guess: command.guess }),
+        ...(command.ignored === undefined || known !== undefined ? {} : { ignored: command.ignored }),
         ...(like ? { like: like.id } : {}), ...(left ? { repeats: left.id } : {}),
+        ...(no ? { no: no.id } : {}), ...(known === undefined ? {} : { refused: known }),
       };
     }
 
@@ -469,6 +493,9 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       // It would give up the other branches for one that is about to go back itself.
       const no = effectsOn(ledger, command.checkpoint).find((effect) => effect.refused !== undefined && onItsGuess(ledger, effect, command.checkpoint));
       if (no) throw new Refused("wrong-state", `a person said no to ${no.id}, and ${command.checkpoint} went on as if it had been done: its machine goes back first`);
+      // One that got no guess could not be refused with the others: its program was told "held". The person must have seen that.
+      const same = toRelease(ledger, command.checkpoint).find((effect) => relativesOf(ledger, effect.segment).some((each) => each.always && sameRequest(each, effect)));
+      if (same) throw new Refused("wrong-state", `a person has said always no to what ${same.id} asks for: \`undo allow ${same.id}\` takes that back, or go back to a checkpoint before it`);
       // One history becomes real, so every branch that left it before this checkpoint is given up.
       const way = new Set(path(ledger, command.checkpoint).map((segment) => segment.id));
       const others = [...ledger.segments.values()].filter(
@@ -512,7 +539,16 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       if (effect.state !== "held") throw new Refused("wrong-state", `${effect.id} is ${effect.state}: only what is still held can be refused`);
       // Its program was told "held" and went on. Nobody would hear the no.
       if (effect.guess === undefined) throw new Refused("wrong-state", `the program that asked for ${effect.id} was not given a guess, and does not wait for an answer: go back to a checkpoint before it instead`);
-      return { is: "refused", effect: effect.id, reason: command.reason };
+      if (!command.always) return { is: "refused", effect: effect.id, reason: command.reason };
+      // The same request may be held already, in a copy or a second time.
+      const also = relativesOf(ledger, effect.segment).filter((each) => each !== effect && each.state === "held" && each.guess !== undefined && sameRequest(each, effect)).map((each) => each.id);
+      return { is: "refused", effect: effect.id, reason: command.reason, always: true, ...(also.length ? { also } : {}) };
+    }
+    case "allow": {
+      const effect = effectOf(ledger, command.effect);
+      const effects = relativesOf(ledger, effect.segment).filter((each) => each.always && sameRequest(each, effect)).map((each) => each.id);
+      if (!effects.length) throw new Refused("wrong-state", `no person has said that ${effect.id} is always refused`);
+      return { is: "allowed", effects };
     }
     case "told": {
       const effect = effectOf(ledger, command.effect);
@@ -535,6 +571,14 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       return [...ledger.effects.values()].some((effect) => effect.state === "sending") ? { is: "recovered" } : undefined;
   }
 }
+
+/** One step: from here on it can never be sent, and whoever moves machines sees a wrong guess to put right. */
+const sayNo = (effect: Effect, reason: string): void => {
+  effect.state = "rejected";
+  effect.verdict = "wrong";
+  effect.refused = reason;
+  effect.answer = `403 ${JSON.stringify({ error: "refused", message: "a person said no to this request, and it was not done; do not ask for it again", reason })}`;
+};
 
 export function evolve(ledger: Ledger, event: Event): void {
   ledger.count += 1;
@@ -559,8 +603,10 @@ export function evolve(ledger: Ledger, event: Event): void {
     case "begun":
       return start(event.segment, null, event.machine);
     case "asked": {
-      const { is: _, effect: id, ...asked } = event;
-      ledger.effects.set(id, { id, segment: ledger.open.get(asked.machine)!, ...asked, state: "held" });
+      const { is: _, effect: id, refused, ...asked } = event;
+      const effect: Effect = { id, segment: ledger.open.get(asked.machine)!, ...asked, state: "held" };
+      ledger.effects.set(id, effect);
+      if (refused !== undefined) sayNo(effect, refused);
       return;
     }
     case "asked-at-once": {
@@ -614,14 +660,20 @@ export function evolve(ledger: Ledger, event: Event): void {
       ledger.effects.get(event.effect)!.passed = true;
       return;
     case "refused": {
-      // One step: from here on it can never be sent, and whoever moves machines sees a wrong guess to put right.
       const effect = ledger.effects.get(event.effect)!;
-      effect.state = "rejected";
-      effect.verdict = "wrong";
-      effect.refused = event.reason;
-      effect.answer = `403 ${JSON.stringify({ error: "refused", message: "a person said no to this request, and it was not done; do not ask for it again", reason: event.reason })}`;
+      sayNo(effect, event.reason);
+      delete effect.no; // this one the person refused themselves
+      if (event.always) effect.always = true;
+      for (const id of event.also ?? []) {
+        const same = ledger.effects.get(id)!;
+        sayNo(same, event.reason);
+        same.no = effect.id;
+      }
       return;
     }
+    case "allowed":
+      for (const id of event.effects) delete ledger.effects.get(id)!.always;
+      return;
     case "told": {
       const effect = ledger.effects.get(event.effect)!;
       effect.told = true;
