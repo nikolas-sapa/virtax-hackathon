@@ -3,7 +3,8 @@
 // request that came again to LOG.again.
 //
 // At /v1/charges it also looks at the card. A payment gets an id that nobody can guess, and a card that is declined
-// goes to LOG.declined. At /v1/parcels it is the company that sends the parcels, and writes LOG.parcels.
+// goes to LOG.declined. At /late/v1/charges it says "paid" to every card at once, and only LOG.declined says which was not:
+// the no comes later, as with many ways to pay. At /v1/parcels it is the company that sends the parcels, and writes LOG.parcels.
 import { randomBytes } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -25,6 +26,7 @@ if (import.meta.main) {
       const id = `ch_${randomBytes(8).toString("hex")}`;
       const [file, record, status, body] =
         request.url === "/v1/parcels" ? [`${log}.parcels`, asked, 200, { status: "sent" }] as const
+        : request.url === "/late/v1/charges" ? [asked.card === DECLINED ? `${log}.declined` : log, { ...asked, id }, 200, { status: "paid", id }] as const
         : request.url !== "/v1/charges" ? [log, asked, 200, { paid: true }] as const
         : asked.card === DECLINED ? [`${log}.declined`, asked, 402, { status: "declined" }] as const
         : [log, { ...asked, id }, 200, { status: "paid", id }] as const;

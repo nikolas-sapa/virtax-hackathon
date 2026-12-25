@@ -1,4 +1,6 @@
-"""A shop. It charges the card of each order, one after the other, and tells the warehouse what the bank said."""
+"""A shop. It charges the card of each order, one after the other, and tells the warehouse what the bank said.
+
+It also has code for a bank that says no later, and then corrects what it knows itself."""
 import json
 import os
 import sys
@@ -19,5 +21,12 @@ def work():
         done.append({**news, "warehouse": answer["did"]})
 
 
+def hears(_, said):
+    for news in done:
+        if news["order"] == said["order"]:
+            news.update(status="declined", charge=None)
+    return {"did": "corrected"}
+
+
 threading.Thread(target=work, daemon=True).start()
-serve(int(sys.argv[1]), lambda: {"orders": done})
+serve(int(sys.argv[1]), lambda: {"orders": done}, hears)
