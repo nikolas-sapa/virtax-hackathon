@@ -41,6 +41,8 @@ for (const seed of [SEED, 1, 2, 3, 4, 5])
       if (step === "has finished") assert.equal(story.phase, "finished");
       if (step === "is told no" || step === "is refused by the bank" || step === "is stopped") assert.equal(story.phase, "going back");
       if (step === "may go") assert.equal(story.phase, "sending");
+      if (step === "is told no" || step === "is refused by the bank")
+        assert.deepEqual(story.rows.map(({ believes }) => believes), before.rows.map(({ believes }) => believes), "the AI still believes the guess, until its machine is back");
       if (step === "went back") {
         const { name, by, forgotten } = story.backs.at(-1)!;
         assert.equal(story.backs.length, before.backs.length + 1);
