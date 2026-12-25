@@ -111,12 +111,19 @@ async function setUp(t: TestContext, programs: { [FRONT]?: Program; [WAREHOUSE]?
         done({ status: response.statusCode!, headers: response.headers, body: Buffer.concat(chunks) });
       }).once("error", failed).end(body);
     });
+  /** What root in a machine can ask the gateway, with the relay's certificate. */
+  const hub = (from: typeof FRONT | typeof WAREHOUSE, path: string, body: unknown): Promise<number> =>
+    new Promise((done, failed) => {
+      const [cert, key] = ["site.pem", "site.key"].map((file) => readFileSync(join(home, file)));
+      request({ host: "127.0.0.1", port: doors[from], servername: HUB, ca, cert, key, method: "POST", path, agent: false, headers: { host: HUB, "x-undo-relay": "1" } }, (response) => void response.resume().once("end", () => done(response.statusCode!)))
+        .once("error", failed).end(JSON.stringify(body));
+    });
   const save = async (machine: string): Promise<void> => {
     const { event } = await operate.run({ do: "close-gate", machine });
     assert.ok(event?.is === "gate-closed");
     await operate.run({ do: "seal", machine, ticket: event.ticket, point: "p" });
   };
-  return { call, operate, save, arrived, said, running, startRelay, up, ended, die: () => gateway.kill("SIGKILL"), become: (name: string, machine: string) => ((who[name] = machine), sayWho()) };
+  return { call, hub, operate, save, arrived, said, running, startRelay, up, ended, die: () => gateway.kill("SIGKILL"), become: (name: string, machine: string) => ((who[name] = machine), sayWho()) };
 }
 
 test("machines call each other as they would call any website: method, path, headers, bytes and status", { skip }, async (t) => {
@@ -176,7 +183,8 @@ test("a hundred and forty calls wait at once, and the machine that made them is 
     [FRONT]: ({ path }, response) => void response.end(path),
     [WAREHOUSE]: async ({ body }, response) => void response.end((await call(WAREHOUSE, FRONT, { method: "GET", path: `/${body}` })).body),
   });
-  const all = await Promise.all(Array.from({ length: 140 }, async (_, at) => String((await call(FRONT, WAREHOUSE, { body: String(at) })).body)));
+  // Not in the same instant: a system lets only so many connections begin at once.
+  const all = await Promise.all(Array.from({ length: 140 }, async (_, at) => (await soon(at), String((await call(FRONT, WAREHOUSE, { body: String(at) })).body))));
   assert.deepEqual(all, Array.from({ length: 140 }, (_, at) => `/${at}`));
   assert.deepEqual([arrived[FRONT].length, arrived[WAREHOUSE].length], [140, 140]);
 });
@@ -199,6 +207,23 @@ test("a program is asked once, also when its answer cannot be kept, and the one 
   assert.match(String(lost[0]!.body), /keeps no more answers/);
   assert.equal(arrived[WAREHOUSE].length - before, 70, "each was asked once");
   assert.equal((await operate.ledger()).replies.length, 75);
+});
+
+test("whoever is root in one machine cannot stop another from hearing the rest", { skip }, async (t) => {
+  let answer: (() => void) | undefined;
+  const { call, hub, operate } = await setUp(t, { [FRONT]: (_, response) => void response.end("I still hear"), [WAREHOUSE]: (_, response) => void (answer = () => response.end("packed")) });
+  const waits = call(FRONT, WAREHOUSE);
+  await until("the program is called", () => answer);
+  const [message] = (await operate.ledger()).messages;
+  const good = { status: 200, headers: [["x-one", "1"]], body: "x", binary: false };
+  for (const bad of [
+    { binary: undefined }, { binary: true, body: "not base64" }, { body: "\ud800" }, { body: 7 }, { status: 99 }, { status: "200" }, { headers: [["x"]] }, { headers: "x" },
+    { headers: [["x-one", "1\r\nset-cookie: theirs"]] }, { headers: [["x one", "1"]] }, { headers: [["x-one", "\u2028"]] },
+  ]) assert.equal(await hub(WAREHOUSE, `/replies/${message!.id}`, { ...good, ...bad }), 400, JSON.stringify(bad));
+  for (const bad of [null, [], "x"]) assert.equal(await hub(WAREHOUSE, `/replies/${message!.id}`, bad), 400);
+  assert.equal(String((await call(FRONT, FRONT)).body), "I still hear");
+  answer!();
+  assert.equal(String((await waits).body), "packed");
 });
 
 test("a long history does not slow the gateway down much", { skip }, async (t) => {

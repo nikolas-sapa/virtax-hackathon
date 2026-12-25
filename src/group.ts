@@ -26,6 +26,17 @@ interface Asked { readonly poll: number; readonly has: readonly string[]; readon
 const isAsked = (asked: Partial<Record<keyof Asked, unknown>>): asked is Asked =>
   Number.isSafeInteger(asked.poll) && [asked.has, asked.waits].every((list) => Array.isArray(list) && list.every((each) => typeof each === "string"));
 
+/** Whether this is an answer that a relay can give to a program as it is. Another machine wrote it, and whoever is root there can
+ *  write anything: a line break in a header would begin another header, or another answer. */
+function isReply(said: unknown): boolean {
+  const { status, headers, body, binary } = (said ?? {}) as { status?: unknown; headers?: unknown; body?: unknown; binary?: unknown };
+  return Number.isInteger(status) && Number(status) >= 200 && Number(status) <= 599
+    && Array.isArray(headers) && headers.every((pair) => Array.isArray(pair) && pair.length === 2 && typeof pair[0] === "string" && typeof pair[1] === "string"
+      && /^[!#$%&'*+.^_`|~\w-]+$/.test(pair[0]) && /^[\t\x20-\x7e\x80-\xff]*$/.test(pair[1]))
+    && typeof body === "string" && typeof binary === "boolean"
+    && (binary ? Buffer.from(body, "base64").toString("base64") === body : body.isWellFormed());
+}
+
 /** How long a relay's question stays open before it asks again, a save is waited for, and a finished connection is kept. */
 const MS = { wait: 20_000, gate: 90_000, close: 10_000 };
 /** A reply is JSON, with its headers, and what is not text in it is in base64. The relay sends no more either. */
@@ -56,7 +67,7 @@ export function groupDoor(store: Store, group: Group, lines: Lines, { read, repl
   /** A program calls another machine. We only write it down: the answer comes with what the relay asks for below. */
   const says = async (to: string, machine: string, body: Buffer, request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const { "x-undo-key": key, "x-undo-method": method, "x-undo-poll": poll } = request.headers;
-    if (typeof key !== "string" || key === "" || typeof method !== "string" || !/^\d{1,15}$/.test(String(poll))) return reply(response, 400, { error: "no-key" });
+    if (typeof key !== "string" || key === "" || typeof method !== "string" || !/^[A-Z]{1,20}$/.test(method) || !/^\d{1,15}$/.test(String(poll))) return reply(response, 400, { error: "no-key" });
     const binary = !isUtf8(body);
     try {
       await whenFree(machine, request, { do: "post", machine, key, to, body: body.toString(binary ? "base64" : "utf8"), web: { ...webOf(request, binary, true), method } });
@@ -132,8 +143,7 @@ export function groupDoor(store: Store, group: Group, lines: Lines, { read, repl
     const message = /^\/replies\/(\w+)$/.exec(request.url ?? "")?.[1];
     if (request.method !== "POST" || message === undefined) return reply(response, 404, { error: "not-found" });
     const answer = body.toString("utf8");
-    const { status, headers, body: text } = JSON.parse(answer) as { status?: unknown; headers?: unknown; body?: unknown };
-    if (!Number.isInteger(status) || !Array.isArray(headers) || typeof text !== "string") throw new SyntaxError("not a reply");
+    if (!isReply(JSON.parse(answer))) throw new SyntaxError("not a reply");
     await whenFree(machine, request, { do: "reply", machine, message, answer });
     crashPoint("after-replied");
     reply(response, 200, {});

@@ -345,9 +345,9 @@ def work_on(message: dict) -> None:
     if len(json.dumps(said)) > LARGEST_REPLY:
         said = failed("the answer has too many headers")
     status, text = tell_hub(f"/replies/{message['id']}", lambda: said)
-    if status in (413, 429):
+    if status in (400, 413, 429):
         # The program did what it was asked, and must not be asked again. The one who waits hears that its answer is lost.
-        status, text = tell_hub(f"/replies/{message['id']}", lambda: failed("the gateway keeps no more answers of this machine"))
+        status, text = tell_hub(f"/replies/{message['id']}", lambda: failed("the gateway does not keep this answer" if status == 400 else "the gateway keeps no more answers of this machine"))
     if status == 200:
         with known:
             working.discard(message["id"])
@@ -375,7 +375,11 @@ def listen() -> None:
             with known:
                 call = waiting.pop(told["key"], None)
             if call:
-                call.answer = (told["status"], told["headers"], unpacked(told))
+                try:
+                    call.answer = (told["status"], told["headers"], unpacked(told))
+                except (KeyError, TypeError, ValueError) as error:
+                    # The gateway lets no such answer through. All that is for this machine comes here: one must not stop the rest.
+                    call.answer = (502, PLAIN, f"an answer that cannot be read: {error!r}".encode())
                 call.came_at = time.monotonic()
                 call.answered.set()
         for message in came["messages"]:

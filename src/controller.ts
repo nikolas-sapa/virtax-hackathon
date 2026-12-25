@@ -85,14 +85,20 @@ export class Controller {
     // A name belongs to one machine for good, so it is taken last, when nothing can go wrong with that machine any more.
     // Until then the gateway tells whoever asks in it to ask again.
     const begun = async (): Promise<boolean> => (await this.#gateway.ledger()).segments.some((segment) => segment.machine === made.id);
+    let naming = false;
     try {
       const running = await machine.until(made, "running");
       await this.#prepare(made.id, guest, true);
+      naming = true;
       await this.#gateway.run({ do: "begin", machine: made.id, name: options.as });
       return running;
     } catch (error) {
       // The gateway may have died after it had written the name down. Then the machine stays, for the name is taken.
-      if (!(await begun())) await this.#discard(made.id);
+      const stays = naming && (await begun().catch(() => {
+        console.error(`the gateway does not say whether ${made.id} is ${options.as} now. If \`undo ls\` does not show it, remove it`);
+        return true;
+      }));
+      if (!stays) await this.#discard(made.id);
       throw error;
     }
   }
