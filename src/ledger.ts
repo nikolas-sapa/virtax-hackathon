@@ -662,6 +662,7 @@ export function evolve(ledger: Ledger, event: Event): void {
     case "refused": {
       const effect = ledger.effects.get(event.effect)!;
       sayNo(effect, event.reason);
+      delete effect.no; // this one the person refused themselves
       if (event.always) effect.always = true;
       for (const id of event.also ?? []) {
         const same = ledger.effects.get(id)!;

@@ -689,6 +689,20 @@ test("a no to a request whose program still waits is its answer at once, and not
   assert.deepEqual((await operate.guesses()).rewind, []);
 });
 
+test("what a person refuses twice themselves is not said to have been refused by itself", async (t) => {
+  const { start, operate } = await setUp(t, { guess: JSON.stringify({ status: "paid" }) });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  for (const [at, key] of ["k1", "k2"].entries()) {
+    const asked = siteAsk(gateway, "a", key);
+    while ((await operate.ledger()).effects.length <= at) await soon();
+    if (key === "k2") assert.equal((await effectOf(operate, key)).no, (await effectOf(operate, "k1")).id);
+    await operate.run({ do: "refuse", effect: (await effectOf(operate, key)).id, reason: "not today" });
+    await asked;
+  }
+  assert.deepEqual((await operate.checkpoint((await effectOf(operate, "k2")).segment)).refusedAgain, []);
+});
+
 test("a no to a request whose program has given up does not hold up what the machine asks for later", async (t) => {
   const { start, operate, arrived } = await setUp(t, { guess: JSON.stringify({ status: "paid" }), said: () => '{"status":"paid"}' });
   const gateway = await start("", "api.payments.example");
