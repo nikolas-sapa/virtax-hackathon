@@ -1,0 +1,96 @@
+# 19 — When a false belief has spread
+
+**Planned on 25 December 2026, not built.** Nothing on this page works yet. What works is in [doc 15](15-guess-and-rewind.md), and stays our entry until this has
+passed its tests. The work is in [#94](https://github.com/nikolas-sapa/virtax-hackathon/issues/94).
+
+## The idea
+
+Today a wrong guess puts back one machine. But machines talk to each other:
+
+1. An AI pays a customer and is told "paid". That is our guess.
+2. It tells the warehouse. The warehouse packs the parcel, and tells the bookkeeper.
+3. The bank says no. Three machines now believe something false.
+
+> **When a guess was wrong, every machine that could have heard of it goes back to just before it first could, by itself. The others keep running.**
+
+It is like un-telling a rumour.
+
+**Why not send the program an error?** Because others have acted on it by then. A program that nobody wrote for this has no way to un-hear what it was told.
+A program with repair code of its own can do better with an error, and we say so.
+
+**Why not put the whole group back?** Because that throws away the good work of all who never heard. How much that is, we shall [measure](https://github.com/nikolas-sapa/virtax-hackathon/issues/99).
+
+## How it is to work
+
+1. **A machine has a name in the group,** such as `warehouse.internal`. Another calls it over HTTPS like any website. Its program is not changed.
+2. **A message goes through the gateway,** which writes it down with the sender's segment and passes it on at once. It stays inside our world, so nobody has to approve it.
+   A machine can reach only the gateway, so the relay in the receiver asks for messages, calls the program there, and brings back the reply.
+3. **The past of a segment** is its own line, and the past of all it heard from. The ledger works it out, and stores nothing twice.
+4. **A message or a reply that brings a new guess waits until the receiver is saved.** That it was given is written down in the same event as the save. One that brings
+   nothing new needs no save. While a machine is being saved, nothing new of it is written down: no message, no reply and no request. And a program that waits for a reply does
+   not hold up the save of its own machine, or a reply with a new guess could never be given.
+5. **A message whose sender was undone is refused.**
+6. **After a wrong guess, or a person's no,** every segment that came after it falls: on the asker's own line, and on the line of each machine that heard from a fallen one.
+   Each machine goes back to the save before its first fallen segment, all at the same time. The ledger is asked again at every look, so a crash needs nothing special.
+7. **No request that the gateway holds leaves until a person has committed it, and every guess in its past is confirmed,** on whatever machine that was.
+8. **What still has to be given follows from the ledger,** never from the sender. The relay says which messages it has, and the gateway gives the missing ones again.
+9. **In a group nobody forks a machine, and nobody undoes one by hand** to an old checkpoint. A person's no to a guess stays.
+
+## Five ways it broke
+
+We attacked the first version of these rules before writing any code. It broke in five ways. Each fault goes into the tests on purpose, and must be noticed.
+
+| What broke | Now |
+|---|---|
+| A machine was saved, and before the message reached it another program in it spoke to a third machine. That one was not saved, and had nowhere to go back to | Rule 4: one event for both |
+| The warehouse's booking could leave while the AI's guess was still open. Today's ledger looks only at a machine's own line | Rule 7 |
+| The ledger said that a message was given, but the save fell before the program had it. After going back it was lost, and the sender waited for ever | Rule 8 |
+| The sender's program had hung up. When the receiver went back, nobody asked again | Rule 8 |
+| A person put one machine back by hand after the guess was confirmed. The others had no save to go to | Rule 9 |
+
+## The new promises
+
+They join [those of the spec](11-project-spec.md#the-promise) when the tests hold them, and not before.
+
+- **9.** No request that the gateway holds leaves while it depends on a guess that is not confirmed, whichever machine got that guess.
+- **10.** When a guess was wrong, every machine that could have heard of it goes back to just before it first could. The others keep running.
+
+## How we find out whether it is true
+
+| Step | What must happen | Issue |
+|---|---|---|
+| The rules | Random histories of several machines with a crash possible at every step, and each of the five faults noticed. **By the evening of 26 December, or we stop** | [#95](https://github.com/nikolas-sapa/virtax-hackathon/issues/95) |
+| Messages | Two relays and one gateway on one computer, killed at each step: nothing lost, nothing twice | [#96](https://github.com/nikolas-sapa/virtax-hackathon/issues/96) |
+| Going back | Three machines, with the watcher and the undo killed on the way | [#97](https://github.com/nikolas-sapa/virtax-hackathon/issues/97) |
+| A real virtax | Three go back and a fourth keeps counting. The end is one that a run could have had in which everybody waited. **Once by the evening of 27 December, or we submit what is on `main`** | [#98](https://github.com/nikolas-sapa/virtax-hackathon/issues/98) |
+| Ten times | The same mistake handled three ways: an error, the whole group put back, and ours | [#99](https://github.com/nikolas-sapa/virtax-hackathon/issues/99) |
+| The demo | A person picks live which payment to refuse | [#100](https://github.com/nikolas-sapa/virtax-hackathon/issues/100) |
+
+**Only once it works on a real virtax,** we go further: [faster saves](https://github.com/nikolas-sapa/virtax-hackathon/issues/101),
+[one command to install it](https://github.com/nikolas-sapa/virtax-hackathon/issues/70), and [a short list for the people who make virtax](https://github.com/nikolas-sapa/virtax-hackathon/issues/102).
+
+## What it will not do
+
+- **"Could have heard" is more than "heard".** We follow machines, not thoughts. Once the warehouse may believe something false, all whom it answers count too, also about something else. That is
+  the price of not changing the programs.
+- **Only HTTP and HTTPS through the gateway.** Machines that share a network with an open connection to a database are not covered. Put the database in the same machine.
+- **One server.** The ledger is a file on it.
+- **It costs saves.** A guess that goes through three machines needs at least three, one after the other.
+- **What an AI asks its own model has left,** as [today](18-security.md#the-hole-for-an-agents-model), false beliefs included.
+- **A person writes the rule for each guess,** as today.
+
+## Prior art
+
+The technique is old. We never write "first".
+
+- [Optimistic recovery](https://www.doi.org/10.1145/3959.3962) (1985) follows who depends on whom, and puts back those who do.
+- [Distributed speculations](https://www.usenix.org/legacy/events/hotdep06/tech/prelim_papers/tapus/tapus_html/) (2006) is the closest we found: whoever hears of a guess goes back with it. It is
+  about processes, on a changed Linux, whose programs ask for it.
+- [Speculator](https://web.eecs.umich.edu/~pmchen/papers/nightingale05.pdf) (2005) guesses an answer and holds the output that depends on it.
+- [libDSE](https://www.usenix.org/conference/osdi26/presentation/li-tianyu) (2026) does not wait until something is safely stored, and repairs the services that had gone on when it was lost.
+- Among the other entries, some save or copy a whole group of machines at one instant, such as [Multiverse](https://github.com/rhedwan/multiverse). On 25 December we searched the READMEs of 43
+  entries, by words, and found none that follows who heard what.
+
+What we want to add: whole running virtax machines with unchanged programs, guessed answers from companies outside, and a person who has the last word.
+
+We know the papers only from summaries. [Someone must read them](https://github.com/nikolas-sapa/virtax-hackathon/issues/104) before the video.

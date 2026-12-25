@@ -1,6 +1,7 @@
 # 17 — The video and the submission
 
-Written on 25 December 2026 for the demo that the three of us chose, `demo/job.sh`. The video may last three minutes. The judges look at the engineering, not at the
+Written on 25 December 2026 for the demo that the three of us chose, `demo/job.sh`. If [the group of machines](19-a-belief-that-spread.md) is ready by the freeze, its demo
+([#100](https://github.com/nikolas-sapa/virtax-hackathon/issues/100)) needs a script of its own, and this one is what we fall back on. The video may last three minutes. The judges look at the engineering, not at the
 presentation, so we show the real system running and say what is hard about it. A screen recording is fine: [the rules](../sources/hackathon-page.md) say so.
 
 ## Before you record
@@ -17,7 +18,7 @@ presentation, so we show the real system running and say what is hard about it. 
 ## What to show and say
 
 The times are what we expect from [ten real runs of other jobs](16-numbers.md#a-job-with-traps): the AI needs 66 to 88 seconds for the whole job, and less for what it does
-again. Ten whole jobs took 110 to 246 seconds, with nobody talking. We have not timed this one with a real AI yet. If the whole is longer than three minutes, play the AI's work faster and write "4x" on the picture. Never cut a part out.
+again. Ten whole jobs took 110 to 246 seconds, with nobody talking. This one took 136 seconds with a real AI, in [one run on a GitHub server](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51806392378). Our own server is slower, and there it was not timed with one. If the whole is longer than three minutes, play the AI's work faster and write "4x" on the picture. Never cut a part out.
 
 | Time | On the screen | Say |
 |---|---|---|
