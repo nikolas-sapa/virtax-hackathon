@@ -589,7 +589,7 @@ test("an old machine that could not be removed is removed later, and nobody wait
   stuck.mock.restore();
   await once(gateway, controller, 0);
   assert.deepEqual((await client.machine.list()).map(({ id }) => id), [copy.machine]);
-  assert.deepEqual(await gateway.guesses(), { save: [], rewind: [], finish: [] });
+  assert.deepEqual(await gateway.guesses(), { save: [], rewind: [], finish: [], gated: [] });
 });
 
 test("the watcher leaves the last room in the storage pool to a person, and a full pool is said and not waited for", async (t) => {

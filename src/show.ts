@@ -1,6 +1,6 @@
 // What the person is told about an effect. The undo command and the watcher print the same account: what left
 // before an undo, and could not be taken back, is said in the same words wherever it is said.
-import { type Effect } from "./ledger.ts";
+import type { Effect, Waits } from "./ledger.ts";
 
 /** Agents write these texts, and could try to look like part of our own output. Control, direction and odd space
  *  characters are spelled out, long runs of spaces counted, and every row of a long text is marked as the agent's. */
@@ -28,6 +28,16 @@ export const line = ({ id, state, passed, refused, route, repeats, like, always,
     ...(web?.binary ? ["    not text, here in base64:"] : []),
     ...rows(shown(body)).map((row) => `    | ${row}`),
   ].join("\n");
+
+/** What requests wait for on other machines of the group, and what has to happen there. */
+export const waitsAccount = (waits: readonly Waits[]): string =>
+  waits.flatMap(({ effect, for: guesses }) => guesses.map((guess) => `  ${effect} waits for ${guess.effect} of ${guess.name} (${guess.machine}): ${{
+    held: "nobody has said yes to it yet", approved: "a person said yes, and it is not sent yet", sending: "it is on its way",
+    unknown: "nobody can tell what became of it. Say so with `undo settle`",
+  }[guess.state as string] ?? "it did not go as guessed, and the machines go back"}`)).join("\n");
+
+/** A word as a shell takes it: what names a made-up id has brackets and spaces. */
+export const word = (text: string): string => (/^[\w.,~-]+$/.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`);
 
 /** What was never held, because a person let that website be asked at once. */
 export const atOnceAccount = (atOnce: Readonly<Record<string, number>>, indent = "  "): string =>

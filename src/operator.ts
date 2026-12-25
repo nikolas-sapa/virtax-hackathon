@@ -1,7 +1,7 @@
 // The operator's side of the gateway's Unix socket.
 import { request } from "node:http";
 import type { Guest } from "./gateway.ts";
-import type { Command, Effect, Event, Rewind, Segment } from "./ledger.ts";
+import type { Command, Effect, Event, Rewind, Segment, Waits } from "./ledger.ts";
 
 export interface Operator {
   run(command: Command): Promise<{ event: Event | null }>;
@@ -9,10 +9,12 @@ export interface Operator {
   undone(machine: string, checkpoint: string): Promise<{ left: Effect[] }>;
   /** Of messages and replies only who said them to whom, and never what. */
   ledger(): Promise<{ segments: Segment[]; effects: Effect[]; messages: { id: string; segment: string; to: string; method?: string; path?: string }[]; replies: { id: string; segment: string; message: string }[] }>;
-  checkpoint(id: string): Promise<{ path: Segment[]; releases: Effect[]; manifest: string; atOnce: Record<string, number>; refusedAgain: Effect[] }>;
+  checkpoint(id: string): Promise<{ path: Segment[]; releases: Effect[]; manifest: string; atOnce: Record<string, number>; refusedAgain: Effect[]; waits: Waits[] }>;
+  /** The machines of the group. `back`: how many of them are to go back first. */
+  group(): Promise<{ machines: { name: string; machine: string; checkpoint?: string; unsaved: string[] }[]; back: number }>;
   /** What the guesses ask of whoever moves machines: which to save, which to put back, and
-   *  which were put back by an undo that did not finish. */
-  guesses(): Promise<{ save: string[]; rewind: Rewind[]; finish: { machine: string; insteadOf: string }[] }>;
+   *  which were put back by an undo that did not finish. And whose gate is closed, by a save that runs or was cut short. */
+  guesses(): Promise<{ save: string[]; rewind: Rewind[]; finish: { machine: string; insteadOf: string }[]; gated: { machine: string; ticket: string }[] }>;
   /** What to give a machine at its start. */
   guest(): Promise<{ guest: Guest }>;
 }
@@ -38,6 +40,7 @@ export function operator(socketPath: string): Operator {
     undone: (machine, checkpoint) => call("GET", `/undone/${machine}/${checkpoint}`),
     ledger: () => call("GET", "/ledger"),
     checkpoint: (id) => call("GET", `/checkpoints/${id}`),
+    group: () => call("GET", "/group"),
     guesses: () => call("GET", "/guesses"),
     guest: () => call("GET", "/guest"),
   };

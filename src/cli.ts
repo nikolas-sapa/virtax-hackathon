@@ -3,7 +3,7 @@
 import { GiB, VirtaxError, connect } from "virtax";
 import { Controller } from "./controller.ts";
 import { operator } from "./operator.ts";
-import { atOnceAccount, leftAccount, line, shown } from "./show.ts";
+import { atOnceAccount, leftAccount, line, shown, waitsAccount, word } from "./show.ts";
 
 const USAGE = `undo start NAME IMAGE [--cpus N] [--memory GIB] [--as HOST] [-- ARGS…]
                                      start an agent's machine that can reach nothing but the gateway;
@@ -13,7 +13,10 @@ const USAGE = `undo start NAME IMAGE [--cpus N] [--memory GIB] [--as HOST] [-- A
 undo checkpoint MACHINE [LABEL]      save the machine, memory included
 undo ls                              checkpoints, machines and effects
 undo review CHECKPOINT [--json]      what a commit would release, in full
-undo commit CHECKPOINT MANIFEST      release exactly what was reviewed, and give up every other branch
+undo review --group [--json]         the same for the last save of each machine of the group, in one look
+undo commit CHECKPOINT MANIFEST [CHECKPOINT MANIFEST…]
+                                     release exactly what was reviewed, and give up every other branch.
+                                     Several are committed one after the other, as in a group
 undo refuse EFFECT REASON            say no to one request that was answered with a guess, before it is committed.
                                      Its machine goes back to the moment it asked, by itself, and is told the
                                      reason. What it asked for before stays, and what it asked for since is gone
@@ -85,32 +88,66 @@ switch (verb) {
   case "ls": {
     const { segments, effects } = await gateway.ledger();
     for (const segment of segments) {
-      console.log(`${segment.id}  ${segment.state}  ${segment.machine}  ${segment.parent ? `after ${segment.parent}` : "the start"}${segment.label ? `  ${shown(segment.label)}` : ""}`);
+      console.log(`${segment.id}  ${segment.state}  ${segment.machine}  ${segment.parent ? `after ${segment.parent}` : "the start"}${segment.name === undefined ? "" : `  called ${segment.name}`}${segment.heard ? `  heard ${segment.heard.join(", ")}` : ""}${segment.label ? `  ${shown(segment.label)}` : ""}`);
       if (segment.atOnce) console.log(atOnceAccount(segment.atOnce));
       for (const effect of effects) if (effect.segment === segment.id) console.log(line(effect));
     }
     break;
   }
   case "review": {
-    const { releases, manifest, atOnce, refusedAgain } = await gateway.checkpoint(need(0));
+    if (rest[0] === "--group") {
+      const { machines, back } = await gateway.group();
+      const all = await Promise.all(machines.map(async (each) => ({ ...each, ...(each.checkpoint === undefined ? { releases: [], manifest: "nothing", atOnce: {}, refusedAgain: [], waits: [] } : (({ path: _, ...review }) => review)(await gateway.checkpoint(each.checkpoint))) })));
+      if (rest.includes("--json")) {
+        console.log(JSON.stringify({ back, machines: all }));
+        break;
+      }
+      if (!all.length) console.log("  no machine is in a group");
+      for (const { name, machine, checkpoint, releases, unsaved, atOnce, refusedAgain, waits } of all) {
+        console.log(`${name}  ${machine}  ${checkpoint ?? "not saved yet"}\n${releases.map(line).join("\n") || "  nothing"}`);
+        if (waits.length) console.log(waitsAccount(waits));
+        if (Object.keys(atOnce).length) console.log(atOnceAccount(atOnce));
+        if (refusedAgain.length) console.log(`  Refused by itself, because a person had said always to the same request:\n${refusedAgain.map(line).join("\n")}`);
+        if (unsaved.length) console.log(`  NOT HERE YET: ${unsaved.join(", ")}, asked for since that save. To see it here: undo checkpoint ${machine}`);
+        console.log();
+      }
+      const some = all.filter(({ releases }) => releases.length);
+      if (back) console.log(`A guess was wrong, and ${back} of these machines ${back === 1 ? "has" : "have"} yet to go back. That happens by itself: look again after it.`);
+      else if (some.length) console.log(`undo commit ${some.map(({ checkpoint, manifest }) => `${checkpoint} ${word(manifest)}`).join(" ")}`);
+      break;
+    }
+    const { releases, manifest, atOnce, refusedAgain, waits } = await gateway.checkpoint(need(0));
     if (rest.includes("--json")) {
-      console.log(JSON.stringify({ releases, manifest, atOnce, refusedAgain }));
+      console.log(JSON.stringify({ releases, manifest, atOnce, refusedAgain, waits }));
       break;
     }
     console.log(releases.map(line).join("\n") || "  nothing");
+    if (waits.length) console.log(`\nOther machines must go first:\n${waitsAccount(waits)}`);
     if (Object.keys(atOnce).length) console.log(`\nBy this agent, its copies and the histories it was put back from:\n${atOnceAccount(atOnce)}`);
     if (refusedAgain.length) console.log(`\nRefused by itself, because a person had said always to the same request. \`undo allow EFFECT\` takes that back:\n${refusedAgain.map(line).join("\n")}`);
-    console.log(`\nundo commit ${need(0)} ${manifest}`);
+    console.log(`\nundo commit ${need(0)} ${word(manifest)}`);
     const no = releases.find((effect) => effect.guess !== undefined);
     if (no) console.log(`undo refuse ${no.id} "the reason"     # or no to one of them`);
     break;
   }
   case "commit": {
-    await gateway.run({ do: "commit", checkpoint: need(0), manifest: need(1) });
-    const { path } = await gateway.checkpoint(need(0));
+    if (rest.length < 2 || rest.length % 2) need(rest.length);
+    const checkpoints: string[] = [];
+    for (let at = 0; at < rest.length; at += 2) {
+      try {
+        await gateway.run({ do: "commit", checkpoint: need(at), manifest: need(at + 1) });
+      } catch (error) {
+        if (checkpoints.length) console.error(`${checkpoints.join(", ")} ${checkpoints.length === 1 ? "is" : "are"} committed. ${need(at)} and what comes after it here ${rest.length - at > 2 ? "are" : "is"} not: look again, with \`undo review --group\`.`);
+        throw error;
+      }
+      checkpoints.push(need(at));
+    }
+    const committed = await Promise.all(checkpoints.map((each) => gateway.checkpoint(each)));
+    const path = committed.flatMap((each) => each.path);
     const { effects, segments } = await gateway.ledger();
     const released = effects.filter((effect) => path.some(({ id }) => id === effect.segment));
     console.log(released.map(line).join("\n") || "  nothing");
+    const waits = committed.flatMap((each) => each.waits).filter(({ effect }) => released.some(({ id, state }) => id === effect && state === "approved"));
     // What a person refused stops nothing here: a commit of what was built on it is not taken.
     const wrong = released.find((effect) => effect.refused === undefined && effect.verdict === "wrong" && !effect.told);
     // It went back to there once already, and what was asked since is what we have just committed.
@@ -118,7 +155,10 @@ switch (verb) {
       console.error(`NOT all of it was sent. The machine went back to ${wrong.id}, which was guessed wrong, but no program has taken the true answer. What comes after it waits until you have seen to that, and say so: \`undo told ${wrong.id}\`.`);
       process.exitCode = 1;
     } else if (wrong) {
-      console.error(`${wrong.id} was guessed wrong. The machine goes back to the moment it asked, and gets the true answer. What it asks for then needs a new review: see \`undo ls\`.`);
+      console.error(`${wrong.id} was guessed wrong. The machine goes back to the moment it asked, and gets the true answer${path.some(({ name }) => name !== undefined) ? ". Every other machine that could have heard of it goes back too" : ""}. What it asks for then needs a new review: see \`undo ls\`.`);
+      process.exitCode = 1;
+    } else if (waits.length) {
+      console.error(`NOT all of it was sent yet. It goes by itself, once other machines have gone first:\n${waitsAccount(waits)}`);
       process.exitCode = 1;
     } else if (released.some((effect) => effect.state !== "sent" && effect.refused === undefined && !effect.passed && !effect.told)) {
       console.error("NOT all of it was sent. Say what became of an unknown one with `undo settle`, or let the rest go on past a rejected one with `undo pass`.");
