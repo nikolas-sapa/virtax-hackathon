@@ -19,7 +19,7 @@ import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
 import { askAtOnce } from "./at-once.ts";
 import { type Group, HUB, groupDoor } from "./group.ts";
-import { type Code, type Command, type Effect, Refused, type Web, askedAtOnce, canStandIn, effectsOn, forTheMachine, leftBehind, manifestOf, path, refusedAgain, toFinish, toRelease, toRewind, toSave, truthOf } from "./ledger.ts";
+import { type Code, type Command, type Effect, Refused, type Web, askedAtOnce, canStandIn, effectsOn, forTheMachine, groupNow, leftBehind, manifestOf, path, refusedAgain, toFinish, toRelease, toRewind, toSave, truthOf, waitsOn } from "./ledger.ts";
 import { Lines, hungUp } from "./lines.ts";
 import { type Routes, Sender, crashPoint, filled, idPlaces, trueIds } from "./sender.ts";
 import { Store } from "./store.ts";
@@ -287,13 +287,23 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       if (request.method === "GET" && request.url === "/ledger") {
         return reply(response, 200, { segments: [...ledger.segments.values()], effects: [...ledger.effects.values()], messages: [...ledger.messages.values()].map(({ id, segment, to, web }) => ({ id, segment, to, method: web?.method, path: web?.path.replace(/\?.*/s, "") })), replies: [...ledger.replies.values()].map(({ id, segment, message }) => ({ id, segment, message })) });
       }
-      if (request.method === "GET" && request.url === "/guesses") return reply(response, 200, { save: toSave(ledger), rewind: toRewind(ledger), finish: toFinish(ledger) });
+      if (request.method === "GET" && request.url === "/guesses") return reply(response, 200, { save: toSave(ledger), rewind: toRewind(ledger), finish: toFinish(ledger), gated: [...ledger.gated].map(([machine, ticket]) => ({ machine, ticket })) });
+      if (request.method === "GET" && request.url === "/group") return reply(response, 200, { machines: groupNow(ledger), back: toRewind(ledger).filter(({ name }) => name !== undefined).length });
       const checkpoint = /^\/checkpoints\/(\w+)$/.exec(request.url ?? "")?.[1];
       if (request.method === "GET" && checkpoint) {
-        return reply(response, 200, { path: path(ledger, checkpoint), releases: toRelease(ledger, checkpoint), manifest: manifestOf(ledger, checkpoint), atOnce: askedAtOnce(ledger, checkpoint), refusedAgain: refusedAgain(ledger, checkpoint) });
+        return reply(response, 200, { path: path(ledger, checkpoint), releases: toRelease(ledger, checkpoint), manifest: manifestOf(ledger, checkpoint), atOnce: askedAtOnce(ledger, checkpoint), refusedAgain: refusedAgain(ledger, checkpoint), waits: waitsOn(ledger, checkpoint) });
       }
       const [, machine, back] = /^\/undone\/(\w+)\/(\w+)$/.exec(request.url ?? "") ?? [];
       if (request.method === "GET" && machine && back) return reply(response, 200, { left: leftBehind(ledger, machine, back) });
+      if (request.method === "POST" && request.url === "/commit") {
+        const reviewed = JSON.parse(body) as { checkpoint: string; manifest: string }[];
+        // Nothing is sent before all of it is written down: the answer to one could name the true id that another carries, and
+        // then that would not be what was reviewed any more.
+        const committed = store.runAll(reviewed.map(({ checkpoint, manifest }) => ({ do: "commit", checkpoint, manifest }))).length;
+        crashPoint("after-commit");
+        await sender.drain();
+        return reply(response, 200, { committed });
+      }
       if (request.method !== "POST" || request.url !== "/run") return reply(response, 404, { error: "not-found" });
 
       const command = JSON.parse(body) as Command;

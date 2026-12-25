@@ -35,7 +35,7 @@ test("a mistake is answered in one line, and with an exit code that a script can
     assert.match(stderr, said, words.join(" "));
     assert.equal(status, 1, words.join(" "));
   }
-  for (const words of [[], ["bogus"], ["commit", "cp_1"], ["settle", "eff_1", "maybe"], ["refuse", "eff_1"], ["refuse", "eff_1", "--always"], ["allow"], ["start", "a", "image", "--cpus=4"], ["start", "a", "image", "--memory", "much"], ["start", "--cpus", "2", "a", "image"]]) {
+  for (const words of [[], ["bogus"], ["commit", "cp_1"], ["commit", "cp_1", "nothing", "cp_2"], ["settle", "eff_1", "maybe"], ["refuse", "eff_1"], ["refuse", "eff_1", "--always"], ["allow"], ["start", "a", "image", "--cpus=4"], ["start", "a", "image", "--memory", "much"], ["start", "--cpus", "2", "a", "image"]]) {
     const { status, stderr } = undo(socket, ...words);
     assert.match(stderr, /^undo start NAME IMAGE/, words.join(" "));
     assert.equal(status, 2, words.join(" "));
@@ -43,7 +43,7 @@ test("a mistake is answered in one line, and with an exit code that a script can
   const empty = undo(socket, "ls");
   assert.deepEqual([empty.status, empty.stdout, empty.stderr], [0, "", ""], "nothing was started yet");
   await operator(socket).run({ do: "begin", machine: "m" });
-  assert.deepEqual(JSON.parse(undo(socket, "review", "cp_1", "--json").stdout), { releases: [], manifest: "nothing", atOnce: {}, refusedAgain: [] }, "a script reads all that a person sees");
+  assert.deepEqual(JSON.parse(undo(socket, "review", "cp_1", "--json").stdout), { releases: [], manifest: "nothing", atOnce: {}, refusedAgain: [], waits: [] }, "a script reads all that a person sees");
   const away = undo(join(home, "nothing.sock"), "ls");
   assert.match(away.stderr, /^undo: the gateway does not answer \(ENOENT\).*\n$/);
   assert.equal(away.status, 1);

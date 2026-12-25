@@ -28,7 +28,7 @@ const PATIENCE_MS = 20_000;
  *  is waited for this many times as long, and the watcher's twice as long at each new try, up to the same. */
 const SAVE_PATIENCE = 4;
 /** Longer than any save is waited for: one that still runs must not lose its gate. */
-const TAKE_OVER_MS = PATIENCE_MS * SAVE_PATIENCE + 10_000;
+export const TAKE_OVER_MS = PATIENCE_MS * SAVE_PATIENCE + 10_000;
 /** What a save books of the storage pool. When the pool is full, a save never ends, and virtax says nothing: we look first. */
 const SAVE_BYTES = 200 * 2 ** 20;
 /** virtax keeps half of the pool in reserve, this much at most. */
@@ -52,12 +52,15 @@ export class Controller {
   readonly #gateway: Operator;
   readonly #takeOver: number;
   readonly #patience: number;
+  readonly #at: (step: string) => void | Promise<void>;
   #saving = 0;
-  constructor(client: Client, gateway: Operator, { takeOver = TAKE_OVER_MS, patience = PATIENCE_MS } = {}) {
+  /** `at`: told of each step that a kill could fall on. A test stops it there. */
+  constructor(client: Client, gateway: Operator, { takeOver = TAKE_OVER_MS, patience = PATIENCE_MS, at = crashPoint as (step: string) => void | Promise<void> } = {}) {
     this.#client = client;
     this.#gateway = gateway;
     this.#takeOver = takeOver;
     this.#patience = patience;
+    this.#at = at;
   }
 
   /** An agent's machine: on a network of its own, with nothing let out. Only host services can be reached.
@@ -170,6 +173,7 @@ export class Controller {
 
   async #save(machine: string, label: string | undefined, tried: number): Promise<string> {
     const { event: closed } = await this.#close(machine);
+    const since = performance.now();
     if (closed?.is !== "gate-closed") throw new Error("the gateway did not close the gate");
     const { ticket } = closed;
     let point: OciPoint;
@@ -179,16 +183,30 @@ export class Controller {
       // Ready, not only taken: a point whose machine stops before it is ready is lost, and undo stops the machine.
       point = await this.#soon(`saving ${machine}`, async (signal) => (await this.#client.waitForReady(await taken, { signal })) as OciPoint, this.#patience * (label === GUESS ? Math.min(SAVE_PATIENCE, 2 ** tried) : SAVE_PATIENCE));
     } catch (error) {
-      await this.#gateway.run({ do: "open-gate", machine, ticket });
-      // Only the wait was given up. virtax would still make the point, and one more at each new try, in a full pool.
-      await this.#soon("removing a save", async () => points.remove(await taken)).catch(() => undefined);
+      try {
+        await this.#gateway.run({ do: "open-gate", machine, ticket });
+      } finally {
+        // Only the wait was given up. virtax would still make the point, and one more at each new try, in a full pool.
+        await this.#soon("removing a save", async () => points.remove(await taken)).catch(() => undefined);
+      }
       throw error;
     }
-    crashPoint("checkpoint-captured");
-    const { event } = await this.#gateway.run({ do: "seal", machine, ticket, point: point.id, ...(label ? { label } : {}) });
-    if (event?.is !== "sealed") throw new Error("the gateway did not seal the checkpoint");
-    const { segments } = await this.#gateway.ledger();
-    return segments.find((segment) => segment.point === point.id)!.id;
+    await this.#at("checkpoint-captured");
+    // The gateway may be killed just now, and is soon back. Given up, the gate would stay closed until it is taken over. So we
+    // try until shortly before that, and never under one who has taken it over.
+    for (const over = since + this.#takeOver * 0.95; ; await sleep(100)) {
+      const refused = await this.#gateway.run({ do: "seal", machine, ticket, point: point.id, ...(label ? { label } : {}) }).then(() => undefined, (error: Error) => error);
+      const ledger = await this.#gateway.ledger().catch(() => undefined);
+      // It may have been written down, and only the answer lost.
+      const sealed = ledger?.segments.find((segment) => segment.point === point.id);
+      if (sealed) return sealed.id;
+      if (ledger && refused?.message.startsWith("the gateway refused")) {
+        // The machine was put back meanwhile, or somebody else saves it. Nobody will ever name this point.
+        await this.#soon("removing a save", async () => points.remove(point)).catch(() => undefined);
+        throw refused;
+      }
+      if (performance.now() > over) throw refused ?? new Error("the gateway did not seal the checkpoint");
+    }
   }
 
   /** The watcher and a person may save a machine at once: the second waits for the first. A gate that stays closed was
@@ -212,11 +230,11 @@ export class Controller {
     const fenced = !segments.some((segment) => segment.machine === machine && segment.state === "open");
     if (!fenced) await this.#gateway.run({ do: "undo", machine, checkpoint });
     const { left } = await this.#gateway.undone(machine, checkpoint);
-    crashPoint("undo-fenced");
+    await this.#at("undo-fenced");
 
     const restored = await this.#from(this.#sealed(segments, checkpoint), { [INSTEAD_OF]: machine });
     const ms = performance.now() - began;
-    crashPoint("undo-restored");
+    await this.#at("undo-restored");
     await this.#replaced(machine, restored.id);
     return { machine: restored, left, ms };
   }
@@ -224,18 +242,37 @@ export class Controller {
   /** Does what an undo that was cut short left undone for the machine it had made. */
   async finish(machine: string, insteadOf: string): Promise<void> {
     // That machine may itself be gone by now, put back in its turn, or have ended: then the old one is all that is left.
-    const there = (await this.#client.machine.list({ labels: { [LABEL]: "machine" } })).find(({ id }) => id === machine);
+    const alive = (await this.#gateway.ledger()).segments.some((segment) => segment.machine === machine && segment.state === "open");
+    const there = alive ? (await this.#client.machine.list({ labels: { [LABEL]: "machine" } })).find(({ id }) => id === machine) : undefined;
     const ready = there && !(there.kind === "oci" && there.ended) ? this.#ready(there.id, true) : undefined;
     const [made, gone] = await Promise.allSettled([ready, this.#discard(insteadOf)]);
     if (made.status === "rejected") throw made.reason;
     if (gone.status === "rejected") throw gone.reason;
+    await this.#unused(insteadOf);
     await this.#gateway.run({ do: "restored", machine });
   }
 
   /** The last of an undo. Only when the old machine is gone does the ledger hear that nothing is left to do. */
   async #replaced(old: string, by: string): Promise<void> {
     await this.#discard(old);
+    await this.#unused(old);
     await this.#gateway.run({ do: "restored", machine: by });
+  }
+
+  /** Removes the networks that an undo of `old` made and died before it had a machine for. A machine has taken the place of
+   *  `old` by now, so whoever else still makes one for it is refused. */
+  async #unused(old: string): Promise<void> {
+    const { machine, network } = this.#client;
+    const made = await network.list({ labels: { [LABEL]: "network", [INSTEAD_OF]: old } });
+    if (!made.length) return;
+    const used = new Set((await machine.list({ labels: { [LABEL]: "machine" } })).flatMap(({ devices }) => devices.flatMap((device) => (device.kind === "net" ? [device.network as string] : []))));
+    for (const { id } of made) {
+      if (used.has(id)) continue;
+      await network.remove(id).catch(async (error: unknown) => {
+        // The watcher and a person may finish the same undo at once.
+        if ((await network.list({ labels: { [INSTEAD_OF]: old } })).some((each) => each.id === id)) throw error;
+      });
+    }
   }
 
   /** Another machine that goes on from `checkpoint`, on a branch of its own. Of all branches, one can be committed. */
@@ -280,10 +317,10 @@ export class Controller {
     return { ...segment, point: segment.point };
   }
 
-  async #net(name: string, device: string): Promise<Device> {
+  async #net(name: string, device: string, labels: Record<string, string> = {}): Promise<Device> {
     // A network of its own: machines on one network reach each other whatever their egress says, so a branch
     // could otherwise send through another. `egress` is always given, false: left out, it lets everything out.
-    const network = await this.#client.network.create({ name, labels: { [LABEL]: "network" } });
+    const network = await this.#client.network.create({ name, labels: { ...labels, [LABEL]: "network" } });
     return this.#client.machine.device.net({ name: device, network, egress: false });
   }
 
@@ -295,9 +332,10 @@ export class Controller {
       const name = `${point.name || "machine"}-again`;
       const devices: Device[] = [];
       for (const device of point.shape.devices) {
-        if (device.kind === "net") devices.push(await this.#net(name, device.name));
+        if (device.kind === "net") devices.push(await this.#net(name, device.name, labels));
         else if (device.name !== "boot") devices.push(machine.device.block({ ...device, disk: await disk.copy(point.disks[device.name]!) }));
       }
+      await this.#at("undo-networked");
       return machine.create({ name, labels: all, from: await image.point(point), devices });
     };
     // virtax gives an address again once its machine is gone. A copy that got the one the machine had when it was saved
@@ -314,7 +352,7 @@ export class Controller {
       made = await make();
     }
     for (const { id } of holding) await this.#discard(id);
-    crashPoint("undo-created");
+    await this.#at("undo-created");
     const { segments } = await this.#gateway.ledger();
     if (!segments.some((segment) => segment.machine === made.id)) {
       try {

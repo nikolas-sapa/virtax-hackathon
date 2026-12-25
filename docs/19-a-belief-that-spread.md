@@ -1,8 +1,8 @@
 # 19 — When a false belief has spread
 
 **Planned on 25 December 2026, and agreed on by the team that day. Built so far, and tested on one computer without virtax:** the rules, in
-[`src/ledger.ts`](../src/ledger.ts), and the messages, in [`src/group.ts`](../src/group.ts) and [`guest/relay.py`](../guest/relay.py). The watcher does not put a group
-back yet, and no real machine has talked to another. What works is in
+[`src/ledger.ts`](../src/ledger.ts), the messages, in [`src/group.ts`](../src/group.ts) and [`guest/relay.py`](../guest/relay.py), and the watcher that puts all of them back, in
+[`src/watcher.ts`](../src/watcher.ts). No real machine has talked to another yet, or gone back with one. What works on a real virtax is in
 [doc 15](15-guess-and-rewind.md), and stays our entry until this has passed its tests. The work is in [#94](https://github.com/nikolas-sapa/virtax-hackathon/issues/94).
 
 ## The idea
@@ -39,6 +39,17 @@ A program with repair code of its own can do better with an error, and we say so
 8. **What still has to be given follows from the ledger,** never from the sender. The relay says which messages it has, and the gateway gives the missing ones again.
 9. **In a group nobody forks a machine, and nobody undoes one by hand** to an old checkpoint. A person's no to a guess stays.
 
+## What a person does
+
+`undo review --group` shows the last save of every machine at once: what each asks for, and which guess of which other machine that still waits for. It ends with one line to type:
+
+```
+undo commit cp_4 eff_3 cp_12 eff_9
+```
+
+That is one yes for all of it. It is written down in one step before anything is sent, and all of it is refused if any part would release anything but what was shown.
+The order does not matter: what is built on a guess leaves after that guess is confirmed. Something that a machine asked for after its last save is named, and has to be saved first.
+
 ## Five ways it broke
 
 We attacked the first version of these rules before writing any code. It broke in five ways. Each fault is
@@ -66,7 +77,7 @@ They join [those of the spec](11-project-spec.md#the-promise) when the tests hol
 |---|---|---|
 | The rules | Random histories of several machines with a crash possible at every step, and each of the five faults noticed. **Done on 25 December:** 72,000 histories of three and four machines, with 155,000 machines put back and 121,000 crashes, and no broken promise | [#95](https://github.com/nikolas-sapa/virtax-hackathon/issues/95) |
 | Messages | Two relays and one gateway on one computer, killed at each step: nothing lost, nothing twice. **Done on 25 December** ([`test/messages.test.ts`](../test/messages.test.ts)) | [#96](https://github.com/nikolas-sapa/virtax-hackathon/issues/96) |
-| Going back | Three machines, with the watcher and the undo killed on the way | [#97](https://github.com/nikolas-sapa/virtax-hackathon/issues/97) |
+| Going back | Three machines, with the watcher killed at each step that a kill can fall on, for each machine in turn, and with a gateway that is not there for a step, or whose answer is lost. **Done on 25 December,** against virtax's own in-memory control plane, which keeps no memory of a program ([`test/together.test.ts`](../test/together.test.ts)) | [#97](https://github.com/nikolas-sapa/virtax-hackathon/issues/97) |
 | A real virtax | Three go back and a fourth keeps counting. The end is one that a run could have had in which everybody waited. **Once by the evening of 27 December, or we submit what is on `main`** | [#98](https://github.com/nikolas-sapa/virtax-hackathon/issues/98) |
 | Ten times | The same mistake handled three ways: an error, the whole group put back, and ours | [#99](https://github.com/nikolas-sapa/virtax-hackathon/issues/99) |
 | The demo | A person picks live which payment to refuse | [#100](https://github.com/nikolas-sapa/virtax-hackathon/issues/100) |
@@ -86,6 +97,8 @@ They join [those of the spec](11-project-spec.md#the-promise) when the tests hol
 - **An answer can be lost, and then the one who waits is told so,** with a 502: when it is larger than 256 KiB, or the gateway keeps 16 MiB of what this machine said and asked.
   The program that gave it is not asked again.
 - **A program that is called twice.** If somebody kills the relay in a machine, it forgets which messages it was working on, and asks for them again.
+- **A watcher that is killed during a save holds its machine up for 90 seconds.** Nobody can tell a save that was cut short from a slow one before that. Nothing is lost, and the save it was making stays
+  in virtax's storage until somebody removes it.
 - **It costs saves.** A guess that goes through three machines needs at least three, one after the other.
 - **What an AI asks its own model has left,** as [today](18-security.md#the-hole-for-an-agents-model), false beliefs included.
 - **A person writes the rule for each guess,** as today.

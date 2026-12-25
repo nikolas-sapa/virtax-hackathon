@@ -471,12 +471,36 @@ export const toSave = (ledger: Ledger): string[] => [
   ]),
 ];
 
-/** Machines that took another's place and may not be ready: an undo was cut short after it made them, or still runs. */
+/** Machines that took another's place and may not be ready: an undo was cut short after it made them, or still runs. Also one
+ *  that was undone itself since then: the machine before it may still be there. */
 export const toFinish = (ledger: Ledger): { machine: string; insteadOf: string }[] =>
-  [...ledger.segments.values()].flatMap(({ state, machine, insteadOf, restored }) => (state !== "void" && insteadOf !== undefined && !restored ? [{ machine, insteadOf }] : []));
+  [...ledger.segments.values()].flatMap(({ machine, insteadOf, restored }) => (insteadOf !== undefined && !restored ? [{ machine, insteadOf }] : []));
+
+/** A request that a person can say yes to, or has, and that waits for guesses of other machines. */
+export interface Waits { readonly effect: string; readonly for: readonly { effect: string; name: string; machine: string; state: EffectState }[] }
+
+/** What the requests on the way to `checkpoint` still wait for on other machines of the group: see `nextToSend`. */
+export const waitsOn = (ledger: Ledger, checkpoint: string): Waits[] => {
+  const mine = memberOf(ledger, checkpoint);
+  if (!mine) return [];
+  return effectsOn(ledger, checkpoint).filter(({ state }) => state === "held" || state === "approved").flatMap(({ id, segment }) => {
+    const others = [...dependsOn(ledger, segment)].map((guess) => ledger.effects.get(guess)!).filter((guess) => memberOf(ledger, guess.segment) !== mine);
+    return others.length ? [{ effect: id, for: others.map((guess) => ({ effect: guess.id, name: memberOf(ledger, guess.segment)!.name!, machine: guess.machine, state: guess.state })) }] : [];
+  });
+};
+
+/** Each machine of the group, for a person who looks at all of them at once. `checkpoint`: its last save. `unsaved`: what it
+ *  has asked for since then, which can be said yes to after another save. */
+export const groupNow = (ledger: Ledger): { name: string; machine: string; checkpoint?: string; unsaved: string[] }[] =>
+  members(ledger).map((first) => {
+    const { id, machine, state } = latestOf(ledger, first.id);
+    const save = path(ledger, id).findLast((segment) => segment.state === "sealed")?.id;
+    const unsaved = state === "open" ? effectsOn(ledger, id).filter((effect) => effect.segment === id && effect.state === "held").map((effect) => effect.id) : [];
+    return { name: first.name!, machine, ...(save === undefined ? {} : { checkpoint: save }), unsaved };
+  });
 
 /** A wrong guess to put right: any one of `machines` goes back to `checkpoint`, and the undo of one gives up all. */
-export interface Rewind { readonly effect: string; readonly checkpoint: string; readonly machines: readonly string[]; /** By a person's no. */ readonly refused?: true }
+export interface Rewind { readonly effect: string; readonly checkpoint: string; readonly machines: readonly string[]; /** By a person's no. */ readonly refused?: true; /** What the others call it, in a group. */ readonly name?: string }
 
 /** The wrong guesses that a machine still believes, or whose undo was cut short before another machine took its place.
  *  None is owed a place once another copy from there was committed: that one waited, and has the true answer.
@@ -514,7 +538,7 @@ function groupToRewind(ledger: Ledger): Rewind[] {
     if (from.parent === null) throw new Error(`${first.name} heard of a wrong guess before it was ever saved`);
     const before = past(ledger, from.id);
     const why = [...ledger.effects.values()].find((effect) => effect.verdict === "wrong" && before.has(wentOn(ledger, effect)?.id ?? ""))!;
-    return [{ effect: why.id, checkpoint: from.parent, machines: [latest.machine], ...(why.refused === undefined ? {} : { refused: true as const }) }];
+    return [{ effect: why.id, checkpoint: from.parent, machines: [latest.machine], name: first.name!, ...(why.refused === undefined ? {} : { refused: true as const }) }];
   });
 }
 
