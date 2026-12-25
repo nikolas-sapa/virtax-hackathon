@@ -2,6 +2,10 @@
 name: virtax
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: One kill-test, such as 13-a-group. Left out, all of them
+        default: ""
   pull_request:
   push:
     branches: ["feature/**"]
@@ -28,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [01-platform, 02-session, 03-outbox, 04-three-copies, 05-normal-programs, 06-guess, 09-declined, 10-agent-memory, 11-a-person-says-no, 12-real-job]
+        test: ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only) || '["01-platform", "02-session", "03-outbox", "04-three-copies", "05-normal-programs", "06-guess", "09-declined", "10-agent-memory", "11-a-person-says-no", "12-real-job", "13-a-group"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,7 +41,7 @@ jobs:
       - name: Install virtax and the gateway
         run: df -h / && source killtests/routes.sh ${{ matrix.test }} && infra/up.sh
       - name: ${{ matrix.test }}
-        timeout-minutes: ${{ (matrix.test == '10-agent-memory' || matrix.test == '11-a-person-says-no' || matrix.test == '12-real-job') && 12 || 5 }}
+        timeout-minutes: ${{ (matrix.test == '10-agent-memory' || matrix.test == '11-a-person-says-no' || matrix.test == '12-real-job' || matrix.test == '13-a-group') && 12 || 5 }}
         env:
           # The job in which a copy got the address its machine had when it was saved, and a program waited in vain.
           SEED: ${{ matrix.test == '12-real-job' && '356302919' || '' }}
@@ -48,6 +52,12 @@ jobs:
       - name: The three copies again, on a server that has been used
         if: matrix.test == '04-three-copies'
         run: source .virtax/env && killtests/04-three-copies.sh
+      - name: The group again with nobody killed, on a server that has been used
+        if: matrix.test == '13-a-group'
+        timeout-minutes: 8
+        run: |
+          (source killtests/routes.sh 13-a-group && infra/up.sh)
+          source .virtax/env && CALM=yes killtests/13-a-group.sh
       - name: The same job, by an agent that waits for approval each time
         if: matrix.test == '12-real-job'
         timeout-minutes: 8
@@ -93,4 +103,5 @@ jobs:
             .results/*.json
             .results/*.jsonl
             .results/*.answers
+            .results/*.states
           include-hidden-files: true

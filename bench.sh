@@ -23,7 +23,7 @@ source "${VIRTAX_DIR:-$PWD/.virtax}/env"
 
 # The kill-tests' own settings, whatever this shell has set: a number means nothing if its settings can differ.
 # AGENT would put a real model, which costs money, in the place of the demo's fixes.
-unset ROUNDS SAVES HISTORIES SEED TEST AGENT AGENT_MODEL WAIT PERSON_S MODEL MODEL_VARIABLES
+unset ROUNDS SAVES HISTORIES SEED TEST AGENT AGENT_MODEL WAIT PERSON_S MODEL MODEL_VARIABLES CALM GROUP
 export RESULTS=$PWD/.results/bench
 rm -rf "$RESULTS"
 mkdir -p "$RESULTS"
@@ -49,11 +49,11 @@ histories() (
     finish "$numbers"
 )
 
-# Sets the gateway up again when a test needs other routes than the one before it.
+# Sets the gateway up again when a test needs other routes, or other machines in a group, than the one before it.
 routes=unknown
 gateway_for() { # TEST
     local wanted
-    wanted=$(source killtests/routes.sh "$1"; echo "${ROUTES:-}")
+    wanted=$(source killtests/routes.sh "$1"; echo "${ROUTES:-} ${GROUP:-}")
     [ "$wanted" != "$routes" ] || return 0
     (source killtests/routes.sh "$1"; infra/up.sh >"$RESULTS/up.said" 2>&1) || { cat "$RESULTS/up.said" >&2; stop "the gateway could not be set up for $1"; }
     routes=$wanted
@@ -62,14 +62,16 @@ gateway_for() { # TEST
 failed=()
 tests=(00-histories)
 histories || failed+=(00-histories)
-for script in killtests/[0-9]*.sh; do
-    test=$(basename "$script" .sh)
-    tests+=("$test")
-    gateway_for "$test"
+measure() { # TEST [CALM]: with CALM, the test that kills nobody, for its times
+    local name=$1${2:+-calm}
+    tests+=("$name")
+    gateway_for "$1"
     node killtests/leftovers.ts note "$RESULTS/before"
-    "$script" || failed+=("$test")
-    node killtests/leftovers.ts remove "$RESULTS/before" || echo "bench: could not clean up after $test" >&2
-done
+    CALM=${2:-} "killtests/$1.sh" || failed+=("$name")
+    node killtests/leftovers.ts remove "$RESULTS/before" || echo "bench: could not clean up after $name" >&2
+}
+for script in killtests/[0-9]*.sh; do measure "$(basename "$script" .sh)"; done
+measure 13-a-group yes
 gateway_for 01-platform # as infra/up.sh leaves it
 [ ${#failed[@]} = 0 ] || stop "NOTHING was published, because these failed: ${failed[*]}. Their results are in $RESULTS"
 

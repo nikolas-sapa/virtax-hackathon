@@ -44,12 +44,12 @@ In this order. The gates are hard: one missed means that we stop, and submit wha
 | #95 | The rules | 🟦 Fanis | **Done on 25 December.** Random histories of several machines pass, and eight faults put in on purpose are noticed |
 | #96 | Messages between machines | 🟦 Fanis | **Done on 25 December.** Nothing lost and nothing twice, with the gateway killed at each step |
 | #97 | Several machines go back together | 🟦 Fanis | **Done on 25 December,** on one computer without virtax. Also with the watcher killed at each step |
-| #98 | On a real virtax | 🟦 Fanis | **Gate: evening of 27 December.** Passed once: three machines go back, a fourth keeps counting |
+| #98 | On a real virtax | 🟦 Fanis | **Done on 25 December,** two days before its gate. Three machines go back, a fourth keeps counting, also with the gateway killed twice |
 | #99 | Ten times, and the same mistake handled three ways | open | Results in `docs/bench/` |
 | #100 | The demo, where the person picks live | open | Ready by the freeze, or the video shows `demo/job.sh` |
 | #104 | Read the four closest papers | open | Before the video |
 
-Only once #98 passes: #101 faster saves, #70 one command to install it, #102 a list for the people who make virtax. What is not ready by the freeze on 29 December, 18:00, is left out.
+Now that #98 passes: #101 faster saves, #70 one command to install it, #102 a list for the people who make virtax. What is not ready by the freeze on 29 December, 18:00, is left out.
 We could go on after it and hand in again until 2 January, but **only if all three of us agree in #18**.
 
 ## 27 to 28 December

@@ -4,7 +4,7 @@
 #
 # The tests that are not named here need what infra/up.sh sets up by itself.
 # shellcheck shell=bash
-unset ROUTES SITES VARIABLES
+unset ROUTES SITES VARIABLES GROUP
 case "$1" in
     06-guess)
         export SITES="api.payments.example"
@@ -26,4 +26,10 @@ case "$1" in
         bank_says='guess = "{\"status\":\"paid\",\"id\":\"@id\"}"' mail_says='guess = "{\"status\":\"queued\"}"'
         if [ "$1" = 12-real-job-waiting ]; then bank_says='atOnce = ["POST /v1/transfers"]' mail_says='atOnce = ["POST /v1/mails"]'; fi
         export ROUTES='{ "api.payments.example" = { url = "http://127.0.0.1:9500", idempotent = true, '"$bank_says"' }, "api.mail.example" = { url = "http://127.0.0.1:9500", idempotent = true, '"$mail_says"' }, "api.anthropic.com" = { url = "'"${MODEL:-http://127.0.0.1:9510}"'", token = "MODEL_KEY", header = "x-api-key", atOnce = ["POST /v1/messages"] } }' ;;
+    13-a-group)
+        # A name belongs to one machine for good, so each time the machines have names of their own. The test asks the gateway for them.
+        run=$(date +%s)
+        export SITES="api.payments.example api.shipping.example"
+        export ROUTES='{ "api.payments.example" = { url = "http://127.0.0.1:9200", idempotent = true, guess = "{\"status\":\"paid\",\"id\":\"@id\"}" }, "api.shipping.example" = { url = "http://127.0.0.1:9200", idempotent = true } }'
+        export GROUP='{ "shop-'$run'.internal" = 8080, "warehouse-'$run'.internal" = 8080, "books-'$run'.internal" = 8080, "counter-'$run'.internal" = 8080 }' ;;
 esac

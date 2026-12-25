@@ -61,6 +61,10 @@ eff_7  held  api.payments.example
   | euros=5
 ```
 
+**4. Undo a mistake that has spread.** Machines talk to each other. A shop is told "paid", which is our guess, and tells the warehouse. The warehouse books a courier and tells the bookkeeper. Then the bank says no, and three machines believe something false.
+
+**Every machine that could have heard of it goes back to just before it first could, by itself. The others keep running.** The programs are ordinary ones and know nothing of us. On a real virtax three of four machines went back, and their programs answered again 1.6 seconds after the no (4.3 when we killed our gateway twice), the courier never heard of the refused order, and the fourth machine, which had asked the warehouse something earlier, was never touched. In the end the three remember what they would have remembered if everybody had waited for the bank, but for the ids that we made up for the charges. [How it works](docs/19-a-belief-that-spread.md).
+
 ## See it
 
 ![The screen of the demo. On the left, what the AI believes: it goes back, and what it did after the moment of the no is gone. On the right, what the bank and the mail company have written down.](docs/screen.jpg)
@@ -114,6 +118,7 @@ Measured on GitHub's servers, and on our own on Google Cloud, which is slower. B
 |---|---|---|
 | The stuck shop, with a killed gateway and a declined card | right in 10 of 10 runs | right in 10 of 10 runs, on [a faster disk](docs/16-numbers.md#the-disk-matters) than the rest of this column |
 | A real AI does a job with money and e-mails, and never waits for approval | nothing wrong left in 10 of 10 runs | not run there |
+| Four machines that talk to each other, and a declined card that three of them had heard was paid | right in 1 of 1 run with the gateway killed twice, and in 1 of 1 with nobody killed | not run there |
 | Random histories of saves, undos, copies, a person's no's and crashes, checked after every step | 100,000 histories, 130,252 no's, 525,454 crashes, 0 broken promises | 0 broken promises, before a person could say no: 100,000 histories, 518,163 crashes |
 | Faults that we put in on purpose, to test those checks | 14 of 14 noticed | 12 of the 12 there were |
 | Putting a machine back after a wrong guess | median 316 ms, slowest 426 ms, 10 runs | 526 ms, 1 run |
@@ -209,11 +214,14 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 6. A program gets a guess only where a route says so. A person wrote the guess, never a model, and the reviewer sees it as one.
 7. When a guess was wrong, nothing that was asked for after it leaves. The machine goes back to the moment it asked, and gets the true answer.
 8. A person can say no to one request that got a guess, until it is committed. It never leaves, and the program that asked hears why. Of a no and a commit, exactly one counts.
+9. Machines that talk to each other: no request leaves while it depends on a guess that is not confirmed, whichever machine got that guess.
+10. When a guess was wrong, every machine that could have heard of it goes back to just before it first could. The others keep running.
 
 **And what it does not:**
 
 - What was sent stays sent. If the third of five fails, two have left and the rest wait for you.
 - **A receiver's "no" blocks everything behind it** until you say `undo pass`, unless the program has already heard it.
+- "Could have heard" is more than "heard". We follow machines, not thoughts: whoever a mistaken machine has answered since goes back too, also if it was about something else. And machines hear each other only over HTTPS through the gateway.
 - What an agent writes to its own model has left, also from a history that is undone. The model's company can read it, and [can act on it](docs/18-security.md#the-hole-for-an-agents-model).
 - Only what goes through the gateway is held. That is HTTP and HTTPS, not a mail server or a database outside the machine.
 - Each guess is a save, and our storage pool of 60 GiB has room for about 150. Longer work needs a larger one. `undo clean` gives back only what undone histories and lost copies took.
@@ -230,4 +238,4 @@ The parts are older ideas. Holding a machine's output until it is saved is from 
 
 ## Read more
 
-[Guess and rewind](docs/15-guess-and-rewind.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [Contributing](CONTRIBUTING.md)
+[Guess and rewind](docs/15-guess-and-rewind.md) · [A mistake that has spread](docs/19-a-belief-that-spread.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [Contributing](CONTRIBUTING.md)
