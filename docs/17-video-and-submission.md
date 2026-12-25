@@ -39,7 +39,7 @@ again. Ten whole jobs took 110 to 246 seconds, with nobody talking. We have not 
 - Read the numbers from the screen, not from this page.
 
 If the AI is away on the day, the same command without `AGENT=yes` runs the same job with the stand-in. It falls into the traps in the files as well, so the machine goes
-back four times and not twice, first for a wrong amount in yen, and each time quickly. The table above does not fit then: say what the yellow band says. The first demo, the stuck shop, is still there: `demo/rehearse.sh`.
+back six times and not twice. The whole job took two minutes in [one run on a GitHub server](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51795723592). The table above does not fit then: say what the yellow band says. The first demo, the stuck shop, is still there: `demo/rehearse.sh`.
 
 ## What we hand in
 
