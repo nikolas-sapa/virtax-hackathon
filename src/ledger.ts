@@ -370,6 +370,10 @@ export function nextToSend(ledger: Ledger): Effect | undefined {
   return [...ledger.effects.values()].find((effect) => effect.state === "approved" && !stuck(effect));
 }
 
+/** Where a machine of a group went on, or had gone on, from this guess. What spread from there is not made good by telling
+ *  that one machine the truth: `heard` is only for one that was told before it could go on. */
+const inGroupOn = (ledger: Ledger, effect: Effect): Segment | undefined => (memberOf(ledger, effect.segment) ? wentOn(ledger, effect) : undefined);
+
 /** The first segments of the machines that are in a group. */
 const members = (ledger: Ledger): Segment[] => [...ledger.segments.values()].filter(({ name }) => name !== undefined);
 
@@ -770,8 +774,12 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       const effect = effectOf(ledger, command.effect);
       // It holds nothing else up, so there is nothing to clear. This would only keep its machine from going back.
       if (command.to === undefined && effect.refused !== undefined) throw new Refused("wrong-state", `a person said no to ${effect.id}: its machine goes back by itself, and its program hears it there`);
+      // In a group others may have heard it from this machine by now. So it goes back first, as they do, and is told there.
+      const line = inGroupOn(ledger, effect);
+      if (effect.verdict === "wrong" && line && line.state !== "void")
+        throw new Refused("gate-closed", `others may believe the guess for ${effect.id} too: its machine goes back first, and is told then`);
       // Only a wrong guess is ever told twice. Said again, it is the same, unless it is now the machine that asked.
-      const heard = command.to === undefined || command.to === effect.machine;
+      const heard = (command.to === undefined || command.to === effect.machine) && !line;
       if (effect.verdict !== "wrong" || effect.heard || (effect.told && !heard)) return undefined;
       return { is: "told", effect: effect.id, ...(command.to === undefined ? {} : { to: command.to }) };
     }
@@ -908,7 +916,7 @@ export function evolve(ledger: Ledger, event: Event): void {
     case "told": {
       const effect = ledger.effects.get(event.effect)!;
       effect.told = true;
-      if (event.to === undefined || event.to === effect.machine) effect.heard = true;
+      if ((event.to === undefined || event.to === effect.machine) && !inGroupOn(ledger, effect)) effect.heard = true;
       return;
     }
     case "made":

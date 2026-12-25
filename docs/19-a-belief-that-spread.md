@@ -33,6 +33,7 @@ A program with repair code of its own can do better with an error, and we say so
 5. **A message whose sender was undone is refused.**
 6. **After a wrong guess, or a person's no,** every segment that came after it falls: on the asker's own line, and on the line of each machine that heard from a fallen one.
    Each machine goes back to the save before its first fallen segment, all at the same time. The ledger is asked again at every look, so a crash needs nothing special.
+   Nobody settles it by telling the one machine that asked the truth where it stands, for others may have heard it by then. It goes back first, and is told then.
 7. **No request that the gateway holds leaves until a person has committed it, and every guess in its past is confirmed,** on whatever machine that was.
 8. **What still has to be given follows from the ledger,** never from the sender. The relay says which messages it has, and the gateway gives the missing ones again.
 9. **In a group nobody forks a machine, and nobody undoes one by hand** to an old checkpoint. A person's no to a guess stays.
@@ -40,7 +41,8 @@ A program with repair code of its own can do better with an error, and we say so
 ## Five ways it broke
 
 We attacked the first version of these rules before writing any code. It broke in five ways. Each fault is
-in the tests on purpose, and is noticed. So are three more: something written down during a save, only the machine that asked put back, and a machine that is copied.
+in the tests on purpose, and is noticed. A review of the code found a sixth: once the machine that
+asked was told the truth, the others were forgotten, and the parcel left. The random histories now find that by themselves. Three more faults are in the tests: something written down during a save, only the machine that asked put back, and a machine that is copied.
 
 | What broke | Now |
 |---|---|
@@ -61,7 +63,7 @@ They join [those of the spec](11-project-spec.md#the-promise) when the tests hol
 
 | Step | What must happen | Issue |
 |---|---|---|
-| The rules | Random histories of several machines with a crash possible at every step, and each of the five faults noticed. **Done on 25 December:** 72,000 histories of three and four machines, with 157,000 machines put back and 127,000 crashes, and no broken promise | [#95](https://github.com/nikolas-sapa/virtax-hackathon/issues/95) |
+| The rules | Random histories of several machines with a crash possible at every step, and each of the five faults noticed. **Done on 25 December:** 72,000 histories of three and four machines, with 158,000 machines put back and 124,000 crashes, and no broken promise | [#95](https://github.com/nikolas-sapa/virtax-hackathon/issues/95) |
 | Messages | Two relays and one gateway on one computer, killed at each step: nothing lost, nothing twice | [#96](https://github.com/nikolas-sapa/virtax-hackathon/issues/96) |
 | Going back | Three machines, with the watcher and the undo killed on the way | [#97](https://github.com/nikolas-sapa/virtax-hackathon/issues/97) |
 | A real virtax | Three go back and a fourth keeps counting. The end is one that a run could have had in which everybody waited. **Once by the evening of 27 December, or we submit what is on `main`** | [#98](https://github.com/nikolas-sapa/virtax-hackathon/issues/98) |

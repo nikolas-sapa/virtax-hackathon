@@ -5,7 +5,7 @@
 // what the ledger lets leave, and with where it sends each machine back to.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Command, type Event, type Ledger, Refused, decide, dependsOn, effectsOn, empty, evolve, heardOn, leftBehind, manifestOf, nextToSend, path, toGive, toRewind, toSave, truthOf } from "../src/ledger.ts";
+import { type Command, type Event, type Ledger, MOST, Refused, decide, dependsOn, effectsOn, empty, evolve, heardOn, leftBehind, manifestOf, nextToSend, path, toGive, toRewind, toSave, truthOf } from "../src/ledger.ts";
 
 function dice(seed: number): (below: number) => number {
   return (below) => {
@@ -184,6 +184,11 @@ function history(seed: number, steps: number, fault: Fault): Tally {
         return event;
       };
       const effects = effectsOn(ledger, open);
+      // A program that has the guess may ask once more with its key, and the gateway would tell it the truth on the spot.
+      for (const { did, key } of memory) {
+        const effect = did === "was-guessed" ? effects.find((each) => each.key === key) : undefined;
+        if (effect?.verdict === "wrong") all.push(["asks once more", () => void attempt({ do: "told", effect: effect.id, to: machine })]);
+      }
       if (writes) for (const item of memory) {
         const { did, key } = item;
         if (did === "asked" && !effects.some((effect) => effect.key === key)) all.push(["is held", () => {
@@ -206,7 +211,16 @@ function history(seed: number, steps: number, fault: Fault): Tally {
         const effect = effects.find((each) => each.key === item.key);
         if (!effect) continue;
         if (truthOf(effect) !== undefined) all.push(["is told", () => {
-          if (effect.verdict === "wrong") run({ do: "told", effect: effect.id, to: machine });
+          // Refused while this machine stands where it could have been given the guess: then it goes back first.
+          if (effect.verdict === "wrong" && fault === "none") {
+            const before = disk.length;
+            try {
+              run({ do: "told", effect: effect.id, to: machine });
+            } catch (error) {
+              if (error instanceof Refused && disk.length === before) return;
+              throw error;
+            }
+          } else if (effect.verdict === "wrong") attempt({ do: "told", effect: effect.id, to: machine });
           if (!given.has(effect.id) && machine === effect.machine) neverGiven.add(effect.id);
           add(guest, { did: "was-told", key: item.key, built: new Set() });
         }]);
@@ -320,6 +334,7 @@ function history(seed: number, steps: number, fault: Fault): Tally {
         run({ do: "refuse", effect: effect.id, reason: "not this one" });
         outcome.set(effect.id, "wrong");
       }]);
+      if (effect.verdict === "wrong" && !done) all.push(["a person says that it was told", () => void attempt({ do: "told", effect: effect.id })]);
       if (effect.state === "rejected" && effect.guess === undefined && !effect.passed) all.push(["is passed over", () => void run({ do: "pass", effect: effect.id })]);
       if (effect.state === "unknown") all.push(["is settled by hand", () => {
         const came = arrivals.has(effect.id);
@@ -373,7 +388,7 @@ function history(seed: number, steps: number, fault: Fault): Tally {
     let all = possible();
     // Most of the time what has begun goes on, so that beliefs travel far before they are judged.
     if (roll(4)) {
-      const goesOn = all.filter(([kind]) => !/^(calls|asks|asks for a guess|hangs up|is refused by a person|is refused|leaves|commits|crash|goes back by hand|is copied)$/.test(kind));
+      const goesOn = all.filter(([kind]) => !/^(calls|asks|asks for a guess|hangs up|is refused by a person|is refused|leaves|commits|crash|goes back by hand|is copied|asks once more|a person says that it was told)$/.test(kind));
       if (goesOn.length) all = goesOn;
     }
     if (!all.length) return false;
@@ -421,6 +436,81 @@ function history(seed: number, steps: number, fault: Fault): Tally {
   assert.deepEqual(again, ledger, "what was written is what is read back");
   return tally;
 }
+
+/** Two machines of a group, and what a test needs to move them. */
+function two() {
+  const ledger = empty();
+  const run = (command: Command): Event | undefined => {
+    const event = decide(ledger, command);
+    if (event) evolve(ledger, JSON.parse(JSON.stringify(event)) as Event);
+    return event;
+  };
+  const refused = (command: Command, code: string): void => assert.throws(() => run(command), (error) => error instanceof Refused && error.code === code, `${command.do} is refused as ${code}`);
+  const close = (machine: string): string => (run({ do: "close-gate", machine }) as { ticket: string }).ticket;
+  const save = (machine: string): string => {
+    const segment = ledger.open.get(machine)!;
+    run({ do: "seal", machine, ticket: close(machine), point: `pnt_${segment}` });
+    return segment;
+  };
+  const commit = (checkpoint: string): void => void run({ do: "commit", checkpoint, manifest: manifestOf(ledger, checkpoint) });
+  const post = (machine: string, key: string, to: string): string => (run({ do: "post", machine, key, to, body: key }) as { message: string }).message;
+  const ask = (machine: string, key: string, guess?: string): string => (run({ do: "ask", machine, key, route: "bank", body: key, ...(guess ? { guess } : {}) }) as { effect: string }).effect;
+  run({ do: "begin", machine: "a", name: "front" });
+  run({ do: "begin", machine: "b", name: "warehouse" });
+  return { ledger, run, refused, close, save, commit, post, ask };
+}
+
+for (const how of ["the program asks once more", "a person says so"] as const) test(`a wrong guess that has spread is not settled when ${how}`, () => {
+  const { ledger, run, refused, save, commit, post, ask } = two();
+  const pay = ask("a", "pay", GUESS);
+  commit(save("a"));
+  const message = post("a", "packed?", "warehouse");
+  save("b");
+  const parcel = ask("b", "ship");
+  commit(save("b"));
+  assert.deepEqual([...dependsOn(ledger, ledger.effects.get(parcel)!.segment)], [pay]);
+  run({ do: "send", effect: pay });
+  assert.equal(nextToSend(ledger), undefined, "the parcel waits for the bank");
+  run({ do: "settle", effect: pay, as: "unknown", answer: "" });
+  assert.equal(nextToSend(ledger), undefined, "and while nobody knows");
+  run({ do: "settle", effect: pay, as: "rejected", answer: "402 {}", verdict: "wrong" });
+
+  const told: Command = how === "a person says so" ? { do: "told", effect: pay } : { do: "told", effect: pay, to: "a" };
+  refused(told, "gate-closed");
+  assert.deepEqual(toRewind(ledger).flatMap(({ machines }) => machines), ["a", "b"]);
+  assert.equal(nextToSend(ledger), undefined, "the parcel does not leave");
+  run({ do: "undo", machine: "a", checkpoint: toRewind(ledger)[0]!.checkpoint });
+  run(how === "a person says so" ? { do: "told", effect: pay } : { do: "bind", checkpoint: ledger.effects.get(pay)!.segment, machine: "a2", insteadOf: "a" });
+  assert.ok(toRewind(ledger).some(({ machines }) => machines.includes("b")), "the warehouse is still to go back");
+  assert.equal(nextToSend(ledger), undefined, "and the parcel does not leave meanwhile");
+  assert.ok(!toGive(ledger, "b").now.includes(message));
+});
+
+test("what a machine of a group may not do is refused", () => {
+  const { ledger, run, refused, close, save, post } = two();
+  const message = post("a", "k", "warehouse");
+  assert.equal(run({ do: "post", machine: "a", key: "k", to: "warehouse", body: "k" }), undefined, "asked again, it is the same message");
+  refused({ do: "post", machine: "a", key: "k", to: "warehouse", body: "something else" }, "key-reused");
+  refused({ do: "post", machine: "a", key: "k", to: "front", body: "k" }, "key-reused");
+  refused({ do: "post", machine: "a", key: "l", to: "nobody", body: "l" }, "not-found");
+  refused({ do: "reply", machine: "b", message, answer: "200" }, "wrong-state");
+  refused({ do: "begin", machine: "c", name: "front" }, "wrong-state");
+  run({ do: "give", machine: "b", what: message });
+  refused({ do: "give", machine: "b", what: message }, "wrong-state");
+  for (const machine of ["a", "b"]) close(machine);
+  refused({ do: "post", machine: "a", key: "m", to: "warehouse", body: "m" }, "gate-closed");
+  refused({ do: "reply", machine: "b", message, answer: "200" }, "gate-closed");
+  for (const machine of ["a", "b"]) save(machine);
+  run({ do: "reply", machine: "b", message, answer: "200" });
+  assert.equal(run({ do: "reply", machine: "b", message, answer: "200" }), undefined, "said again, it is the same reply");
+  refused({ do: "reply", machine: "b", message, answer: "500" }, "wrong-state");
+  refused({ do: "give", machine: "b", what: [...ledger.replies.keys()][0]! }, "wrong-state");
+  run({ do: "begin", machine: "alone" });
+  refused({ do: "post", machine: "alone", key: "k", to: "front", body: "k" }, "wrong-state");
+  refused({ do: "post", machine: "a", key: "x", to: "warehouse", body: "x".repeat(MOST.characters) }, "too-much");
+  run({ do: "post", machine: "a", key: "half", to: "warehouse", body: "x".repeat(MOST.characters / 2) });
+  refused({ do: "post", machine: "a", key: "other half", to: "warehouse", body: "x".repeat(MOST.characters / 2) }, "too-much");
+});
 
 const HISTORIES = Number(process.env["HISTORIES"] ?? 1000);
 const FIRST = Number(process.env["SEED"] ?? 1);
