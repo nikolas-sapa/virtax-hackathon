@@ -23,7 +23,7 @@ source "${VIRTAX_DIR:-$PWD/.virtax}/env"
 
 # The kill-tests' own settings, whatever this shell has set: a number means nothing if its settings can differ.
 # AGENT would put a real model, which costs money, in the place of the demo's fixes.
-unset ROUNDS SAVES HISTORIES SEED TEST AGENT AGENT_MODEL WAIT PERSON_S MODEL MODEL_VARIABLES
+unset ROUNDS SAVES HISTORIES SEED TEST AGENT AGENT_MODEL WAIT PERSON_S MODEL MODEL_VARIABLES CALM GROUP
 export RESULTS=$PWD/.results/bench
 rm -rf "$RESULTS"
 mkdir -p "$RESULTS"
@@ -49,11 +49,11 @@ histories() (
     finish "$numbers"
 )
 
-# Sets the gateway up again when a test needs other routes than the one before it.
+# Sets the gateway up again when a test needs other routes, or other machines in a group, than the one before it.
 routes=unknown
 gateway_for() { # TEST
     local wanted
-    wanted=$(source killtests/routes.sh "$1"; echo "${ROUTES:-}")
+    wanted=$(source killtests/routes.sh "$1"; echo "${ROUTES:-} ${GROUP:-}")
     [ "$wanted" != "$routes" ] || return 0
     (source killtests/routes.sh "$1"; infra/up.sh >"$RESULTS/up.said" 2>&1) || { cat "$RESULTS/up.said" >&2; stop "the gateway could not be set up for $1"; }
     routes=$wanted
