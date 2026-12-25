@@ -10,7 +10,7 @@ import { served } from "../demo/screen.ts";
 import { shown } from "../killtests/traps/make.ts";
 import { job } from "./a-job.ts";
 
-const SEED = 356302919; // the one that demo/job.sh shows
+const SEED = 1181; // the one that demo/job.sh shows
 function folder(t: TestContext): string {
   const home = mkdtempSync(join(tmpdir(), "undo-"));
   t.after(() => rmSync(home, { recursive: true }));

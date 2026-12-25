@@ -41,7 +41,7 @@ Working days: 23, 27, 28, 29, 30 December. The 24th to 26th and the 31st to the 
 | #31 | One read-only screen: three copies and the payment log | 🟨 | Shows the ledger and the log, and nothing of its own |
 | #30 | A route that lets reading, or the agent's own model calls, pass at once, logged | 🟦 | A test; the spec says what it leaks |
 | #32 | README in simpler words, with a picture. Written. Left: a stranger reads it | 🟨 | Someone who has not seen the code follows it |
-| #19 | The demo from [the spec](docs/11-project-spec.md#the-demo-three-minutes): `demo/rehearse.sh`. Left: rehearse it on our own server | 🟨 | Five clean runs in a row |
+| #19 | The demo from [the spec](docs/11-project-spec.md#the-first-demo): `demo/rehearse.sh`. Left: rehearse it on our own server | 🟨 | Five clean runs in a row |
 
 ## 29 to 30 December
 

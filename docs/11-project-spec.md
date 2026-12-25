@@ -101,20 +101,33 @@ Credentials for receivers live in the gateway. The agent never has them.
 
 Holding anything but HTTP, such as SQL or SMTP; several workers; several machines saved at one instant; a dashboard; lessons after an undo.
 
-## The second demo
-
-On 24 December the three of us decided that the video shows this one, and not the demo below: an AI agent that we did not write runs *inside* the
-machine, never waits for approval, and never does harm without it ([#76](https://github.com/nikolas-sapa/virtax-hackathon/issues/76)).
-
-**The experiment that decides if it can be done has passed** ([kill-test 10](16-numbers.md#the-memory-of-an-ai-agent-goes-back)): Claude Code goes back with its memory
-and goes on differently. A person can say no to one request ([kill-test 11](15-guess-and-rewind.md#a-person-says-no)). A real AI has done [a job with traps](16-numbers.md#a-job-with-traps) ten times, and nothing
-wrong left. Still to do: the screen, the rehearsals and the video (#75). Until those are done, the demo below is what we can show.
-
 ## The demo (three minutes)
 
-What to say and to show, word for word, is in [doc 17](17-video-and-submission.md).
+On 24 December the three of us decided what the video shows ([#76](https://github.com/nikolas-sapa/virtax-hackathon/issues/76)): **an AI agent that never waits for approval, and never does harm without
+it.** We did not write the agent. It is Claude Code, and it runs *inside* the machine. What to say and to show is in [doc 17](17-video-and-submission.md).
 
-`demo/rehearse.sh`, run live: kill-test 9, with [the screen](../demo/screen.ts) beside it. `REHEARSE_PAUSE=1` waits for Enter between the parts.
+`demo/job.sh`, run live: kill-test 12, with [the screen](../demo/job.ts) beside it. `REHEARSE_PAUSE=1` waits for Enter between the parts. The left half of the screen
+is what the AI believes, from the gateway's ledger. The right half is what the bank and the mail company have written down themselves.
+
+1. A shop charged eight customers twice. The AI has to pay each back and write to them.
+2. It works to the end and never waits. Each time it is told "done". The right half stays empty: nothing has left.
+3. A person looks, and says no to one payment. The machine goes back to that moment, the AI's memory with it. It hears why, and does the rest again.
+4. The person says yes, and the payments leave. The bank refuses one, long after the AI had written "paid". The machine goes back again, by itself.
+5. In the end both halves say the same.
+
+The person is a script that knows the truth, and we say so. The job is always the same one, chosen so that both noes come near its end: then the
+AI has little to do again, and the video is not too long. Any other can be had with `SEED`. Without `AGENT=yes` a stand-in that costs nothing plays the
+AI and falls into every trap: this runs on every pull request. The screen only reads. At the end the command checks that it said what is true.
+
+**Done:** Claude Code goes back with its memory and goes on differently ([kill-test 10](16-numbers.md#the-memory-of-an-ai-agent-goes-back)); a person can say no to one request
+([kill-test 11](15-guess-and-rewind.md#a-person-says-no)); a real AI has done [such a job](16-numbers.md#a-job-with-traps) ten times and nothing wrong left; the screen and the one command (#75).
+**Still to do:** the rehearsals on our own server, and the video.
+
+## The first demo
+
+It still runs, and shows the other half: risky fixes on copies.
+
+`demo/rehearse.sh`, run live: kill-test 9, with [its screen](../demo/screen.ts) beside it. `REHEARSE_PAUSE=1` waits for Enter between the parts.
 
 1. **0:00** A shop knows nothing of us. It charges cards at a website, is told "paid" at once, and sends parcels. One order jams it. 16 orders
    are in its memory and in no file: a restart would lose them. The payment company has heard nothing.
@@ -128,5 +141,5 @@ What to say and to show, word for word, is in [doc 17](17-video-and-submission.m
 6. **2:30** What it does not promise, and how to run it.
 
 If the AI is away on the day, the same command without `AGENT=yes` shows the same with three fixes of ours, and we say so. Real models
-have run it four times on GitHub's servers since 24 December, and [every run passed](16-numbers.md#with-real-ai-models). None has run on our own yet. Our checks use
+have run it four times on GitHub's servers since 24 December, and [every run passed](16-numbers.md#with-real-ai-models). One has run on our own server, on 24 December, and passed. Our checks use
 a stand-in that costs nothing (`killtests/model.ts`). The screen only reads, and adds nothing else.

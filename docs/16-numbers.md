@@ -6,7 +6,8 @@ Measured on two kinds of server, each with 4 CPUs that are themselves virtual:
   [this workflow](../.github/workflows/ten-times.yml). The same twenty runs passed again on virtax 0.1.19, and we did not take their numbers.
 - **Our own**, an `n2-standard-4` on Google Cloud with virtax 0.1.19: one run of `./bench.sh` on 23 December, in which every test passed.
   [All it measured](bench/README.md). It is slower than GitHub's: at the median by two to four times where a machine is saved or an effect is held,
-  and the slowest save of kill-test 3 by almost six. Its disk is of the slowest type, `pd-standard`, and [that matters](#the-disk-matters).
+  and the slowest save of kill-test 3 by almost six. Its disk was of the slowest type then, `pd-standard`, and [that matters](#the-disk-matters).
+  Since 24 December it has a `pd-balanced` one. The numbers of our server are from before that, unless they say otherwise.
 
 Kill-tests 6 and 9 need [routes of their own](../killtests/routes.sh), and `./bench.sh` runs them all with the routes they need.
 
@@ -149,7 +150,7 @@ agent asked for in its first pass and every e-mail that was sent:
 ## The disk matters
 
 One of ten rehearsals on our own server failed, on 24 December: the shop waited for an answer, and the test gave up before one came. A guess is
-given when its machine is saved, so a slow disk makes every answer slow. Our server has a `pd-standard` disk of 100 GB, Google's slowest type.
+given when its machine is saved, so a slow disk makes every answer slow. Our server had a `pd-standard` disk of 100 GB, Google's slowest type.
 
 We gave GitHub's servers the limits of [Google's two types](https://docs.cloud.google.com/compute/docs/disks/performance) at 100 GB, and ran the demo
 five times in a row on each of [four servers](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51567538452) for each type, with virtax 0.1.19:
@@ -163,7 +164,9 @@ five times in a row on each of [four servers](https://github.com/nikolas-sapa/vi
 meanwhile, and one was a fifth run. In all five the shop was only too slow for the test. We left out three saves of more than 90 seconds: they were
 of the machine that the failed run before had left there, and waited for a gate that nobody held any more.
 
-This is why we think that the disk made our own run fail. We have not seen the server's log of it.
+This is why we thought that the disk had made our own run fail, and [the server's log said so](https://github.com/nikolas-sapa/virtax-hackathon/issues/67): four saves had taken more
+than 20 seconds, while the storage was less than a tenth full. On the same day our server got a `pd-balanced` disk of the same size. **Then ten rehearsals of the
+first demo in a row passed on it**, in 56 to 89 seconds, and no save was given up.
 
 ## When a run is cut short
 

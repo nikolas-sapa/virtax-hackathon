@@ -4,15 +4,15 @@
 # gets the gateway and the screen ready for it.
 #
 #   demo/job.sh                                   a free stand-in plays the AI, and falls into every trap
-#   AGENT=yes ANTHROPIC_API_KEY=... demo/job.sh   Claude Code with a real model: 0.57 to 0.81 dollars in ten runs, as it counts itself
+#   AGENT=yes ANTHROPIC_API_KEY=... demo/job.sh   Claude Code with a real model: 20 to 81 cents each time, as it counts itself
 #   REHEARSE_PAUSE=1 demo/job.sh                  waits for Enter between its parts, for a person who explains them
 #
-# The screen is at http://127.0.0.1:8090 while it runs. The job is always the same one, unless SEED names another: in it the
-# bank refuses the first customer, so that the machine goes back over all of its work.
+# The screen is at http://127.0.0.1:8090 while it runs. The job is always the same one, unless SEED names another. We chose it: the
+# person's no and the bank's come near its end, so the AI does little of its work again, and three minutes are enough.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source demo/stage.sh
-export SEED=${SEED:-356302919} AGENT=${AGENT:-}
+export SEED=${SEED:-1181} AGENT=${AGENT:-}
 
 if [ -n "$AGENT" ]; then
     [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "demo: ANTHROPIC_API_KEY is not set" >&2; exit 1; }
