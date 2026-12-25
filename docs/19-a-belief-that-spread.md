@@ -63,7 +63,7 @@ They join [those of the spec](11-project-spec.md#the-promise) when the tests hol
 
 | Step | What must happen | Issue |
 |---|---|---|
-| The rules | Random histories of several machines with a crash possible at every step, and each of the five faults noticed. **Done on 25 December:** 72,000 histories of three and four machines, with 158,000 machines put back and 124,000 crashes, and no broken promise | [#95](https://github.com/nikolas-sapa/virtax-hackathon/issues/95) |
+| The rules | Random histories of several machines with a crash possible at every step, and each of the five faults noticed. **Done on 25 December:** 72,000 histories of three and four machines, with 155,000 machines put back and 121,000 crashes, and no broken promise | [#95](https://github.com/nikolas-sapa/virtax-hackathon/issues/95) |
 | Messages | Two relays and one gateway on one computer, killed at each step: nothing lost, nothing twice | [#96](https://github.com/nikolas-sapa/virtax-hackathon/issues/96) |
 | Going back | Three machines, with the watcher and the undo killed on the way | [#97](https://github.com/nikolas-sapa/virtax-hackathon/issues/97) |
 | A real virtax | Three go back and a fourth keeps counting. The end is one that a run could have had in which everybody waited. **Once by the evening of 27 December, or we submit what is on `main`** | [#98](https://github.com/nikolas-sapa/virtax-hackathon/issues/98) |

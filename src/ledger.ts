@@ -776,7 +776,7 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       if (command.to === undefined && effect.refused !== undefined) throw new Refused("wrong-state", `a person said no to ${effect.id}: its machine goes back by itself, and its program hears it there`);
       // In a group others may have heard it from this machine by now. So it goes back first, as they do, and is told there.
       const line = inGroupOn(ledger, effect);
-      if (effect.verdict === "wrong" && line && line.state !== "void")
+      if (effect.verdict === "wrong" && !effect.heard && line && line.state !== "void")
         throw new Refused("gate-closed", `others may believe the guess for ${effect.id} too: its machine goes back first, and is told then`);
       // Only a wrong guess is ever told twice. Said again, it is the same, unless it is now the machine that asked.
       const heard = (command.to === undefined || command.to === effect.machine) && !line;

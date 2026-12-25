@@ -184,10 +184,18 @@ function history(seed: number, steps: number, fault: Fault): Tally {
         return event;
       };
       const effects = effectsOn(ledger, open);
-      // A program that has the guess may ask once more with its key, and the gateway would tell it the truth on the spot.
-      for (const { did, key } of memory) {
-        const effect = did === "was-guessed" ? effects.find((each) => each.key === key) : undefined;
-        if (effect?.verdict === "wrong") all.push(["asks once more", () => void attempt({ do: "told", effect: effect.id, to: machine })]);
+      // A program may ask once more with its key, and the gateway would tell it the truth on the spot. If it may not yet, then
+      // because its machine is about to go back: else the program would ask for ever.
+      if (!done) for (const { did, key } of memory) {
+        const effect = did === "was-guessed" || did === "was-told" ? effects.find((each) => each.key === key) : undefined;
+        if (effect?.verdict === "wrong") all.push(["asks once more", () => {
+          try {
+            run({ do: "told", effect: effect.id, to: machine });
+          } catch (error) {
+            if (!(error instanceof Refused)) throw error;
+            assert.ok(toRewind(ledger).some(({ machines }) => machines.includes(machine)), `${NAMES[number]} is told to ask again for ${effect.id}, for ever`);
+          }
+        }]);
       }
       if (writes) for (const item of memory) {
         const { did, key } = item;
@@ -484,6 +492,16 @@ for (const how of ["the program asks once more", "a person says so"] as const) t
   assert.ok(toRewind(ledger).some(({ machines }) => machines.includes("b")), "the warehouse is still to go back");
   assert.equal(nextToSend(ledger), undefined, "and the parcel does not leave meanwhile");
   assert.ok(!toGive(ledger, "b").now.includes(message));
+});
+
+test("a program that heard the truth before its machine was saved can hear it again", () => {
+  const { ledger, run, save, ask } = two();
+  const pay = ask("a", "pay", GUESS);
+  run({ do: "refuse", effect: pay, reason: "no" });
+  run({ do: "told", effect: pay, to: "a" });
+  save("a");
+  assert.equal(run({ do: "told", effect: pay, to: "a" }), undefined);
+  assert.deepEqual(toRewind(ledger), [], "it never believed the guess");
 });
 
 test("what a machine of a group may not do is refused", () => {
