@@ -50,21 +50,24 @@ until_state() { # NAME JQ-CONDITION: waits until the program's memory fits
     echo "$1 never got to: $2. It says: $said" >&2
     return 1
 }
-where() { # who is who now, from the gateway: the last machine on each name's history that is open
-    undo ls | awk -v host="$1" '$2 != "" && $1 ~ /^cp_/ { parent = ($4 == "after") ? $5 : ""; mine[$1] = (parent == "") ? index($0, "called " host) > 0 : mine[parent]; if (mine[$1] && $2 == "open") machine = $3 } END { print machine }'
-}
+# From what `undo ls` says: who is who now, the last machine on each name's history that is open.
+machine_of() { awk -v host="$1" '$2 != "" && $1 ~ /^cp_/ { parent = ($4 == "after") ? $5 : ""; mine[$1] = (parent == "") ? index($0, "called " host) > 0 : mine[parent]; if (mine[$1] && $2 == "open") machine = $3 } END { print machine }'; }
+where() { undo ls | machine_of "$1"; }
 went_back() { # NAME…: waits until another machine is in the place of each, and its program answers again
-    local name machine
-    for name in "$@"; do
-        for _ in $(seq 600); do
-            machine=$(where "${host[$name]}" 2>/dev/null || true)
-            [ -n "$machine" ] && [ "$machine" != "${first[$name]}" ] && break
-            sleep 0.1
+    # All of them are looked at together: four must not seem slower than three because we ask one after the other.
+    local name each listed machine missing asked=()
+    for _ in $(seq 600); do
+        listed=$(undo ls 2>/dev/null || true) missing=
+        for name in "$@"; do
+            machine=$(machine_of "${host[$name]}" <<<"$listed")
+            if [ -n "$machine" ] && [ "$machine" != "${first[$name]}" ]; then now[$name]=$machine; else missing+=" $name"; fi
         done
-        [ -n "$machine" ] && [ "$machine" != "${first[$name]}" ] || stop "$name did not go back"
-        now[$name]=$machine
+        [ -n "$missing" ] || break
+        sleep 0.1
     done
-    for name in "$@"; do until_state "$name" .born >/dev/null || stop "the $name that went back does not answer"; done
+    [ -z "$missing" ] || stop "did not go back:$missing"
+    for name in "$@"; do until_state "$name" .born >/dev/null & asked+=($!); done
+    for each in "${asked[@]}"; do wait "$each" || stop "a program that went back does not answer"; done
 }
 undone() { # MACHINE: how many of its segments were given up
     sudo curl -s -m 5 --unix-socket "$socket" http://undo/ledger | jq --arg machine "$1" '[.segments[] | select(.undone and .machine == $machine)] | length'
@@ -110,12 +113,12 @@ start_all() {
     for each in "${starts[@]}"; do wait "$each"; done
     for name in "${names[@]}"; do now[$name]=$(cat "$RESULTS/$name.machine") first[$name]=$(cat "$RESULTS/$name.machine"); done
 }
-BANK=https://api.payments.example COURIER=https://api.shipping.example
+BANK=https://api.payments.example COURIER=https://api.shipping.example WATCHES=
 run() { # NAME [ARGUMENT]
     inside "${now[$1]}" 'mkdir -p /work'
     for file in common "$1"; do vx machine fs write "${now[$1]}" "/work/$file.py" <"killtests/group/$file.py" >/dev/null; done
     [ -z "${2:-}" ] || vx machine fs write "${now[$1]}" /work/given <<<"$2" >/dev/null
-    inside "${now[$1]}" "touch /work/given; cd /work; BANK=$BANK COURIER=$COURIER WATCHES=${WATCHES:-} WAREHOUSE=https://${host[warehouse]} BOOKS=https://${host[books]} \
+    inside "${now[$1]}" "touch /work/given; cd /work; BANK=$BANK COURIER=$COURIER WATCHES=$WATCHES WAREHOUSE=https://${host[warehouse]} BOOKS=https://${host[books]} \
         nohup python $1.py 8080 \"\$(cat given)\" >said 2>&1 &"
     until_state "$1" .born >/dev/null || stop "$1 did not start"
 }
