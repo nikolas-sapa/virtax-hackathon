@@ -6,8 +6,11 @@ export class Store {
   readonly ledger: Ledger = empty();
   readonly #db: DatabaseSync;
   readonly #append;
+  readonly #changed: () => void;
 
-  constructor(file: string) {
+  /** `changed`: told after each event, so that whoever waits for one looks again. */
+  constructor(file: string, changed = (): void => {}) {
+    this.#changed = changed;
     this.#db = new DatabaseSync(file);
     // FULL: a commit returns once the disk has it. EXCLUSIVE: a second gateway on this file fails at once.
     this.#db.exec("PRAGMA locking_mode = EXCLUSIVE; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL");
@@ -22,6 +25,7 @@ export class Store {
     if (event) {
       this.#append.run(this.ledger.count + 1, JSON.stringify(event));
       evolve(this.ledger, event);
+      this.#changed();
     }
     return event;
   }

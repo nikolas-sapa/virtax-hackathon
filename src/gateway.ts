@@ -5,6 +5,7 @@
 // in the website's place, over HTTPS too, and hold what was asked. When the website's route names a guess, the answer
 // is served at once once the machine is saved — see `called` — and the relay in the machine asks for the truth later.
 // A website that a person named for it is asked at once instead, and nothing of that is held: see src/at-once.ts.
+// Machines of one group call each other by name in the same way, and are given what was said by src/group.ts.
 // The operator's door is a Unix socket on the server: machines reach every port of this address, so nothing that
 // commits or undoes may listen on one.
 import { isUtf8 } from "node:buffer";
@@ -17,6 +18,7 @@ import type { TLSSocket } from "node:tls";
 import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
 import { askAtOnce } from "./at-once.ts";
+import { type Group, HUB, groupDoor } from "./group.ts";
 import { type Code, type Command, type Effect, Refused, type Web, askedAtOnce, canStandIn, effectsOn, forTheMachine, leftBehind, manifestOf, path, refusedAgain, toFinish, toRelease, toRewind, toSave, truthOf } from "./ledger.ts";
 import { Lines, hungUp } from "./lines.ts";
 import { type Routes, Sender, crashPoint, filled, idPlaces, trueIds } from "./sender.ts";
@@ -85,20 +87,21 @@ const jsonOf = (body: Buffer): string => {
 };
 
 /** Of one connection only, or made anew when it is sent. */
-const NOT_KEPT = new Set(["host", "content-length", "idempotency-key", "accept-encoding", "expect", "connection", "keep-alive", "te", "trailer", "transfer-encoding", "upgrade", "proxy-connection"]);
+const NOT_KEPT = new Set(["host", "content-length", "idempotency-key", "x-undo-key", "accept-encoding", "expect", "connection", "keep-alive", "te", "trailer", "transfer-encoding", "upgrade", "proxy-connection"]);
 /** The gateway has the credentials. What a program brings of its own goes no further, and into no file of ours. */
 const CREDENTIAL = /(authorization|auth|cookie|key|token|secret|password)$/;
 
-/** A program's request to a website, as it will be sent. */
-export function webOf(request: IncomingMessage, binary: boolean): Web {
+/** A program's request to a website, as it will be sent. `inside`: to another machine of its group. That stays in our world,
+ *  and the program there may ask for a password or a key as it would without us, so all of it is passed on. */
+export function webOf(request: IncomingMessage, binary: boolean, inside = false): Web {
   const { method = "", url = "" } = request;
   if (!url.startsWith("/") || !URL.canParse(`http://website${url}`)) throw new SyntaxError("not a path");
   // As it will be sent, so that this is what the reviewer sees: `/a/../b` is `/b`.
   const { pathname, search } = new URL(`http://website${url}`);
-  const all = Object.entries(request.headers).filter(([name]) => !NOT_KEPT.has(name)).map(([name, value]) => [name, String(value)] as const);
-  const without = all.filter(([name]) => CREDENTIAL.test(name)).map(([name]) => name);
+  const all = Object.entries(request.headers).filter(([name]) => !NOT_KEPT.has(name) || (inside && name === "idempotency-key")).map(([name, value]) => [name, String(value)] as const);
+  const without = all.filter(([name]) => !inside && CREDENTIAL.test(name)).map(([name]) => name);
   return {
-    method, path: pathname + search, headers: Object.fromEntries(all.filter(([name]) => !CREDENTIAL.test(name))),
+    method, path: pathname + search, headers: Object.fromEntries(all.filter(([name]) => !without.includes(name))),
     ...(without.length ? { without } : {}), ...(binary ? { binary } : {}),
   };
 }
@@ -111,8 +114,14 @@ export type WhoIs = (address: string) => Promise<string | undefined>;
  *  and a program without it is held the ordinary way and never given a guess. Left out, the door cannot tell, and
  *  every connection on a guessed site is answered as the relay's; the deployment always tells us. `told`: a program
  *  has the true answer after a wrong guess, so what waited behind that request may go on. */
-export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: readonly string[] = [], lines = new Lines(), relay?: string, told = (): void => {}): RequestListener {
+export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: readonly string[] = [], lines = new Lines(), relay?: string, told = (): void => {}, group: Group = {}): RequestListener {
   const named = Object.keys(routes).filter((route) => !sites.includes(route));
+  // The relay presents the site's own certificate as a TLS client of ours: it is the one connection that may be
+  // given a guess, for it holds the program's connection open and asks for the truth later. A program that
+  // reaches us itself — a machine without the relay, or one on plain HTTP — is held the ordinary way, and is
+  // never given a guess, for nothing would tell it the truth.
+  const isRelay = (request: IncomingMessage): boolean => relay === undefined || (request.socket as TLSSocket).getPeerCertificate?.()?.fingerprint256 === relay;
+  const inGroup = groupDoor(store, group, lines, { read, reply, crashPoint });
   const held = (response: ServerResponse, segment: string | undefined, asked: (effect: Effect) => boolean): void => {
     crashPoint("after-held");
     // The machine's history moved while we were asking — a checkpoint took it, or an undo took the effect away.
@@ -134,11 +143,7 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
     const web = webOf(request, text === undefined);
     const key = request.headers["idempotency-key"];
     const guess = routes[site]?.guess;
-    // The relay presents the site's own certificate as a TLS client of ours: it is the one connection that may be
-    // given a guess, for it holds the program's connection open and asks for the truth later. A program that
-    // reaches us itself — a machine without the relay, or one on plain HTTP — is held the ordinary way, and is
-    // never given a guess, for nothing would tell it the truth.
-    const relayed = relay === undefined || (request.socket as TLSSocket).getPeerCertificate?.()?.fingerprint256 === relay;
+    const relayed = isRelay(request);
 
     lines.follow(socket, MS.close);
     // Its gate is closed for a checkpoint, or it is a copy that runs already and is not bound to its history yet.
@@ -220,6 +225,10 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
         if (asks === undefined) throw new Refused("unknown-machine", "this machine has no open history");
         return await askAtOnce(store, site, route, asks, webOf(request, false), request, response, { read, reply });
       }
+      if (site === HUB || site in group) {
+        if (!isRelay(request)) return reply(response, 403, { error: "not-allowed", message: "only the relay in a machine speaks for its programs" });
+        return await inGroup(site, () => whoIs(address), request, response);
+      }
       const body = await read(request);
       // Asked after the body is in. A connection stays with the machine that opened it, whoever has the address later.
       const machine = await whoIs(address);
@@ -257,6 +266,8 @@ export interface Guest {
    *  gateway for the programs. It gets the site's certificate and its key — a program with root could read the
    *  key and fool only the programs of its own machine, for machines cannot reach each other (doc 15). */
   readonly relay?: { readonly script: string; readonly cert: string; readonly key: string };
+  /** The names that the machines of the group have for each other. All of them have the relay. */
+  readonly group?: readonly string[];
   /** A name for everything that infra/up.sh set this gateway up with. It waits for the gateway that says it. */
   readonly settings?: string;
 }
@@ -272,7 +283,7 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       const { ledger } = store;
       if (request.method === "GET" && request.url === "/guest") return reply(response, 200, { guest: guest ?? null });
       if (request.method === "GET" && request.url === "/ledger") {
-        return reply(response, 200, { segments: [...ledger.segments.values()], effects: [...ledger.effects.values()] });
+        return reply(response, 200, { segments: [...ledger.segments.values()], effects: [...ledger.effects.values()], messages: [...ledger.messages.values()].map(({ id, segment, to, web }) => ({ id, segment, to, method: web?.method, path: web?.path })), replies: [...ledger.replies.values()].map(({ id, segment, message }) => ({ id, segment, message })) });
       }
       if (request.method === "GET" && request.url === "/guesses") return reply(response, 200, { save: toSave(ledger), rewind: toRewind(ledger), finish: toFinish(ledger) });
       const checkpoint = /^\/checkpoints\/(\w+)$/.exec(request.url ?? "")?.[1];
@@ -288,6 +299,8 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       // An answer is how the settle says what came of it. Without one, the steps below would read what is not there.
       if (command.do === "settle" && typeof command.answer !== "string")
         throw new Refused("wrong-state", "a settle says what came of it: an answer such as `200 {\"status\":\"paid\"}`");
+      if (command.do === "begin" && command.name !== undefined && !guest?.group?.includes(command.name))
+        throw new Refused("not-found", `the gateway was not set up with a machine called ${command.name}`);
       if (command.do === "refuse" && !(typeof command.reason === "string" && command.reason.trim()))
         throw new Refused("wrong-state", "a no needs a reason: the program that asked is told it");
       // A person settles by hand: the true ids are learned here too, in the same durable step as the settle, so a
@@ -358,8 +371,8 @@ const listening = (server: Server, at: { path: string } | { host: string; port: 
 
 if (import.meta.main) {
   const runtime = await hostServiceRuntime();
-  const config = runtime.config as unknown as { settings: string; routes: Routes; sites: { names: string[]; ca: string; cert: string; key: string } };
-  const { routes, settings } = config;
+  const config = runtime.config as unknown as { settings: string; routes: Routes; sites: { names: string[]; ca: string; cert: string; key: string }; group?: Group };
+  const { routes, settings, group = {} } = config;
   const text = (base64: string): string => Buffer.from(base64, "base64").toString("utf8");
   const sites = { names: config.sites.names, ca: text(config.sites.ca), cert: text(config.sites.cert), key: text(config.sites.key) };
   for (const [name, { token }] of Object.entries(routes)) if (token && !process.env[token]) throw new Error(`the route ${name} needs ${token}, which is not set`);
@@ -372,26 +385,33 @@ if (import.meta.main) {
     const url = routes[name]?.url;
     if (url === undefined || new URL(url).href !== `${new URL(url).origin}/`) throw new Error(`the website ${name} needs a route whose url is only where it is, such as https://${name}`);
   }
+  for (const [name, port] of Object.entries(group)) {
+    if (name in routes || name === HUB || name !== name.toLowerCase()) throw new Error(`${name} cannot be the name of a machine: it stands for something else, or has capitals`);
+    if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error(`the machine ${name} needs the port that its program listens on, not ${port}`);
+  }
+  // What machines of a group say to each other is kept here, passwords included.
+  process.umask(0o077);
   // Beside the service's files, not among them: a new image replaces those.
   const home = dirname(process.argv.find((argument) => argument.startsWith("--config="))!.slice("--config=".length));
-  const store = new Store(join(home, "ledger.db"));
+  const lines = new Lines();
+  const store = new Store(join(home, "ledger.db"), () => lines.changed());
   const sender = new Sender(store, routes);
   store.run({ do: "recover" });
 
   const socket = join(home, "operator.sock");
   rmSync(socket, { force: true });
-  const lines = new Lines();
   // When a website's route names a guess, HTTPS ends in the machine, at the relay: its certificate is the site's.
   const guessed = sites.names.filter((name) => routes[name]?.guess !== undefined);
   const guest: Guest = {
     settings, address: runtime.listen, sites: sites.names, atOnce: sites.names.filter((name) => routes[name]?.atOnce), ca: sites.ca, cut: readFileSync(new URL("../cut", import.meta.url), "base64"),
-    ...(guessed.length ? { relay: { script: readFileSync(new URL("../relay.py", import.meta.url), "utf8"), cert: sites.cert, key: sites.key } } : {}),
+    ...(Object.keys(group).length ? { group: Object.keys(group) } : {}),
+    ...(guessed.length || Object.keys(group).length ? { relay: { script: readFileSync(new URL("../relay.py", import.meta.url), "utf8"), cert: sites.cert, key: sites.key } } : {}),
   };
   await listening(createServer(operatorsDoor(store, sender, guest, lines)), { path: socket });
   chmodSync(socket, 0o600);
-  const door = machinesDoor(store, routes, async (address) => (await runtime.whoIs(address))?.id, sites.names, lines, sites.names.length ? new X509Certificate(sites.cert).fingerprint256 : "", () => void sender.drain().catch(console.error));
+  const door = machinesDoor(store, routes, async (address) => (await runtime.whoIs(address))?.id, sites.names, lines, sites.cert ? new X509Certificate(sites.cert).fingerprint256 : "", () => void sender.drain().catch(console.error), group);
   await listening(guarded(door), { host: runtime.listen, port: 80 });
-  if (sites.names.length) await listening(guarded(door, sites), { host: runtime.listen, port: 443 });
+  if (sites.cert) await listening(guarded(door, sites), { host: runtime.listen, port: 443 });
   console.log(`the gateway listens on ${runtime.listen}, ${store.ledger.count} events kept`);
   await sender.drain();
 }
