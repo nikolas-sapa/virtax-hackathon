@@ -54,7 +54,13 @@ jobs:
         run: |
           (source killtests/routes.sh 12-real-job-waiting && infra/up.sh)
           source .virtax/env && WAIT=yes PERSON_S=2 killtests/12-real-job.sh
-      - name: The demo with one command, on a server that has been used
+      - name: The demo of the video with one command, on a server that has been used
+        if: matrix.test == '12-real-job'
+        timeout-minutes: 12
+        run: |
+          RESULTS=$PWD/.results/demo demo/job.sh
+          ! curl -s -m 2 http://127.0.0.1:8090/ >/dev/null || { echo "the screen is still running"; exit 1; }
+      - name: The first demo with one command, on a server that has been used
         if: matrix.test == '09-declined'
         timeout-minutes: 6
         run: |

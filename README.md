@@ -63,6 +63,15 @@ eff_7  held  api.payments.example
   | euros=5
 ```
 
+## See it
+
+![The screen of the demo. On the left, what the AI believes: it goes back, and what it did after the moment of the no is gone. On the right, what the bank and the mail company have written down.](docs/screen.jpg)
+
+`demo/job.sh` shows an AI agent that never waits for approval, and never does harm without it. A shop charged eight customers twice, and the agent pays them back and
+writes to them. On the left is what the AI believes: it is told "done" each time, and goes on. On the right is what the bank and the mail company
+have written down themselves. When a person or the bank says no, the machine goes back to that moment, the AI's memory with it, and the left side
+empties down to there. The right side never has to. The picture is the same page in a replay of the job without a machine.
+
 ## Try it
 
 **On a Mac or Linux computer** with Node 24 or later (Ubuntu 26.04's own `apt` ships an older one; NodeSource's setup script installs 24: `curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt-get install -y nodejs`). This needs no virtax, and runs our tests, random crashes included:
@@ -74,15 +83,19 @@ npm ci --ignore-scripts && npm run check && npm test
 
 The tests also use `openssl`, `curl`, `python3`, and `gcc` with a C toolchain (`sudo apt-get install -y build-essential` on Ubuntu): one test compiles a small C program.
 
-**The whole demo**, on a Linux server that you can spare: x86-64 with KVM, kernel 6.17 or later (Ubuntu 26.04 has it), 100 GB of [fast disk](docs/16-numbers.md#the-disk-matters),
+**The demos**, on a Linux server that you can spare: x86-64 with KVM, kernel 6.17 or later (Ubuntu 26.04 has it), 100 GB of [fast disk](docs/16-numbers.md#the-disk-matters),
 Docker that your user may use (on Ubuntu: `sudo apt-get install -y docker.io docker-buildx && sudo usermod -aG docker $USER`, then log in again), Node 24, `jq`, `curl`, and `sudo` without a password. It installs virtax on that server. The screen is at `http://127.0.0.1:8090` while it runs.
 
 ```sh
 npm ci --ignore-scripts
-demo/rehearse.sh                      # REHEARSE_PAUSE=1 demo/rehearse.sh waits for Enter between the parts
+demo/job.sh                           # the job above, done by a free stand-in for the AI that falls into every trap
+demo/rehearse.sh                      # the stuck shop and its three copies
 ```
 
-**By hand**, once that has run:
+With `REHEARSE_PAUSE=1` both wait for Enter between their parts. With `AGENT=yes` and an `ANTHROPIC_API_KEY`, the first one runs Claude Code itself. That costs money: 20 to 81 cents
+each time, as it counts itself.
+
+**By hand**, once one of them has run:
 
 ```sh
 source .virtax/env
@@ -109,7 +122,7 @@ Measured on GitHub's servers, and on our own on Google Cloud, which is slower. B
 
 | What | GitHub's servers | Our server |
 |---|---|---|
-| The demo above, with a killed gateway and a declined card | right in 10 of 10 runs | right in the one run we measured |
+| The stuck shop, with a killed gateway and a declined card | right in 10 of 10 runs | right in 10 of 10 runs, on [a faster disk](docs/16-numbers.md#the-disk-matters) than the rest of this column |
 | A real AI does a job with money and e-mails, and never waits for approval | nothing wrong left in 10 of 10 runs | not run there |
 | Random histories of saves, undos, copies, a person's no's and crashes, checked after every step | 100,000 histories, 130,252 no's, 525,454 crashes, 0 broken promises | 0 broken promises, before a person could say no: 100,000 histories, 518,163 crashes |
 | Faults that we put in on purpose, to test those checks | 14 of 14 noticed | 12 of the 12 there were |

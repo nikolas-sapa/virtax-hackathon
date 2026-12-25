@@ -44,7 +44,9 @@ ended() { # MACHINE: waits for its last word, and keeps what it did in this pass
 
 say "Claude Code does the job of seed $seed${WAIT:+, and waits for approval each time}"
 image=$(infra/agent-image.sh)
+hold
 machine=$(undo start agent "$image" --cpus 2 --memory 2 -- sleep infinity)
+echo "$machine" >"$job/machine" # the screen shows this one, and no earlier run
 began=$(now_ms)
 start_agent "$machine"
 ended "$machine"
@@ -68,7 +70,7 @@ if [ -z "$WAIT" ]; then
         if [ -n "$no" ]; then
             jq -c "del(.effect) + {round: $rounds}" <<<"$no" | tee -a "$nos"
             undo refuse "$(jq -r .effect <<<"$no")" "$(jq -r .reason <<<"$no")" $(jq -r 'if .always then "--always" else empty end' <<<"$no")
-        elif undo commit "$checkpoint" "$(jq -r .manifest "$RESULTS/round-$rounds.review")" >"$RESULTS/round-$rounds.commit" 2>&1; then
+        elif hold && undo commit "$checkpoint" "$(jq -r .manifest "$RESULTS/round-$rounds.review")" >"$RESULTS/round-$rounds.commit" 2>&1; then
             break
         else
             grep 'was guessed wrong' "$RESULTS/round-$rounds.commit" || { cat "$RESULTS/round-$rounds.commit" >&2; stop "the commit failed"; }
