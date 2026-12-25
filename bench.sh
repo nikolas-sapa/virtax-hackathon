@@ -23,7 +23,7 @@ source "${VIRTAX_DIR:-$PWD/.virtax}/env"
 
 # The kill-tests' own settings, whatever this shell has set: a number means nothing if its settings can differ.
 # AGENT would put a real model, which costs money, in the place of the demo's fixes.
-unset ROUNDS HISTORIES SEED TEST AGENT MODEL MODEL_VARIABLES
+unset ROUNDS HISTORIES SEED TEST AGENT AGENT_MODEL WAIT PERSON_S MODEL MODEL_VARIABLES
 export RESULTS=$PWD/.results/bench
 rm -rf "$RESULTS"
 mkdir -p "$RESULTS"

@@ -51,6 +51,8 @@ function savesOf(segments: Segment[], machine: string): number {
 
 export interface Undone { machine: Machine; left: Effect[]; ms: number }
 
+const addressesOf = (devices: readonly Device[]): string[] => devices.flatMap((device) => (device.kind === "net" && device.ip ? [device.ip] : []));
+
 export class Controller {
   readonly #client: Client;
   readonly #gateway: Operator;
@@ -254,18 +256,30 @@ export class Controller {
   async #from(checkpoint: Segment & { point: string }, labels: Record<string, string>): Promise<Machine> {
     const { disk, image, machine, point: points } = this.#client;
     const all = { [LABEL]: "machine", [FROM]: checkpoint.id, ...labels };
-    // An undo that was cut short may have made it already.
-    let made: Machine | undefined = labels[INSTEAD_OF] ? (await machine.list({ labels: all }))[0] : undefined;
-    if (!made) {
-      const point = (await points.get(checkpoint.point as PointId)) as OciPoint;
+    const point = (await points.get(checkpoint.point as PointId)) as OciPoint;
+    const make = async (): Promise<Machine> => {
       const name = `${point.name || "machine"}-again`;
       const devices: Device[] = [];
       for (const device of point.shape.devices) {
         if (device.kind === "net") devices.push(await this.#net(name, device.name));
         else if (device.name !== "boot") devices.push(machine.device.block({ ...device, disk: await disk.copy(point.disks[device.name]!) }));
       }
-      made = await machine.create({ name, labels: all, from: await image.point(point), devices });
+      return machine.create({ name, labels: all, from: await image.point(point), devices });
+    };
+    // virtax gives an address again once its machine is gone. A copy that got the one the machine had when it was saved
+    // could not tell its dead connections from new ones, and a program would wait on one for ever. So such a copy only
+    // keeps that address taken until there is another copy, and goes.
+    const had = addressesOf(point.shape.devices);
+    const alike = (copy: Machine): boolean => addressesOf(copy.devices).some((address) => had.includes(address));
+    // An undo that was cut short may have made it already.
+    const there = labels[INSTEAD_OF] ? await machine.list({ labels: all }) : [];
+    let made = there.find((copy) => !alike(copy)) ?? (await make());
+    const holding = there.filter(alike);
+    while (alike(made) && holding.length < 3) {
+      holding.push(made);
+      made = await make();
     }
+    for (const { id } of holding) await this.#discard(id);
     crashPoint("undo-created");
     const { segments } = await this.#gateway.ledger();
     if (!segments.some((segment) => segment.machine === made.id)) {
@@ -311,7 +325,7 @@ export class Controller {
    *  and nothing arrives on the old one. We close such connections, and it sees an ordinary network error. */
   async #cut({ id, devices }: Machine): Promise<void> {
     // It runs before it has its new address, and until then no connection looks old: the program waits for this one.
-    const addresses = devices.flatMap((device) => (device.kind === "net" ? [device.ip] : []));
+    const addresses = addressesOf(devices);
     // The machine is the agent's, who may have put anything in its place: we give it a few seconds, keep nothing it
     // writes and show none of it. It must not stop an undo, but we say so when it has not worked.
     if (!(await this.#ran(id, [CUT, ...addresses]))) console.error(`Connections from before the checkpoint may still be open in ${id}: the program that closes them did not succeed`);

@@ -36,9 +36,7 @@ asked_for "$RESULTS/first.review" | sed "/\"$no\"/,\$d" >"$RESULTS/earlier"
 began=$(now_ms)
 undo refuse "$no" "$REASON"
 sudo pkill -KILL -u virtax-undo
-back=
-for _ in $(seq 300); do back=$(open_now | grep -vxF "$known" || true); [ -n "$back" ] && break; sleep 0.1; done
-[ -n "$back" ] || stop "nothing was put back"
+put_back
 now=$(agent "$back" || true)
 finished "$back" 240 || stop "the agent did not go on"
 again=$(($(now_ms) - began))
@@ -65,9 +63,16 @@ check "no id that we made up reached the bank or the mail company" 0 "$(grep -c 
 late=$(head -1 "$RESULTS/earlier" | jq -r .id)
 if undo refuse "$late" "too late" 2>"$RESULTS/late.said"; then late=taken; else late=refused; fi
 check "a no that comes after the commit is refused, and the person is told so" "refused 1" "$late $(grep -c 'only what is still held can be refused' "$RESULTS/late.said" || true)"
-rewind=$(watched | sed -n "s/.*$no was refused by a person: .* in \([0-9]*\) ms\$/\1/p" | tail -1)
-# Killed in the middle of the undo, it is finished by the next look, which says so without a time.
-holds "the watcher put it back" test -n "$rewind$(watched | grep 'an undo that was cut short is finished' || true)"
+# When the kill hits after the new machine is in place and before that is written down, the watcher finishes the undo ten
+# seconds later, for until then it may still be under way. It says so without a time.
+rewind= finished_later=
+for _ in $(seq 40); do
+    rewind=$(watched | sed -n "s/.*$no was refused by a person: .* in \([0-9]*\) ms\$/\1/p" | tail -1)
+    finished_later=$(watched | grep 'an undo that was cut short is finished' || true)
+    [ -z "$rewind$finished_later" ] || break
+    sleep 0.5
+done
+holds "the watcher put it back, and left nothing of that undone" test -n "$rewind$finished_later"
 
 finish "$(jq -n --argjson again "$again" --argjson rewind "${rewind:-null}" --arg model "$([ -n "$AGENT" ] && echo "$model" || echo stand-in)" \
     --argjson cost "$([ -n "$AGENT" ] && jq -s 'map(select(.type == "result") | .total_cost_usd)' "$RESULTS/before.jsonl" "$RESULTS/after.jsonl" || echo null)" \

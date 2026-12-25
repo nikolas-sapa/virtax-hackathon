@@ -50,6 +50,9 @@ So the gateway saves the machine and answers "paid" at once. That is a guess, an
 The machine went back **by itself** to the moment it asked. The same program heard "declined" this time, and what it had wanted to send
 after the wrong guess never left. A processor does the same when it runs ahead on a guess. [How it works](docs/15-guess-and-rewind.md).
 
+An AI agent in the machine goes back in the same way, with its memory. Claude Code did [a job with money and e-mails ten times](docs/16-numbers.md#a-job-with-traps) and
+never waited for approval. Each time the bank refused one transfer late, and a person refused another. Nothing wrong left in any of the ten.
+
 **3. Do this to programs that know nothing of it.** `curl`, `wget`, Python and Node call `https://api.example.com` as they always do. The
 gateway answers in the website's place. You see each request in full before it leaves:
 
@@ -106,6 +109,7 @@ Measured on GitHub's servers, and on our own on Google Cloud, which is slower. B
 | What | GitHub's servers | Our server |
 |---|---|---|
 | The demo above, with a killed gateway and a declined card | right in 10 of 10 runs | right in the one run we measured |
+| A real AI does a job with money and e-mails, and never waits for approval | nothing wrong left in 10 of 10 runs | not run there |
 | Random histories of saves, undos, copies, a person's no's and crashes, checked after every step | 100,000 histories, 130,252 no's, 525,454 crashes, 0 broken promises | 0 broken promises, before a person could say no: 100,000 histories, 518,163 crashes |
 | Faults that we put in on purpose, to test those checks | 14 of 14 noticed | 12 of the 12 there were |
 | Putting a machine back after a wrong guess | median 316 ms, slowest 426 ms, 10 runs | 526 ms, 1 run |
@@ -160,7 +164,8 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 - What an agent writes to its own model has left, also from a history that is undone. The model's company can read it, and [can act on it](docs/18-security.md#the-hole-for-an-agents-model).
 - Only what goes through the gateway is held. That is HTTP and HTTPS, not a mail server or a database outside the machine.
 - A machine can be saved 63 times, and each guess uses one. So it is not for long work yet.
-- Real AI models have done two jobs only, both ours: this shop, in five runs, and [three refunds](docs/16-numbers.md#the-memory-of-an-ai-agent-goes-back), in twelve. That says little of how they do elsewhere.
+- Real AI models have done three jobs only, all ours: this shop, in five runs, [three refunds](docs/16-numbers.md#the-memory-of-an-ai-agent-goes-back), in twelve, and [a job with traps](docs/16-numbers.md#a-job-with-traps), in thirteen. That says little of how they do elsewhere.
+- The person who says no in our tests is a script that knows the truth. What a careless person lets through leaves.
 
 [The full list](docs/13-attack.md#what-we-still-cannot-promise).
 

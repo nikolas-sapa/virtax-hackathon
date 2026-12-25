@@ -1,5 +1,7 @@
 // The controller against virtax's own in-memory control plane and the real gateway doors.
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once as happens } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -37,7 +39,7 @@ async function setUp(t: TestContext, relay?: { script: string; cert: string; key
   });
   const controller = new Controller(client, operator(join(home, "operator.sock")));
   const agent = await controller.start({ name: "agent", image: "docker.io/library/busybox:1.37" });
-  return { client, controller, store, agent, ran, said, answer: (next: typeof answered) => void (answered = next), files: (machine: string) => cluster.files(machine), gateway: operator(join(home, "operator.sock")) };
+  return { client, controller, store, agent, ran, said, socket: join(home, "operator.sock"), answer: (next: typeof answered) => void (answered = next), files: (machine: string) => cluster.files(machine), gateway: operator(join(home, "operator.sock")) };
 }
 /** One look of a watcher that has just been started, and everything it begins. */
 async function once(gateway: Operator, controller: Controller, cutShort?: number): Promise<{ did: string[] }> {
@@ -79,6 +81,25 @@ test("ordinary programs find the websites here and trust them, and a copy lets g
   const address = (of: typeof copy): string => of.devices.flatMap((device) => (device.kind === "net" ? [device.ip] : [])).join(" ");
   assert.match(address(copy), /^[\d.]+$/);
   assert.deepEqual(ran, [copy, machine].map((each) => `${each.id} /etc/undo/cut ${address(each)} root`), "it is told which address to wait for");
+});
+
+test("a copy never has the address that the machine had when it was saved", async (t) => {
+  const { client, controller, agent, ran } = await setUp(t);
+  const address = ({ devices }: typeof agent): string => devices.flatMap((device) => (device.kind === "net" ? [device.ip] : [])).join(" ");
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  const { checkpoint: later } = await controller.checkpoint(agent.id);
+  const { machine: between } = await controller.undo(agent.id, later);
+  // The first machine is gone, and virtax gives its address again. The next copy would get it.
+  const create = client.machine.create.bind(client.machine) as unknown as (options: object) => Promise<typeof agent>;
+  let made = 0;
+  t.mock.method(client.machine, "create", (async (options: { devices: { kind: string }[] }) =>
+    create(made++ ? options : { ...options, devices: options.devices.map((device) => (device.kind === "net" ? { ...device, ip: address(agent) } : device)) })) as never);
+  const { machine } = await controller.undo(between.id, checkpoint);
+  assert.equal(made, 2, "the first copy did have that address");
+  assert.notEqual(address(machine), address(agent), "or its dead connections would look like new ones");
+  assert.equal(ran.at(-1), `${machine.id} /etc/undo/cut ${address(machine)} root`);
+  assert.deepEqual((await client.machine.list()).map(({ id }) => id), [machine.id], "the copy that kept it taken is gone");
+  assert.equal((await client.network.list()).length, 1);
 });
 
 test("what an agent puts in the place of our program neither stops an undo nor reaches the terminal", async (t) => {
@@ -283,7 +304,7 @@ test("the watcher leaves what nobody can tell alone, for a person decides", asyn
 });
 
 test("what a machine asks for after a rewind waits for a new review", async (t) => {
-  const { client, controller, store, agent, gateway } = await setUp(t);
+  const { controller, store, agent, gateway, socket } = await setUp(t);
   const asked = store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: '{"status":"paid"}' });
   assert.ok(asked?.is === "asked");
   const { checkpoint } = await controller.checkpoint(agent.id);
@@ -299,6 +320,16 @@ test("what a machine asks for after a rewind waits for a new review", async (t) 
   const { effects } = await gateway.ledger();
   assert.equal(effects.find((effect) => effect.key === "again")!.state, "held", "it waits for a person to commit");
   assert.throws(() => store.run({ do: "send", effect: again.effect }), /or not the next to send/, "and the ledger refuses to send it: it is not approved");
+
+  // It is reviewed, but the program that got the wrong guess was killed before it had the true answer.
+  const { checkpoint: next } = await controller.checkpoint(copy);
+  const { manifest } = await gateway.checkpoint(next);
+  const cli = spawn(process.execPath, [join(import.meta.dirname, "../src/cli.ts"), "commit", next, manifest], { env: { PATH: process.env["PATH"], UNDO_SOCKET: socket }, stdio: ["ignore", "ignore", "pipe"] });
+  let words = "";
+  cli.stderr.on("data", (chunk: Buffer) => void (words += String(chunk)));
+  assert.equal((await happens(cli, "close"))[0], 1);
+  assert.match(words, new RegExp(`^NOT all of it was sent.*undo told ${asked.effect}`), "it does not say that the machine goes back once more");
+  assert.deepEqual((await gateway.guesses()).rewind, [], "for it does not");
 });
 
 test("the watcher says what it could not take back, as undo back does", async (t) => {
