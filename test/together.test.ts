@@ -260,6 +260,18 @@ test("an old machine is not forgotten when the one in its place goes back too, b
   await tidy();
 });
 
+test("an undo that is killed twice, before it has a machine and before the old one is gone, leaves nothing behind", async (t) => {
+  const all = await setUp(t);
+  const story = await spread(all);
+  wrong(all, story.pay);
+  await all.watch({ kill: "undo-networked", last: true });
+  assert.ok((await all.client.network.list()).length > NAMES.length, "a network without a machine");
+  await all.watch({ kill: "undo-restored", time: 3, last: true });
+  assert.ok((await all.gateway.guesses()).finish.length > 0);
+  await all.watch();
+  await wentBack(all, story);
+});
+
 test("a gate that a killed watcher left closed is opened, also when nothing asks for a save any more", async (t) => {
   const all = await setUp(t);
   const { ledger, store, watch, ask, now, did } = all;
