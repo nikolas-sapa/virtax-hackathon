@@ -1,23 +1,28 @@
 # Undo for AI agents
 
-**Let an AI act on the real world. Nothing happens until you say so.**
+[![virtax](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/virtax.yml/badge.svg)](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/virtax.yml)
+[![ten times](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/ten-times.yml/badge.svg)](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/ten-times.yml)
 
-An AI agent that can do real work can also do real damage: charge a card twice, send the wrong e-mail, lose data. You can put a
-machine back to how it was. You cannot take back what it told the world.
+**An AI agent that never waits for approval, and never does harm without it.** It runs ahead on guessed answers, and when one was wrong its whole virtual machine goes back — memory included.
 
-So here an agent works in a small virtual machine that can reach only our gateway. The gateway **holds** everything the agent sends:
-payments, orders, messages. You look at it and say yes, or you undo. After an undo the machine is back as it was, with everything in its
-memory, and what it wanted to send never left.
+An agent that can do real work can also do real damage: charge a card twice, send the wrong e-mail, lose data. You can put a machine back to how it was. You cannot take back what it told the world.
+
+| Today, an agent that may spend money has two choices | Here, it has a third |
+|---|---|
+| Ask a person at every step, and wait | It hears "done" at once, and goes on |
+| Act alone, and hope nothing goes wrong | Nothing leaves until a person, or the world itself, says yes |
+
+So the agent works in a small virtual machine that can reach only our gateway. The gateway **holds** everything the agent sends: payments, orders, messages. You look at it and say yes, or you undo. After an undo the machine is back as it was, with everything in its memory, and what it wanted to send never left.
 
 ![A stuck shop is copied three times while it runs. One copy loses the orders, one would charge people twice, one is right. Only the right one's payments reach the payment company.](docs/picture.svg)
 
-It runs on [virtax](https://virtax.dev), which can save and copy a running virtual machine in a fraction of a second. We made it for virtax's
-holiday hackathon, December 2026.
+It runs on [virtax](https://virtax.dev), which can save and copy a running virtual machine in a fraction of a second. We made it for virtax's holiday hackathon, December 2026.
+
+**Contents:** [What it can do](#what-it-can-do) · [See it](#see-it) · [Try it](#try-it) · [Numbers](#numbers) · [How it works](#how-it-works) · [How it is built](#how-it-is-built) · [What it promises](#what-it-promises) · [What is new](#what-is-new) · [Read more](#read-more)
 
 ## What it can do
 
-**1. Try risky fixes on copies.** A shop is stuck. Its 16 orders are only in its memory, so a restart would lose them. We copy the running
-machine three times and try another fix in each. This is [a real run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51361101346):
+**1. Try risky fixes on copies.** A shop is stuck. Its 16 orders are only in its memory, so a restart would lose them. We copy the running machine three times and try another fix in each. This is [a real run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51361101346):
 
 ```
 restart           it holds  0 orders and would charge  4 times: 12 missed
@@ -25,11 +30,9 @@ charge-again      it holds 16 orders and would charge 20 times: 4 charged more t
 read-comma        it holds 16 orders and would charge 16 times: right
 ```
 
-The payment company has heard nothing yet. We keep the third copy, and only its payments go out. We even kill our own gateway in the
-middle: another one starts and finishes the work, and nobody is charged twice.
+The payment company has heard nothing yet. We keep the third copy, and only its payments go out. We even kill our own gateway in the middle: another one starts and finishes the work, and nobody is charged twice.
 
-Those three fixes are scripts of ours. With `AGENT=yes` a real AI model repairs each copy. It sees the shop's error, and has to find the repair itself.
-This is [a real run](docs/16-numbers.md#with-real-ai-models) with Claude Opus, Sonnet and Haiku:
+Those three fixes are scripts of ours. With `AGENT=yes` a real AI model repairs each copy. It sees the shop's error, and has to find the repair itself. This is [a real run](docs/16-numbers.md#with-real-ai-models) with Claude Opus, Sonnet and Haiku:
 
 ```
 claude-opus-5-6   it holds 16 orders and would charge 16 times: right
@@ -37,24 +40,19 @@ claude-sonnet-5-6 it holds 16 orders and would charge 16 times: right
 claude-haiku-5-5  it holds  0 orders and would charge 16 times: its charges are right, but its shop is dead or has lost orders
 ```
 
-Haiku repaired its shop, and then killed it with a check of its own: "The shop process is gone, and I caused it." It was a copy, so
-nothing was lost.
+Haiku repaired its shop, and then killed it with a check of its own: "The shop process is gone, and I caused it." It was a copy, so nothing was lost.
 
-**2. Guess the answer, and go back if the guess was wrong.** A program that charges a card wants an answer now, not when a person has looked.
-So the gateway saves the machine and answers "paid" at once. That is a guess, and the program goes on. Later one card is really declined:
+**2. Guess the answer, and go back if the guess was wrong.** A program that charges a card wants an answer now, not when a person has looked. So the gateway saves the machine and answers "paid" at once. That is a guess, and the program goes on. Later one card is really declined:
 
 ```
 {"pid":11,"orders":16,"waiting":0,"jammed":"","declined":[12]}
 ```
 
-The machine went back **by itself** to the moment it asked. The same program heard "declined" this time, and what it had wanted to send
-after the wrong guess never left. A processor does the same when it runs ahead on a guess. [How it works](docs/15-guess-and-rewind.md).
+The machine went back **by itself** to the moment it asked. The same program heard "declined" this time, and what it had wanted to send after the wrong guess never left. A processor does the same when it runs ahead on a guess. [How it works](docs/15-guess-and-rewind.md).
 
-An AI agent in the machine goes back in the same way, with its memory. Claude Code did [a job with money and e-mails ten times](docs/16-numbers.md#a-job-with-traps) and
-never waited for approval. Each time the bank refused one transfer late, and a person refused another. Nothing wrong left in any of the ten.
+An AI agent in the machine goes back in the same way, with its memory. Claude Code did [a job with money and e-mails ten times](docs/16-numbers.md#a-job-with-traps) and never waited for approval. Each time the bank refused one transfer late, and a person refused another. Nothing wrong left in any of the ten.
 
-**3. Do this to programs that know nothing of it.** `curl`, `wget`, Python and Node call `https://api.example.com` as they always do. The
-gateway answers in the website's place. You see each request in full before it leaves:
+**3. Do this to programs that know nothing of it.** `curl`, `wget`, Python and Node call `https://api.example.com` as they always do. The gateway answers in the website's place. You see each request in full before it leaves:
 
 ```
 eff_7  held  api.payments.example
@@ -67,10 +65,7 @@ eff_7  held  api.payments.example
 
 ![The screen of the demo. On the left, what the AI believes: it goes back, and what it did after the moment of the no is gone. On the right, what the bank and the mail company have written down.](docs/screen.jpg)
 
-`demo/job.sh` shows an AI agent that never waits for approval, and never does harm without it. A shop charged eight customers twice, and the agent pays them back and
-writes to them. On the left is what the AI believes: it is told "done" each time, and goes on. On the right is what the bank and the mail company
-have written down themselves. When a person or the bank says no, the machine goes back to that moment, the AI's memory with it, and the left side
-empties down to there. The right side never has to. The picture is the same page in a replay of the job without a machine.
+`demo/job.sh` shows an AI agent that never waits for approval, and never does harm without it. A shop charged eight customers twice, and the agent pays them back and writes to them. On the left is what the AI believes: it is told "done" each time, and goes on. On the right is what the bank and the mail company have written down themselves. When a person or the bank says no, the machine goes back to that moment, the AI's memory with it, and the left side empties down to there. The right side never has to. The picture is the same page in a replay of the job without a machine.
 
 ## Try it
 
@@ -83,8 +78,7 @@ npm ci --ignore-scripts && npm run check && npm test
 
 The tests also use `openssl`, `curl`, `python3`, and `gcc` with a C toolchain (`sudo apt-get install -y build-essential` on Ubuntu): one test compiles a small C program.
 
-**The demos**, on a Linux server that you can spare: x86-64 with KVM, kernel 6.17 or later (Ubuntu 26.04 has it), 100 GB of [fast disk](docs/16-numbers.md#the-disk-matters),
-Docker that your user may use (on Ubuntu: `sudo apt-get install -y docker.io docker-buildx && sudo usermod -aG docker $USER`, then log in again), Node 24, `jq`, `curl`, and `sudo` without a password. It installs virtax on that server. The screen is at `http://127.0.0.1:8090` while it runs.
+**The demos**, on a Linux server that you can spare: x86-64 with KVM, kernel 6.17 or later (Ubuntu 26.04 has it), 100 GB of [fast disk](docs/16-numbers.md#the-disk-matters), Docker that your user may use (on Ubuntu: `sudo apt-get install -y docker.io docker-buildx && sudo usermod -aG docker $USER`, then log in again), Node 24, `jq`, `curl`, and `sudo` without a password. It installs virtax on that server. The screen is at `http://127.0.0.1:8090` while it runs.
 
 ```sh
 npm ci --ignore-scripts
@@ -92,8 +86,7 @@ demo/job.sh                           # the job above, done by a free stand-in f
 demo/rehearse.sh                      # the stuck shop and its three copies
 ```
 
-With `REHEARSE_PAUSE=1` both wait for Enter between their parts. With `AGENT=yes` and an `ANTHROPIC_API_KEY`, the first one runs Claude Code itself. That costs money: 20 to 81 cents
-each time, as it counts itself.
+With `REHEARSE_PAUSE=1` both wait for Enter between their parts. With `AGENT=yes` and an `ANTHROPIC_API_KEY`, the first one runs Claude Code itself. That costs money: 20 to 81 cents each time, as it counts itself.
 
 **By hand**, once one of them has run:
 
@@ -111,14 +104,11 @@ undo refuse EFFECT "reason"  # say no to one request that got a guess: its machi
 undo back MACHINE CHECKPOINT # or put the machine back, and forget what it asked for since
 ```
 
-**All kill-tests again**, and the 100,000 random histories: `infra/up.sh && ./bench.sh`. It measures each number once on your server, and removes
-every machine that was made while it ran. If you cut it short, [remove what it left](docs/16-numbers.md#when-a-run-is-cut-short) first. The ten runs in a row were [a workflow](.github/workflows/ten-times.yml) with ten servers. There is no website to visit: it is a system that you run. The proof is
-[the workflow](.github/workflows/virtax.yml) that installs virtax from nothing and runs it all on every pull request.
+**All kill-tests again**, and the 100,000 random histories: `infra/up.sh && ./bench.sh`. It measures each number once on your server, and removes every machine that was made while it ran. If you cut it short, [remove what it left](docs/16-numbers.md#when-a-run-is-cut-short) first. The ten runs in a row were [a workflow](.github/workflows/ten-times.yml) with ten servers. There is no website to visit: it is a system that you run. The proof is [the workflow](.github/workflows/virtax.yml) that installs virtax from nothing and runs it all on every pull request.
 
 ## Numbers
 
-Measured on GitHub's servers, and on our own on Google Cloud, which is slower. Both have 4 virtual CPUs.
-[All of them, with the command that measures each](docs/16-numbers.md).
+Measured on GitHub's servers, and on our own on Google Cloud, which is slower. Both have 4 virtual CPUs. [All of them, with the command that measures each](docs/16-numbers.md).
 
 | What | GitHub's servers | Our server |
 |---|---|---|
@@ -130,6 +120,53 @@ Measured on GitHub's servers, and on our own on Google Cloud, which is slower. B
 | Saving a small running machine, 12 times | median 79 ms, slowest 192 ms | median 233 ms, slowest 1,103 ms |
 | Saving the shop of the demo for each guess | median 188 ms. The slowest one of a run took 0.7 to 2.3 seconds, 10 runs | median 428 ms, slowest 2.7 seconds, 1 run |
 | A copy of a running machine, until it can be used | 204 ms. A new machine from nothing takes 1,271 ms | 290 ms, and 1,617 ms |
+
+A copy of a running machine, next to a new one from nothing (GitHub's servers):
+
+```mermaid
+xychart-beta
+    title "A copy against a new machine, in milliseconds (lower is better)"
+    x-axis ["copy of a running machine", "a new machine from nothing"]
+    bar [204, 1271]
+```
+
+## How it works
+
+Every request an agent's machine makes goes through the gateway, and nothing else can reach the world. A guess is saved to disk before anyone hears of it; a refusal puts the whole machine back, memory included.
+
+```mermaid
+flowchart LR
+    subgraph M["the agent's machine — a virtax copy"]
+        A["the agent: Claude Code,\nor curl, python, node"]
+        R["the relay"]
+        A --> R
+    end
+    R -->|"every request, answered at once"| G["the gateway:\nthe only way out"]
+    G --> H[("the ledger\non disk")]
+    Y["you"] -->|"undo · fork · commit · refuse"| C["the commands"] --> H
+    G -->|"on commit, in order, exactly what was reviewed"| S["the real websites"]
+    H -.->|"the truth was not the guess:\nthe whole machine goes back"| R
+```
+
+The life of one wrong guess:
+
+```mermaid
+sequenceDiagram
+    participant P as the program in the machine
+    participant G as the gateway
+    participant Y as you
+    P->>G: pay customer 12
+    Note over P,G: the machine is saved first, on disk
+    G-->>P: "paid" — a guess, and the program goes on
+    P->>G: write to customer 12
+    G-->>P: "sent" — a guess. Nothing has left
+    Y->>G: refuse the payment to customer 12
+    Note over P,G: the machine goes back to the moment it asked,<br/>the memory of what came after goes with it
+    G-->>P: "declined" — the true answer, and why
+    P->>G: pays, and writes to, only the customers after 12
+    Y->>G: commit
+    Note over G,S: now, and only now, the rest goes out — in order
+```
 
 ## How it uses virtax
 
@@ -187,13 +224,8 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 
 Everything here was made during the hackathon, from 22 December 2026.
 
-The parts are older ideas. Holding a machine's output until it is saved is from
-[Remus](https://www.usenix.org/legacy/event/nsdi08/tech/full_papers/cully/cully_html/index.html) (2008), and running ahead on a guess from
-[Speculator](https://web.eecs.umich.edu/~pmchen/papers/nightingale05.pdf) (2005). [Cordon](https://arxiv.org/abs/2606.17573) and
-[AaOS](https://arxiv.org/abs/2612.14107) give agents an outbox, and [Atomix](https://arxiv.org/abs/2602.14849) releases only the effects of the
-branch that won. Our part is to join these at the edge of a whole running machine, memory included, and to attack the join until it holds.
+The parts are older ideas. Holding a machine's output until it is saved is from [Remus](https://www.usenix.org/legacy/event/nsdi08/tech/full_papers/cully/cully_html/index.html) (2008), and running ahead on a guess from [Speculator](https://web.eecs.umich.edu/~pmchen/papers/nightingale05.pdf) (2005). [Cordon](https://arxiv.org/abs/2606.17573) and [AaOS](https://arxiv.org/abs/2612.14107) give agents an outbox, and [Atomix](https://arxiv.org/abs/2602.14849) releases only the effects of the branch that won. Our part is to join these at the edge of a whole running machine, memory included, and to attack the join until it holds.
 
 ## Read more
 
-[Guess and rewind](docs/15-guess-and-rewind.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) ·
-[How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [Contributing](CONTRIBUTING.md)
+[Guess and rewind](docs/15-guess-and-rewind.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [Contributing](CONTRIBUTING.md)
