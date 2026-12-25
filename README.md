@@ -10,7 +10,7 @@ An agent that can do real work can also do real damage: charge a card twice, sen
 | Today, an agent that may spend money has two choices | Here, it has a third |
 |---|---|
 | Ask a person at every step, and wait | It hears "done" at once, and goes on |
-| Act alone, and hope nothing goes wrong | Nothing leaves until a person, or the world itself, says yes |
+| Act alone, and hope nothing goes wrong | Nothing leaves until a person says yes |
 
 So the agent works in a small virtual machine that can reach only our gateway. The gateway **holds** everything the agent sends: payments, orders, messages. You look at it and say yes, or you undo. After an undo the machine is back as it was, with everything in its memory, and what it wanted to send never left.
 
@@ -127,6 +127,7 @@ A copy of a running machine, next to a new one from nothing (GitHub's servers):
 xychart-beta
     title "A copy against a new machine, in milliseconds (lower is better)"
     x-axis ["copy of a running machine", "a new machine from nothing"]
+    y-axis 0 --> 1400
     bar [204, 1271]
 ```
 
@@ -141,7 +142,7 @@ flowchart LR
         R["the relay"]
         A --> R
     end
-    R -->|"every request, answered at once"| G["the gateway:\nthe only way out"]
+    R -->|"every request: held, and\nguessed where a route says so"| G["the gateway:\nthe only way out"]
     G --> H[("the ledger\non disk")]
     Y["you"] -->|"undo · fork · commit · refuse"| C["the commands"] --> H
     G -->|"on commit, in order, exactly what was reviewed"| S["the real websites"]
@@ -155,6 +156,7 @@ sequenceDiagram
     participant P as the program in the machine
     participant G as the gateway
     participant Y as you
+    participant S as the real websites
     P->>G: pay customer 12
     Note over P,G: the machine is saved first, on disk
     G-->>P: "paid" — a guess, and the program goes on
