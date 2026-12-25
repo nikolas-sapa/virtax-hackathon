@@ -5,6 +5,8 @@ import os
 import urllib.error
 import urllib.request
 
+BORN = os.urandom(8).hex()  # drawn when the program starts, and in no file: a program that was started again has another
+
 
 def ask(method, url, said=None):
     """What a server answers: the status, and the JSON in it."""
@@ -26,7 +28,7 @@ def serve(port, state, hears=None):
             size = int(self.headers.get("Content-Length") or 0)
             said = json.loads(self.rfile.read(size)) if size else None
             if self.path == "/state":
-                answer = {"pid": os.getpid(), **state()}
+                answer = {"born": BORN, **state()}
             else:
                 answer = hears(self.path, said)
             text = json.dumps(answer).encode()

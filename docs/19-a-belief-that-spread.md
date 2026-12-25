@@ -1,9 +1,9 @@
 # 19 — When a false belief has spread
 
-**Planned on 25 December 2026, and agreed on by the team that day. Built so far, and tested on one computer without virtax:** the rules, in
+**Planned on 25 December 2026, agreed on by the team that day, and it works on a real virtax since that night** ([kill-test 13](#on-a-real-virtax)). The parts: the rules, in
 [`src/ledger.ts`](../src/ledger.ts), the messages, in [`src/group.ts`](../src/group.ts) and [`guest/relay.py`](../guest/relay.py), and the watcher that puts all of them back, in
-[`src/watcher.ts`](../src/watcher.ts). No real machine has talked to another yet, or gone back with one. What works on a real virtax is in
-[doc 15](15-guess-and-rewind.md), and stays our entry until this has passed its tests. The work is in [#94](https://github.com/nikolas-sapa/virtax-hackathon/issues/94).
+[`src/watcher.ts`](../src/watcher.ts). One machine that goes back alone is in
+[doc 15](15-guess-and-rewind.md). The work, and what is left of it, is in [#94](https://github.com/nikolas-sapa/virtax-hackathon/issues/94).
 
 ## The idea
 
@@ -22,7 +22,7 @@ A program with repair code of its own can do better with an error, and we say so
 
 **Why not put the whole group back?** Because that throws away the good work of all who never heard. How much that is, we shall [measure](https://github.com/nikolas-sapa/virtax-hackathon/issues/99).
 
-## How it is to work
+## How it works
 
 1. **A machine has a name in the group,** such as `warehouse.internal`. Another calls it over HTTPS like any website. Its program is not changed.
 2. **A message goes through the gateway,** which writes it down with the sender's segment and passes it on at once. It stays inside our world, so nobody has to approve it.
@@ -66,7 +66,7 @@ asked was told the truth, the others were forgotten, and the parcel left. The ra
 
 ## The new promises
 
-They join [those of the spec](11-project-spec.md#the-promise) when the tests hold them, and not before.
+Since kill-test 13 passed they are in [the spec](11-project-spec.md#the-promise).
 
 - **9.** No request that the gateway holds leaves while it depends on a guess that is not confirmed, whichever machine got that guess.
 - **10.** When a guess was wrong, every machine that could have heard of it goes back to just before it first could. The others keep running.
@@ -78,12 +78,36 @@ They join [those of the spec](11-project-spec.md#the-promise) when the tests hol
 | The rules | Random histories of several machines with a crash possible at every step, and each of the five faults noticed. **Done on 25 December:** 72,000 histories of three and four machines, with 155,000 machines put back and 121,000 crashes, and no broken promise | [#95](https://github.com/nikolas-sapa/virtax-hackathon/issues/95) |
 | Messages | Two relays and one gateway on one computer, killed at each step: nothing lost, nothing twice. **Done on 25 December** ([`test/messages.test.ts`](../test/messages.test.ts)) | [#96](https://github.com/nikolas-sapa/virtax-hackathon/issues/96) |
 | Going back | Three machines, with the watcher killed at each step that a kill can fall on, for each machine in turn, and with a gateway that is not there for a step, or whose answer is lost. **Done on 25 December,** against virtax's own in-memory control plane, which keeps no memory of a program ([`test/together.test.ts`](../test/together.test.ts)) | [#97](https://github.com/nikolas-sapa/virtax-hackathon/issues/97) |
-| A real virtax | Three go back and a fourth keeps counting. The end is one that a run could have had in which everybody waited. **Once by the evening of 27 December, or we submit what is on `main`** | [#98](https://github.com/nikolas-sapa/virtax-hackathon/issues/98) |
+| A real virtax | Three go back and a fourth keeps counting. The end is one that a run could have had in which everybody waited. **Done on 25 December** ([below](#on-a-real-virtax)) | [#98](https://github.com/nikolas-sapa/virtax-hackathon/issues/98) |
 | Ten times | The same mistake handled three ways: an error, the whole group put back, and ours | [#99](https://github.com/nikolas-sapa/virtax-hackathon/issues/99) |
 | The demo | A person picks live which payment to refuse | [#100](https://github.com/nikolas-sapa/virtax-hackathon/issues/100) |
 
-**Only once it works on a real virtax,** we go further: [faster saves](https://github.com/nikolas-sapa/virtax-hackathon/issues/101),
+Now that it works on a real virtax, we can go further: [faster saves](https://github.com/nikolas-sapa/virtax-hackathon/issues/101),
 [one command to install it](https://github.com/nikolas-sapa/virtax-hackathon/issues/70), and [a short list for the people who make virtax](https://github.com/nikolas-sapa/virtax-hackathon/issues/102).
+
+## On a real virtax
+
+[Kill-test 13](../killtests/13-a-group.sh) runs four machines, each with [one ordinary Python program](../killtests/group) that knows nothing of us:
+
+- **A shop** charges three cards, one after the other, and is told "paid" at once each time. The second card is really declined.
+- **A warehouse** hears of each order from the shop, takes it from the shelf and asks a courier to come.
+- **A bookkeeper** hears of it from the warehouse only.
+- **A counter** asked the warehouse something before all this, and counts in its memory.
+
+A person says yes to all of it with one line. We kill the gateway when the first payment has arrived, and again after the bank has said no. Nobody runs a command. The shop, the warehouse and
+the bookkeeper go back, and the same processes go on with the truth. The counter is never touched: its longest pause was 57 ms.
+
+**How it is judged:** the same four programs also run without us, where everybody waits for the true answers. In the end the programs must remember the same in both, and the bank and
+the courier must have written down the same. They do.
+
+| [One run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51851527202), on a GitHub server with virtax 0.1.21 | With the gateway killed twice | With nobody killed |
+|---|---|---|
+| Three orders through three machines, on guesses | 4.5 s | 4.4 s |
+| Saves for that, and the median of one | 12 in the whole run, 97 ms | 12, 93 ms |
+| From the bank's no until all three were back | 4.2 s, with the start of a new gateway in it | 1.5 s |
+
+Two runs are not many: [ten are next](https://github.com/nikolas-sapa/virtax-hackathon/issues/99). In the first try, one check failed: the test looked for unfinished undos ten seconds too early.
+The numbers are in [`13-a-group.json`](bench/13-a-group.json) and [`13-a-group-calm.json`](bench/13-a-group-calm.json).
 
 ## What it will not do
 

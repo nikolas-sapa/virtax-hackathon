@@ -1,7 +1,7 @@
 # 11 — Project spec: Undo for AI agents
 
 Status: core built and tested; see [PLAN.md](../PLAN.md) for what is left. Everything here is built, except where it says *planned*.
-Believable answers, and a rewind when one was wrong, are in [doc 15](15-guess-and-rewind.md). *Planned:* the same for several machines that talk to each other, in [doc 19](19-a-belief-that-spread.md): the rules, the messages and the rewind of several machines are built and tested without virtax, and no group was put back on a real one yet. This replaces the first spec, after
+Believable answers, and a rewind when one was wrong, are in [doc 15](15-guess-and-rewind.md). The same for several machines that talk to each other, on a real virtax since 25 December, is in [doc 19](19-a-belief-that-spread.md). This replaces the first spec, after
 [the attack](13-attack.md). The first one is in git history.
 
 ## In one sentence
@@ -32,7 +32,13 @@ and we kill it at every step to try to prove otherwise.*
 8. A person can say no to one request that got a guess and is still held. It never leaves. The machine goes back to the moment
    it asked, hears the reason, and what it asked for before stays. Of a no and a commit, exactly one counts.
 
-`test/histories.test.ts` checks these after every step of random histories.
+Two more, for [machines that talk to each other](19-a-belief-that-spread.md):
+
+9. No request that the gateway holds leaves while it depends on a guess that is not confirmed, whichever machine got that guess.
+10. When a guess was wrong, every machine that could have heard of it goes back to just before it first could. The others
+    keep running.
+
+`test/histories.test.ts` checks these after every step of random histories, and `test/group.test.ts` does for groups.
 
 ## How it works
 

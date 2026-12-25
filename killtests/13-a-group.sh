@@ -38,7 +38,7 @@ socket=/var/lib/virtax/services/host/undo/operator.sock
 lines_of() { wc -l <"$1" | tr -d ' '; }
 heard() { cat "$bank" "$bank.declined" "$bank.parcels" | wc -l | tr -d ' '; }
 
-declare -A now host first pid
+declare -A now host first born
 names=(shop warehouse books counter)
 for name in "${names[@]}"; do
     host[$name]=$(sudo curl -s -m 5 --unix-socket "$socket" http://undo/guest | jq -r --arg name "$name-" '.guest.group // [] | .[] | select(startswith($name))')
@@ -58,8 +58,8 @@ until_state() { # NAME JQ-CONDITION: waits until the program's memory fits
 where() { # who is who now, from the gateway: the last machine on each name's history that is open
     undo ls | awk -v host="$1" '$2 != "" && $1 ~ /^cp_/ { parent = ($4 == "after") ? $5 : ""; mine[$1] = (parent == "") ? index($0, "called " host) > 0 : mine[parent]; if (mine[$1] && $2 == "open") machine = $3 } END { print machine }'
 }
-# What a program remembers, without what differs in any two runs: its process, and which id the bank gave.
-remembered() { jq -cS 'del(.pid, .count, .longest_pause_ms) | walk(if type == "object" and has("charge") then .charge = (.charge != null) else . end)'; }
+# What a program remembers, without what differs in any two runs: the id that it drew at its start, and which id the bank gave.
+remembered() { jq -cS 'del(.born, .count, .longest_pause_ms) | walk(if type == "object" and has("charge") then .charge = (.charge != null) else . end)'; }
 # Each order, and whether the parcel names the charge of that same order.
 companies() { # LOG
     jq -cs '[.[].order]' "$1"; jq -cs '[.[].order]' "$1.declined"
@@ -91,7 +91,7 @@ run() { # NAME [ARGUMENT]
     [ -z "${2:-}" ] || vx machine fs write "${now[$1]}" /work/given <<<"$2" >/dev/null
     inside "${now[$1]}" "touch /work/given; cd /work; BANK=https://api.payments.example COURIER=https://api.shipping.example WAREHOUSE=https://${host[warehouse]} BOOKS=https://${host[books]} \
         nohup python $1.py 8080 \"\$(cat given)\" >said 2>&1 &"
-    until_state "$1" .pid >/dev/null || stop "$1 did not start"
+    until_state "$1" .born >/dev/null || stop "$1 did not start"
 }
 run books
 run warehouse
@@ -101,7 +101,7 @@ began=$(now_ms)
 run shop "$ORDERS"
 until_state shop '.orders | length == 3' >/dev/null || stop "the shop did not get through its orders"
 spread_ms=$(($(now_ms) - began))
-for name in "${names[@]}"; do pid[$name]=$(state "$name" | jq .pid); done
+for name in "${names[@]}"; do born[$name]=$(state "$name" | jq -r .born); done
 check "three machines believe that every order is paid" "3 3 3" \
     "$(state shop | jq '[.orders[] | select(.status == "paid")] | length') $(state warehouse | jq '[.heard[] | select(.status == "paid")] | length') $(state books | jq .paid)"
 check "and nobody outside has heard anything" 0 "$(heard)"
@@ -158,7 +158,7 @@ done
 all_back_ms=$(($(now_ms) - declined))
 until_state shop '(.orders | length == 3) and .orders[1].status == "declined"' >/dev/null || stop "the shop was not told the truth"
 check "the counter is the same machine" "${first[counter]}" "$(where "${host[counter]}")"
-for name in "${names[@]}"; do check "in $name it is the same process" "${pid[$name]}" "$(state "$name" | jq .pid)"; done
+for name in "${names[@]}"; do check "in $name it is the same process" "${born[$name]}" "$(state "$name" | jq -r .born)"; done
 ledger=$(sudo curl -s -m 5 --unix-socket "$socket" http://undo/ledger)
 undone() { jq --arg machine "$1" '[.segments[] | select(.undone and .machine == $machine)] | length' <<<"$ledger"; }
 check "each of the three went back once, and the counter never" "1 1 1, then 0 0 0, and 0" \
