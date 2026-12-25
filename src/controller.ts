@@ -60,10 +60,12 @@ export class Controller {
     this.#patience = patience;
   }
 
-  /** An agent's machine: on a network of its own, with nothing let out. Only host services can be reached. */
-  async start(options: { name: string; image: string; cpus?: number; memory?: number; args?: string[] }): Promise<Machine> {
+  /** An agent's machine: on a network of its own, with nothing let out. Only host services can be reached.
+   *  `as`: what the other machines of its group call it, such as warehouse.internal. */
+  async start(options: { name: string; image: string; as?: string; cpus?: number; memory?: number; args?: string[] }): Promise<Machine> {
     const { image, machine } = this.#client;
     const { guest } = await this.#gateway.guest();
+    if (options.as !== undefined && !guest.group?.includes(options.as)) throw new Error(`the gateway was not set up with a machine called ${options.as}`);
     const made = await machine.create({
       name: options.name,
       labels: { [LABEL]: "machine" },
@@ -72,23 +74,24 @@ export class Controller {
       ...(options.cpus ? { cpus: options.cpus } : {}),
       ...(options.memory ? { memory: options.memory } : {}),
       ...(options.args ? { args: options.args } : {}),
-      ...(guest.sites.length ? { env: TRUST } : {}),
+      ...(guest.sites.length || options.as !== undefined ? { env: TRUST } : {}),
     });
-    await this.#gateway.run({ do: "begin", machine: made.id });
+    await this.#gateway.run({ do: "begin", machine: made.id, ...(options.as === undefined ? {} : { name: options.as }) });
     const running = await machine.until(made, "running");
-    await this.#prepare(made.id, guest);
+    await this.#prepare(made.id, guest, options.as !== undefined);
     return running;
   }
 
   /** Before the first checkpoint, so that every copy has it too. The websites' names lead to the gateway, and programs
    *  trust it under those names. The machine's own command has started by now: it finds the names a moment later.
-   *  When a route names a guess, the names lead to the relay instead, which asks the gateway for the programs. */
-  async #prepare(id: Machine["id"], { address, sites, atOnce = [], ca, cut, relay }: Guest): Promise<void> {
+   *  When a route names a guess, the names lead to the relay instead, which asks the gateway for the programs. In a group
+   *  so do the names of the other machines, and the relay takes what they say to this one. */
+  async #prepare(id: Machine["id"], { address, sites, atOnce = [], ca, cut, relay, group = [] }: Guest, inGroup: boolean): Promise<void> {
     const { fs } = this.#client.machine;
     const root = { user: "root" };
     await fs.mkdir(id, "/etc/undo", { mode: 0o755, ...root });
     await fs.write(id, CUT, Buffer.from(cut, "base64"), { mode: 0o755, ...root });
-    if (sites.length === 0) return;
+    if (sites.length === 0 && !inGroup) return;
     await fs.write(id, CA, ca, { mode: 0o644, ...root });
     const bundles = new Set<string>();
     for (const path of BUNDLES) if (await fs.exists(id, path, root)) bundles.add(await fs.realpath(id, path, root));
@@ -107,6 +110,7 @@ export class Controller {
     // The relay is installed for every image, but it needs python3 to run. An image that has none is not
     // guessed into: its programs are held the ordinary way, and the operator sees so here, at the start.
     if (!(await this.#ran(id, ["python3", "--version"]))) {
+      if (inGroup) throw new Error(`machine ${id} has no python3, so it cannot run the relay, and no other machine of its group could reach it. Remove it, and start one whose image has python3`);
       console.error(`machine ${id} has no python3, so it cannot run the relay: its programs are held the ordinary way, and none of them is given a guess`);
       for (const path of bundles) await add(path, ca);
       await add("/etc/hosts", `${address} ${sites.join(" ")}\n`);
@@ -118,8 +122,9 @@ export class Controller {
     await fs.write(id, "/etc/undo/site.key", relay.key, { mode: 0o600, ...root });
     await fs.write(id, RELAY, relay.script, { mode: 0o755, ...root });
     for (const path of bundles) await add(path, ca);
-    await add("/etc/hosts", `127.0.0.2 ${sites.filter((site) => !atOnce.includes(site)).join(" ")}\n${atOnce.length ? `${address} ${atOnce.join(" ")}\n` : ""}`);
-    if (!(await this.#ran(id, ["sh", "-c", `nohup python3 ${RELAY} ${address} >>/tmp/undo-relay.log 2>&1 &`]))) {
+    const names = [...sites.filter((site) => !atOnce.includes(site)), ...(inGroup ? group : [])];
+    await add("/etc/hosts", `127.0.0.2 ${names.join(" ")}\n${atOnce.length ? `${address} ${atOnce.join(" ")}\n` : ""}`);
+    if (!(await this.#ran(id, ["sh", "-c", `nohup python3 ${RELAY} ${address}${inGroup ? ` --group=${group.join(",")}` : ""} >>/tmp/undo-relay.log 2>&1 &`]))) {
       throw new Error(`machine ${id} did not start the relay`);
     }
   }

@@ -56,10 +56,11 @@ export function groupDoor(store: Store, group: Group, lines: Lines, { read, repl
   /** A program calls another machine, and its relay waits here for the answer. */
   const says = async (to: string, machine: string, body: Buffer, request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const key = request.headers["x-undo-key"];
-    if (typeof key !== "string" || key === "") return reply(response, 400, { error: "no-key" });
+    const method = request.headers["x-undo-method"];
+    if (typeof key !== "string" || key === "" || typeof method !== "string") return reply(response, 400, { error: "no-key" });
     const binary = !isUtf8(body);
     try {
-      await whenFree(machine, request, { do: "post", machine, key, to, body: body.toString(binary ? "base64" : "utf8"), web: webOf(request, binary, true) });
+      await whenFree(machine, request, { do: "post", machine, key, to, body: body.toString(binary ? "base64" : "utf8"), web: { ...webOf(request, binary, true), method } });
     } catch (error) {
       // The group knows this name, and its machine was not started yet: the relay asks again.
       if (error instanceof Refused && error.code === "not-found") return reply(response, 503, { error: error.code, message: error.message });
@@ -104,6 +105,8 @@ export function groupDoor(store: Store, group: Group, lines: Lines, { read, repl
   };
 
   return async (site: string, whoIs: () => Promise<string | undefined>, request: IncomingMessage, response: ServerResponse): Promise<void> => {
+    // The relay takes this header out of all that it passes on, so a program cannot ask this through it.
+    if (site === HUB && request.headers["x-undo-relay"] !== "1") return reply(response, 403, { error: "not-allowed", message: "only the relay itself asks this" });
     const body = await read(request, site === HUB ? LARGEST_REPLY : undefined);
     const machine = await whoIs();
     if (machine === undefined || !isOpen(machine)) throw new Refused("unknown-machine", "this machine has no open history");

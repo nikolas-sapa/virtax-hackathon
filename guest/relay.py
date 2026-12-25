@@ -95,8 +95,12 @@ class Relay(http.server.BaseHTTPRequestHandler):
         if body is None:
             return self.answer((413, PLAIN, json.dumps({"error": "too-large", "message": f"a request may have {LARGEST} bytes"}).encode()), 0.0)
         own = {name: value for name, value in self.headers.items() if name.lower() not in PASSED_ON and not name.lower().startswith("x-undo")}
-        if not self.headers.get("Host"):
-            return self.answer((400, PLAIN, b""), 0.0)  # it names no website: nothing to ask for it
+        hosts = self.headers.get_all("Host") or []
+        if len(hosts) != 1 or not hosts[0].strip():
+            return self.answer((400, PLAIN, b""), 0.0)  # it names no website, or more than one: nothing to ask for it
+        if hosts[0].split(":")[0].strip().rstrip(".").lower() == HUB:
+            # With our certificate a program could take what is meant for others here, or answer in their place.
+            return self.answer((403, PLAIN, b'{"error": "not-allowed", "message": "only the relay itself asks this"}'), 0.0)
         key = uuid.uuid4().hex  # in memory only, so a copy of this machine asks again with the same one
         print(f"holding what was asked, with the key {key}", file=sys.stderr, flush=True)
         # A program that hangs up while it waits is not asked for again: the request stays held, and the
@@ -158,12 +162,16 @@ class Relay(http.server.BaseHTTPRequestHandler):
         name = self.headers["Host"].split(":")[0].lower()
         # A key of the program's own is for the other machine, as it would be without us. A website's is replaced by ours.
         own = {**own, "X-Undo-Key" if name in GROUP else "Idempotency-Key": key}
+        method = self.command
+        if name in GROUP:
+            # An answer to a HEAD has no body, and in the body is where the gateway says what the other machine said.
+            own["X-Undo-Method"], method = method, "POST"
         while True:
             if gone.is_set():
                 return None, came_at  # nothing is owed to it, and the request stays held for a person
             try:
                 asked = Ask(name, trust)
-                asked.request(self.command, self.path, body=body, headers=own)
+                asked.request(method, self.path, body=body, headers=own)
                 came = asked.getresponse()
                 text, marked, status = came.read(), came.getheader("x-undo"), came.status
                 came_at = time.monotonic()
@@ -227,7 +235,7 @@ def tell_hub(path: str, body: bytes) -> tuple[int, bytes]:
         try:
             # It answers sooner than this. A connection that is dead without a sign is given up.
             asked = Ask(HUB, trust, timeout=60)
-            asked.request("POST", path, body=body, headers={"Content-Type": "application/json"})
+            asked.request("POST", path, body=body, headers={"Content-Type": "application/json", "X-Undo-Relay": "1"})
             came = asked.getresponse()
             text = came.read()
             if came.status < 500:

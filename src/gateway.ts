@@ -87,7 +87,7 @@ const jsonOf = (body: Buffer): string => {
 };
 
 /** Of one connection only, or made anew when it is sent. */
-const NOT_KEPT = new Set(["host", "content-length", "idempotency-key", "x-undo-key", "accept-encoding", "expect", "connection", "keep-alive", "te", "trailer", "transfer-encoding", "upgrade", "proxy-connection"]);
+const NOT_KEPT = new Set(["host", "content-length", "idempotency-key", "x-undo-key", "x-undo-method", "accept-encoding", "expect", "connection", "keep-alive", "te", "trailer", "transfer-encoding", "upgrade", "proxy-connection"]);
 /** The gateway has the credentials. What a program brings of its own goes no further, and into no file of ours. */
 const CREDENTIAL = /(authorization|auth|cookie|key|token|secret|password)$/;
 
