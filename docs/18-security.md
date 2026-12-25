@@ -46,6 +46,16 @@ included, and one agent may ask 10,000 times, each of its machines 16 at once.
   where its owner can.
 - It costs money, and only the company's own spending limit stops that.
 
+## Machines that talk to each other
+
+Added on 25 December, for [#96](https://github.com/nikolas-sapa/virtax-hackathon/issues/96). In a [group](19-a-belief-that-spread.md) the machines still cannot reach each other: what
+one says goes through the gateway, and only to a name that the gateway was set up with.
+
+- **The gateway keeps what they say, passwords and cookies included.** What a program sends to a website loses its credentials, as before. Do not use a real one
+  from outside between the machines. The ledger can be read by root only, and no command shows what was said.
+- **An ordinary program in a machine cannot read what is meant for another one there, or answer in its place.** An automatic review of our code found that it could,
+  through our own relay, before this was on `main`. The relay now refuses it, and so does the gateway, and a test tries it. Root in a machine can do it, for its own machine only.
+
 ## If the key to virtax leaks
 
 It is the key in `.virtax/.virtax-state/api-key`. Virtax has no smaller keys: its documentation says that

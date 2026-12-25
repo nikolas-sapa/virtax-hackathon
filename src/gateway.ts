@@ -387,6 +387,8 @@ if (import.meta.main) {
   }
   for (const [name, port] of Object.entries(group)) {
     if (name in routes || name === HUB || name !== name.toLowerCase()) throw new Error(`${name} cannot be the name of a machine: it stands for something else, or has capitals`);
+    // Else no program would believe us under that name, and nobody would hear why.
+    if (!sites.cert || new X509Certificate(sites.cert).checkHost(name) === undefined) throw new Error(`the certificate is not for the machine ${name}: in GROUP, write each name in quotes`);
     if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error(`the machine ${name} needs the port that its program listens on, not ${port}`);
   }
   // What machines of a group say to each other is kept here, passwords included.

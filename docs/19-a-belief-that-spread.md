@@ -1,7 +1,8 @@
 # 19 — When a false belief has spread
 
-**Planned on 25 December 2026, and agreed on by the team that day. Only the rules are built:** the ledger follows them, in [`src/ledger.ts`](../src/ledger.ts), and
-[`test/group.test.ts`](../test/group.test.ts) tests them without any machine. No message goes from one machine to another yet. What works is in
+**Planned on 25 December 2026, and agreed on by the team that day. Built so far, and tested on one computer without virtax:** the rules, in
+[`src/ledger.ts`](../src/ledger.ts), and the messages, in [`src/group.ts`](../src/group.ts) and [`guest/relay.py`](../guest/relay.py). The watcher does not put a group
+back yet, and no real machine has talked to another. What works is in
 [doc 15](15-guess-and-rewind.md), and stays our entry until this has passed its tests. The work is in [#94](https://github.com/nikolas-sapa/virtax-hackathon/issues/94).
 
 ## The idea
@@ -64,7 +65,7 @@ They join [those of the spec](11-project-spec.md#the-promise) when the tests hol
 | Step | What must happen | Issue |
 |---|---|---|
 | The rules | Random histories of several machines with a crash possible at every step, and each of the five faults noticed. **Done on 25 December:** 72,000 histories of three and four machines, with 155,000 machines put back and 121,000 crashes, and no broken promise | [#95](https://github.com/nikolas-sapa/virtax-hackathon/issues/95) |
-| Messages | Two relays and one gateway on one computer, killed at each step: nothing lost, nothing twice | [#96](https://github.com/nikolas-sapa/virtax-hackathon/issues/96) |
+| Messages | Two relays and one gateway on one computer, killed at each step: nothing lost, nothing twice. **Done on 25 December** ([`test/messages.test.ts`](../test/messages.test.ts)) | [#96](https://github.com/nikolas-sapa/virtax-hackathon/issues/96) |
 | Going back | Three machines, with the watcher and the undo killed on the way | [#97](https://github.com/nikolas-sapa/virtax-hackathon/issues/97) |
 | A real virtax | Three go back and a fourth keeps counting. The end is one that a run could have had in which everybody waited. **Once by the evening of 27 December, or we submit what is on `main`** | [#98](https://github.com/nikolas-sapa/virtax-hackathon/issues/98) |
 | Ten times | The same mistake handled three ways: an error, the whole group put back, and ours | [#99](https://github.com/nikolas-sapa/virtax-hackathon/issues/99) |
@@ -77,8 +78,11 @@ They join [those of the spec](11-project-spec.md#the-promise) when the tests hol
 
 - **"Could have heard" is more than "heard".** We follow machines, not thoughts. Once the warehouse may believe something false, all whom it answers count too, also about something else. That is
   the price of not changing the programs.
-- **Only HTTP and HTTPS through the gateway.** Machines that share a network with an open connection to a database are not covered. Put the database in the same machine.
+- **Only HTTPS through the gateway.** The answer comes whole, 256 KiB at most: no streams and no WebSockets. Machines that share a network with an open connection to a database are not covered. Put the database in the same machine.
 - **One server.** The ledger is a file on it.
+- **Passwords between the machines are written down.** A program may ask another for a password or a cookie, as it would without us, so these are passed on, and kept in the
+  ledger with the rest of the message, or it could not be given again after a crash. Only root on the server can read that file, and no command shows them.
+- **A program that is called twice.** If somebody kills the relay in a machine, it forgets which messages it was working on, and asks for them again.
 - **It costs saves.** A guess that goes through three machines needs at least three, one after the other.
 - **What an AI asks its own model has left,** as [today](18-security.md#the-hole-for-an-agents-model), false beliefs included.
 - **A person writes the rule for each guess,** as today.

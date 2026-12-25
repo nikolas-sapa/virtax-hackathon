@@ -30,7 +30,7 @@ cd "$(dirname "$0")/.."
 read -ra sites <<<"${SITES:-}"
 [ -n "${GROUP:-}" ] || GROUP="{}"
 # Their names, for the certificate. The gateway itself is undo.internal to them.
-mapfile -t group < <(python3 -c 'import sys, tomllib; print(*tomllib.loads("group = " + sys.argv[1])["group"], sep="\n")' "$GROUP" | grep .)
+mapfile -t group < <(grep -oE '"[^"]+"[[:space:]]*=' <<<"$GROUP" | cut -d'"' -f2)
 [ ${#group[@]} = 0 ] || group+=(undo.internal)
 names=("${sites[@]}" "${group[@]}")
 GATEWAY=10.64.255.200
