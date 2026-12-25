@@ -114,7 +114,8 @@
     }));
   }
 
-  const because = ({ name, by, why }) => (by === "bank" ? `The bank refused the payment for ${name}: ${why}` : `A person said no for ${name}: ${why}`);
+  const WHO = { bank: "the bank", mail: "the mail company", person: "a person" };
+  const because = ({ name, by, why }) => `${{ bank: "The bank refused the payment for", mail: "The mail company refused the e-mail to", person: "A person said no for" }[by]} ${name}: ${why}`;
   const forgot = (count) => (count ? `The AI forgets the ${many(count, "request")} that it made after that.` : "The AI had made no request after that.");
   function headline({ phase, waits, backs, paid, mails, agree, rows }) {
     if (phase === "not started") return ["Waiting for the job to start", rows.length ? `${many(rows.length, "customer")} paid twice by mistake. An AI has to pay each back, and write to them.` : ""];
@@ -134,7 +135,8 @@
     seen = backs.length;
     rowsFor(rows);
     rows.forEach(({ believes, really, waits }, at) => {
-      const after = wentBack ? (rows.length - 1 - at) * STEP : undefined;
+      // Its machine is gone a moment before the one that goes on in its place is there: the AI forgets at the first of the two.
+      const after = wentBack || phase === "going back" ? (rows.length - 1 - at) * STEP : undefined;
       const [[paidInside, mailInside], [paidOutside, mailOutside]] = cells[at];
       put(mailInside, letters(believes), after);
       put(paidInside, money(believes, waits, true), after === undefined ? undefined : after + STEP / 2);
@@ -147,7 +149,7 @@
     $("title").textContent = title;
     $("more").textContent = more;
     $("says").textContent = says && `The AI says: “${says}”`;
-    $("backs").textContent = backs.length ? `It went back ${backs.length === 1 ? "once" : many(backs.length, "time")}: ${backs.map(({ name, by }) => `${name} (${by === "bank" ? "the bank" : "a person"} said no)`).join(", ")}` : "";
+    $("backs").textContent = backs.length ? `It went back ${backs.length === 1 ? "once" : many(backs.length, "time")}: ${backs.map(({ name, by }) => `${name} (${WHO[by]} said no)`).join(", ")}` : "";
     $("sums").textContent = paid + mails ? `${many(paid, "payment")} made, ${many(mails, "e-mail")} sent` : "They have heard nothing";
   }
 

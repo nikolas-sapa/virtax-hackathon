@@ -58,7 +58,7 @@ jobs:
         if: matrix.test == '12-real-job'
         timeout-minutes: 12
         run: |
-          demo/job.sh
+          RESULTS=$PWD/.results/demo demo/job.sh
           ! curl -s -m 2 http://127.0.0.1:8090/ >/dev/null || { echo "the screen is still running"; exit 1; }
       - name: The first demo with one command, on a server that has been used
         if: matrix.test == '09-declined'

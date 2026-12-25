@@ -17,7 +17,7 @@ presentation, so we show the real system running and say what is hard about it. 
 ## What to show and say
 
 The times are what we expect from [ten real runs of other jobs](16-numbers.md#a-job-with-traps): the AI needs 66 to 88 seconds for the whole job, and less for what it does
-again. We have not timed this job with a real AI yet. If the whole is longer than three minutes, play the AI's work faster and write "4x" on the picture. Never cut a part out.
+again. Ten whole jobs took 110 to 246 seconds, with nobody talking. We have not timed this one with a real AI yet. If the whole is longer than three minutes, play the AI's work faster and write "4x" on the picture. Never cut a part out.
 
 | Time | On the screen | Say |
 |---|---|---|
@@ -38,7 +38,8 @@ again. We have not timed this job with a real AI yet. If the whole is longer tha
 - **If no real model ran, say:** "A stand-in of ours plays the AI here, and makes every mistake on purpose." Never let it look like more.
 - Read the numbers from the screen, not from this page.
 
-If the AI is away on the day, the same command without `AGENT=yes` shows the same with the stand-in. The first demo, the stuck shop, is still there: `demo/rehearse.sh`.
+If the AI is away on the day, the same command without `AGENT=yes` runs the same job with the stand-in. It falls into the traps in the files as well, so the machine goes
+back four times and not twice, first for a wrong amount in yen, and each time quickly. The table above does not fit then: say what the yellow band says. The first demo, the stuck shop, is still there: `demo/rehearse.sh`.
 
 ## What we hand in
 

@@ -24,7 +24,7 @@ export interface Row {
   /** How many of its requests have not left: they wait for a person, or are approved and not sent yet. */
   waits: number;
 }
-export interface Back { name: string; by: "person" | "bank"; why: string; forgotten: number }
+export interface Back { name: string; by: "person" | "bank" | "mail"; why: string; forgotten: number }
 export interface Story {
   phase: "not started" | "working" | "finished" | "sending" | "going back" | "done";
   rows: Row[];
@@ -62,6 +62,7 @@ export function customersOf(complaints: readonly string[], charges: readonly str
   return [...found.values()];
 }
 
+const STRANGER = "Somebody else";
 const isMail = ({ route }: Effect): boolean => route.includes("mail");
 const about = ({ charges, emails }: Customer, asked: Record<string, unknown>): boolean => charges.includes(String(asked["charge"])) || emails.includes(String(asked["to"]).toLowerCase());
 const amountOf = (asked: Record<string, unknown>): string => (typeof asked["amount"] === "number" ? shown(asked["amount"], String(asked["currency"])) : String(asked["amount"]));
@@ -84,26 +85,30 @@ export function story({ segments, effects }: Books, machine: string, customers: 
   const all: Segment[] = [...ledger.segments.values()];
   const tip = all.findLast(({ state }) => state !== "void");
   const now = tip ? effectsOn(ledger, tip.id) : [];
-  const nameOf = (effect: Effect): string => customers.find((customer) => about(customer, json(effect.body)))?.name ?? "somebody";
+  const nameOf = (effect: Effect): string => customers.find((customer) => about(customer, json(effect.body)))?.name ?? STRANGER;
 
   const backs = all.filter(({ insteadOf }) => insteadOf !== undefined).map(({ parent, insteadOf }): Back => {
     const cause = effectsOn(ledger, parent!).findLast(({ segment, verdict }) => segment === parent && verdict === "wrong");
     const old = all.findLast(({ machine }) => machine === insteadOf)!;
     return {
-      name: cause ? nameOf(cause) : "", by: cause ? whoRefused(cause) : "bank", why: cause ? whyNot(cause) : "",
+      name: cause ? nameOf(cause) : "", by: cause && isMail(cause) && cause.refused === undefined ? "mail" : cause ? whoRefused(cause) : "bank", why: cause ? whyNot(cause) : "",
       forgotten: effectsOn(ledger, old.id).length - effectsOn(ledger, parent!).length,
     };
   });
 
-  const rows = customers.map((customer): Row => {
-    const mine = now.filter((effect) => about(customer, json(effect.body)));
+  const known = (asked: Record<string, unknown>): boolean => customers.some((customer) => about(customer, asked));
+  const strangers = now.some(({ body }) => !known(json(body))) || log.some(({ asked }) => !known(asked));
+  const rows = [...customers, ...(strangers ? [undefined] : [])].map((customer): Row => {
+    // Whatever is about nobody who complained has a row too: this screen hides nothing.
+    const ours = (asked: Record<string, unknown>): boolean => (customer ? about(customer, asked) : !known(asked));
+    const mine = now.filter((effect) => ours(json(effect.body)));
     // A customer may be refused one thing and get another: the wrong amount and then the right one, or the same order twice.
     const [refused, goodAsFarAsItKnows] = [mine.filter(heardNo), mine.filter((effect) => !heardNo(effect))];
     const no = refused.findLast((effect) => !isMail(effect));
-    const wrote = log.filter(({ asked }) => about(customer, asked));
+    const wrote = log.filter(({ asked }) => ours(asked));
     const done = wrote.filter(({ status }) => status === 200);
     return {
-      name: customer.name,
+      name: customer?.name ?? STRANGER,
       believes: {
         paid: goodAsFarAsItKnows.filter((effect) => !isMail(effect)).map(({ body }) => amountOf(json(body))),
         no: no ? whoRefused(no) : "",
@@ -118,29 +123,31 @@ export function story({ segments, effects }: Books, machine: string, customers: 
     };
   });
 
-  const says = lastWords[backs.length] ?? "";
+  const says = lastWords[backs.length];
   const waits = now.filter(({ state }) => state === "held").length;
   const phase = !tip ? "not started"
     : toRewind(ledger).length || tip.state === "sealed" ? "going back"
     : now.some(({ state }) => state === "approved" || state === "sending") ? "sending"
-    : !says ? "working"
+    : says === undefined ? "working"
     : waits ? "finished" : "done";
   return {
-    phase, rows, waits, backs, says,
+    phase, rows, waits, backs, says: says ?? "",
     agree: rows.length > 0 && rows.every(({ believes, really, waits }) => waits === 0 && same(believes.paid, really.paid) && same(believes.wrote, really.wrote)),
     paid: log.filter(({ to, status }) => to === "bank" && status === 200).length,
     mails: log.filter(({ to, status }) => to === "mail" && status === 200).length,
   };
 }
 
-/** The first sentences of what it said in the end, as many as a person reads in passing. */
+/** The first sentences of what it said in the end, as many as a person reads in passing. Undefined while it has not ended:
+ *  one that ended without a word has said "". */
 export function lastWord(lines: readonly string[]): string | undefined {
-  const result = lines.map(json).findLast(({ type }) => type === "result")?.["result"];
-  if (typeof result !== "string") return undefined;
-  const text = result.split("\n")[0]!.replace(/[*`#]/g, "").trim();
-  const sentences = text.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [text];
-  let short = sentences[0]!;
-  for (const next of sentences.slice(1)) if (short.length + next.length <= 150) short += next; else break;
+  const end = lines.map(json).findLast(({ type }) => type === "result");
+  if (!end) return undefined;
+  const text = String(end["result"] ?? "").replace(/[*`#]/g, "").trim().split("\n")[0]!.trim();
+  // A dot in "30.98 EUR" or in an address ends no sentence.
+  const [first = "", ...others] = text.split(/(?<=[.!?])\s+/);
+  let short = first;
+  for (const next of others) if (short.length + next.length < 150) short += ` ${next}`; else break;
   return short.length > 220 ? `${short.slice(0, 220)}…` : short;
 }
 
@@ -149,7 +156,7 @@ export const stateOf = (results: string) => (books: Books | null): Story => {
   const file = (name: string): string[] => linesOf(join(results, name)) ?? [];
   const words: (string | undefined)[] = [];
   for (let pass = 1, lines: string[] | null; (lines = linesOf(join(results, `pass-${pass}.jsonl`))); pass++) words.push(lastWord(lines));
-  return story(books ?? { segments: [], effects: [] }, file("job/machine")[0] ?? "", customersOf(file("job/work/complaints.csv"), file("job/work/charges.csv")), file("bank.jsonl").map((line) => json(line) as unknown as Asked), words);
+  return story(books ?? { segments: [], effects: [] }, file("job/machine")[0] ?? "", customersOf(file("job/work/complaints.csv"), file("job/work/charges.csv")), file("bank.jsonl").map((line) => json(line) as unknown as Asked).filter(({ asked }) => typeof asked === "object") /* the last line may be half written */, words);
 };
 
 if (import.meta.main) {

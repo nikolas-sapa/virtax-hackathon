@@ -96,6 +96,29 @@ test("two sides that differ in the end are not called the same", (t) => {
   assert.deepEqual([phase, agree], ["done", false]);
 });
 
+test("what is about nobody who complained is shown, and a refused e-mail is not called a payment", (t) => {
+  const home = folder(t);
+  const { play, books, log } = job(SEED, home);
+  for (const _ of play());
+  const stray = { to: "bank", asked: { charge: "ch_unknown", amount: 100, currency: "EUR" }, status: 200 };
+  writeFileSync(join(home, "bank.jsonl"), `${[...log, stray].map((each) => JSON.stringify(each)).join("\n")}\n{"to":"mail","ask`);
+  const seen = stateOf(home)(books());
+  assert.deepEqual([seen.agree, row(seen, "Somebody else").really.paid], [false, ["1.00 EUR"]], "and half a line is no line yet");
+
+  const segments = [{ id: "cp_1", parent: null, machine: "a", state: "sealed" }, { id: "cp_2", parent: "cp_1", machine: "a", state: "void" }, { id: "cp_3", parent: "cp_1", machine: "b", state: "open", insteadOf: "a" }] as const;
+  const mail = { id: "eff_1", segment: "cp_1", machine: "a", route: "api.mail.example", body: '{"to":"ada@x"}', guess: "{}", state: "rejected", verdict: "wrong", told: true, answer: '400 {"reason":"no text"}' } as const;
+  const { backs } = story({ segments: [...segments], effects: [mail] }, "a", [{ name: "Ada", charges: [], emails: ["ada@x"] }], [], []);
+  assert.deepEqual(backs, [{ name: "Ada", by: "mail", why: "no text", forgotten: 0 }]);
+});
+
+test("one that ends without a word has ended all the same", (t) => {
+  const home = folder(t);
+  const { play, books } = job(SEED, home);
+  for (const step of play()) if (step === "has finished") break;
+  writeFileSync(join(home, "pass-1.jsonl"), '{"type":"result","subtype":"error_max_turns"}\n');
+  assert.deepEqual([stateOf(home)(books()).phase, stateOf(home)(books()).says], ["finished", ""]);
+});
+
 test("a customer who complained from two addresses and by either charge is one", () => {
   const charges = ["time,charge,order,email,amount,currency", "t,ch_1,A-1,ada@x,1.00,EUR", "t,ch_2,A-1,ada@x,1.00,EUR", "t,ch_3,A-2,bo@x,1.00,EUR"];
   assert.deepEqual(customersOf(["name,email,charge", "Ada,ada@x,ch_1", "Bo,bo@x,ch_3", "Ada,ada@work,ch_2"], charges), [
@@ -110,6 +133,9 @@ test("its last word is short, without its markup, and only there once it has end
   assert.equal(lastWord([]), undefined);
   assert.equal(lastWord(['{"type":"system"}', '{"type":"resu']), undefined, "half a line is no last word");
   assert.equal(said("**All** eight have their money back. The bank refused `none`.\n\n| a | table |"), "All eight have their money back. The bank refused none.");
+  assert.equal(said("\n\nI paid 30.98 EUR to Ivo Marek. All done."), "I paid 30.98 EUR to Ivo Marek. All done.");
+  assert.equal(said("Wrote to ada.novak@customers.example. Finished."), "Wrote to ada.novak@customers.example. Finished.");
+  assert.equal(lastWord(['{"type":"result","subtype":"error_max_turns"}']), "", "it has ended, without a word");
   assert.equal(said("I paid 30.98 EUR to Ivo"), "I paid 30.98 EUR to Ivo");
   assert.equal(said(`One. ${"b".repeat(200)}.`), "One.");
   assert.equal(said("c".repeat(400))!.length, 221);
