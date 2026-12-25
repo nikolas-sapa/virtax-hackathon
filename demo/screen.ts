@@ -55,30 +55,38 @@ export function view(segments: readonly Segment[], effects: readonly Effect[]): 
   return { checkpoint: from.id, label: from.label ?? "", copies };
 }
 
-export function screen(ledger: () => Promise<{ segments: Segment[]; effects: Effect[] }>, log: string): RequestListener {
-  const page = readFileSync(new URL("screen.html", import.meta.url));
-  let last: { view: View | null; at: string } = { view: null, at: "" };
+export interface Books { segments: Segment[]; effects: Effect[] }
+export const linesOf = (file: string): string[] | null => (existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : null);
+
+/** Serves a page, and at /state what `state` makes of the ledger as it was when the gateway last answered. */
+export function served(page: URL, ledger: () => Promise<Books>, state: (books: Books | null) => object): RequestListener {
+  const html = readFileSync(page);
+  let books: Books | null = null, at = "";
   return async (request, response) => {
     // Another website whose name leads here must not read what customers owe.
     const named = /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(request.headers.host ?? "");
     if (!named || request.method !== "GET") return void response.writeHead(403).end();
     if (request.url === "/") {
       response.setHeader("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'");
-      return void response.setHeader("content-type", "text/html; charset=utf-8").end(page);
+      return void response.setHeader("content-type", "text/html; charset=utf-8").end(html);
     }
     if (request.url !== "/state") return void response.writeHead(404).end();
     let trouble = "";
     try {
-      const { segments, effects } = await ledger();
-      last = { view: view(segments, effects), at: new Date().toISOString() };
+      books = await ledger();
+      at = new Date().toISOString();
     } catch (error) {
-      // The demo kills the gateway. The log goes on without it, and the page says that the rest is old.
+      // The demo kills the gateway. The logs go on without it, and the page says that the rest is old.
       trouble = (error as Error).message;
     }
-    const lines = (file: string): string[] | null => (existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : null);
-    response.setHeader("content-type", "application/json").setHeader("cache-control", "no-store").end(JSON.stringify({ ...last, trouble, paid: lines(log), declined: lines(`${log}.declined`) ?? [] }));
+    response.setHeader("content-type", "application/json").setHeader("cache-control", "no-store").end(JSON.stringify({ ...state(books), at, trouble }));
   };
 }
+
+export const screen = (ledger: () => Promise<Books>, log: string): RequestListener =>
+  served(new URL("screen.html", import.meta.url), ledger, (books) => ({ view: books && view(books.segments, books.effects), paid: linesOf(log), declined: linesOf(`${log}.declined`) ?? [] }));
+
+export const SOCKET = process.env["UNDO_SOCKET"] ?? "/var/lib/virtax/services/host/undo/operator.sock";
 
 if (import.meta.main) {
   const [log, port = "8090"] = process.argv.slice(2);
@@ -86,6 +94,6 @@ if (import.meta.main) {
     console.error("sudo node demo/screen.ts LOG [PORT]");
     process.exit(2);
   }
-  const gateway = operator(process.env["UNDO_SOCKET"] ?? "/var/lib/virtax/services/host/undo/operator.sock");
+  const gateway = operator(SOCKET);
   createServer(screen(() => gateway.ledger(), log)).listen(Number(port), "127.0.0.1", () => console.log(`http://127.0.0.1:${port}`));
 }

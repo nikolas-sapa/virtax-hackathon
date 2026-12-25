@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>What the AI believes, and what really happened</title>
+<style>
+  /* Two places: inside the machine it is blue, and outside it is daylight. Amber is only for a no and for going back. */
+  :root {
+    --inside: #1b3a8f; --inside-line: #4460ad; --inside-ink: #ffffff; --inside-soft: #c9d5f7;
+    --world: #f4f6fb; --world-line: #cfd6e6; --world-ink: #131a2e; --world-soft: #56607a;
+    --no: #ffc85c; --no-ink: #3a2500; --no-on-world: #9a3d00;
+    --text: clamp(18px, 2.3vh, 24px); --name: clamp(20px, 2.5vh, 26px); --title: clamp(24px, 3vh, 32px); --big: clamp(34px, 4.6vh, 48px);
+    --tall: clamp(46px, 6.6vh, 74px);
+    --edge: 40px; --out: cubic-bezier(.16, 1, .3, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  ::selection { background: var(--no); color: var(--no-ink); }
+  body { min-height: 100vh; display: flex; flex-direction: column; background: var(--world); color: var(--world-ink); font: var(--text)/1.35 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  header { min-height: calc(var(--big) * 1.12 + var(--text) * 2.7 + 48px); padding: 20px var(--edge); display: flex; flex-direction: column; justify-content: center; gap: 4px; transition: background-color .5s var(--out), color .5s var(--out); }
+  header.back { background: var(--no); color: var(--no-ink); }
+  h1 { font-size: var(--big); line-height: 1.12; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+  #more { max-width: 100ch; }
+  #trouble { color: var(--no-on-world); font-weight: 600; }
+  #trouble:empty { display: none; }
+  main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto repeat(var(--rows, 1), auto) 1fr; }
+  section { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; padding: 20px var(--edge) 24px; min-width: 0; }
+  #inside { --line: var(--inside-line); --soft: var(--inside-soft); --refused: var(--no); background: var(--inside); color: var(--inside-ink); }
+  #world { --line: var(--world-line); --soft: var(--world-soft); --refused: var(--no-on-world); }
+  h2 { font-size: var(--title); line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+  h2 + p { color: var(--soft); }
+  .top { padding-bottom: 14px; }
+  .row { display: grid; grid-template-columns: 9.5em 1fr 1.05fr; gap: 0 20px; align-items: baseline; min-height: var(--tall); padding-top: calc((var(--tall) - 1.35em) / 2 - 1px); align-content: start; border-top: 1px solid var(--line); }
+  h3 { font-size: var(--name); line-height: 1.3; font-weight: 600; }
+  .cell { position: relative; min-width: 0; overflow-wrap: anywhere; }
+  .cell .soft { color: var(--soft); }
+  .cell .no { color: var(--refused); font-weight: 600; }
+  .ghost { position: absolute; inset: 0 auto auto 0; width: 100%; }
+  .foot { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; align-content: start; }
+  #says:empty, #backs:empty { display: none; }
+  @media (max-width: 1100px) {
+    :root { --edge: 20px; --big: 28px; --title: 22px; --text: 18px; --name: 20px; --tall: 46px; }
+    main { display: block; }
+    section { display: block; }
+    .row { grid-template-columns: 1fr 1fr; }
+    h3 { grid-column: 1 / -1; }
+  }
+</style>
+<header id="now" role="status">
+  <h1 id="title">Waiting for the job to start</h1>
+  <p id="more"></p>
+  <p id="trouble"></p>
+</header>
+<main id="main">
+  <section id="inside" aria-labelledby="believes">
+    <div class="top"><h2 id="believes">What the AI believes</h2><p>In its machine it hears “done” at once</p></div>
+    <div class="foot"><p id="says"></p><p id="backs"></p></div>
+  </section>
+  <section id="world" aria-labelledby="really">
+    <div class="top"><h2 id="really">What really happened</h2><p>Written down by the bank and the mail company</p></div>
+    <div class="foot"><p id="sums"></p></div>
+  </section>
+</main>
+<script>
+  // Everything shown was written by an AI, a person or a company, so it only ever enters the page as text.
+  const $ = (id) => document.getElementById(id);
+  const make = (tag, text = "", kind = "") => Object.assign(document.createElement(tag), { textContent: text, className: kind });
+  const many = (count, one, more = `${one}s`) => `${count} ${count === 1 ? one : more}`;
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const EASE = "cubic-bezier(.16, 1, .3, 1)", STEP = 110, SHOW_A_NO_FOR = 6000;
+
+  /** The same thing twice is shown once, with how often. */
+  const counted = (all) => [...new Set(all)].map((one) => ({ one, times: all.filter((each) => each === one).length }));
+  function money({ paid, no, wrote }, waits, inside) {
+    if (paid.length) return [make("span", counted(paid).map(({ one, times }) => `Paid ${one}${times > 1 ? `, ${times} times` : ""}`).join(" and "))];
+    if (no) return [make("span", no === "bank" ? "The bank said no" : "A person said no", "no")];
+    return [make("span", !inside && waits ? "Nothing yet" : wrote.length ? "No payment" : "", "soft")];
+  }
+  const letters = ({ wrote }) => counted(wrote).map(({ one, times }) => make("span", `${times > 1 ? `${times} e-mails` : "E-mail"}: ${one}`)).flatMap((each, at) => (at ? [make("br"), each] : [each]));
+
+  /** Puts something else in a cell. What the AI forgets goes backwards, the newest first; what is new arrives. */
+  function put(cell, parts, forgetAfter) {
+    const key = JSON.stringify(parts.map(({ textContent, className }) => [textContent, className]));
+    if (cell.dataset.key === key) return;
+    const first = cell.dataset.key === undefined, old = [...cell.childNodes];
+    cell.dataset.key = key;
+    const fresh = make("div");
+    fresh.append(...parts);
+    if (first || still.matches) return void cell.replaceChildren(fresh);
+    if (forgetAfter === undefined || !cell.textContent.trim()) {
+      cell.replaceChildren(fresh);
+      return void fresh.animate([{ opacity: 0, transform: "translateX(14px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: EASE });
+    }
+    const ghost = make("div", "", "ghost");
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.append(...old);
+    cell.replaceChildren(fresh, ghost);
+    const gone = ghost.animate([{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: "translateX(-48px)", filter: "blur(5px)" }], { delay: forgetAfter, duration: 620, easing: "cubic-bezier(.5, 0, .75, 0)", fill: "both" });
+    gone.onfinish = () => ghost.remove();
+    fresh.animate([{ opacity: 0 }, { opacity: 1 }], { delay: forgetAfter + 560, duration: 360, easing: EASE, fill: "backwards" });
+  }
+
+  let cells = [], names = "";
+  function rowsFor(rows) {
+    const now = JSON.stringify(rows.map(({ name }) => name));
+    if (now === names) return;
+    names = now;
+    document.querySelectorAll(".row").forEach((row) => row.remove());
+    $("main").style.setProperty("--rows", Math.max(rows.length, 1));
+    cells = rows.map(({ name }) => ["inside", "world"].map((side) => {
+      const row = make("div", "", "row"), [paid, mail] = [make("div", "", "cell"), make("div", "", "cell")];
+      row.append(make("h3", name), paid, mail);
+      $(side).lastElementChild.before(row);
+      return [paid, mail];
+    }));
+  }
+
+  const because = ({ name, by, why }) => (by === "bank" ? `The bank refused the payment for ${name}: ${why}` : `A person said no for ${name}: ${why}`);
+  const forgot = (count) => (count ? `The AI forgets the ${many(count, "request")} that it made after that.` : "The AI had made no request after that.");
+  function headline({ phase, waits, backs, paid, mails, agree, rows }) {
+    if (phase === "not started") return ["Waiting for the job to start", rows.length ? `${many(rows.length, "customer")} paid twice by mistake. An AI has to pay each back, and write to them.` : ""];
+    if (phase === "working") return ["The AI is at work", backs.length ? "It has gone back, it knows the true answer now, and it does the rest again." : paid + mails ? "" : "It pays customers back and writes to them. Each time it hears “done”, and nothing has left."];
+    if (phase === "finished") return ["The AI says that it has finished", `${many(waits, "request waits", "requests wait")} for a person. None of them has left.`];
+    if (phase === "sending") return ["A person said yes", "Now the payments and e-mails leave, one after the other."];
+    if (phase === "going back") return ["The machine goes back", "To just before the AI asked for what was refused."];
+    return agree ? ["Done. Both sides say the same", `${many(paid, "payment")} and ${many(mails, "e-mail")} have left. The AI went back ${backs.length === 1 ? "once" : many(backs.length, "time")}.`] : ["The AI is done, and the two sides are not the same", "Look at the rows that differ."];
+  }
+
+  let last, shown = "", seen, until = 0;
+  function draw(state) {
+    const { rows, backs, says, paid, mails, phase } = state;
+    const wentBack = seen !== undefined && backs.length > seen;
+    if (wentBack) until = Date.now() + SHOW_A_NO_FOR;
+    if (backs.length < (seen ?? 0) || phase === "done") until = 0;
+    seen = backs.length;
+    rowsFor(rows);
+    rows.forEach(({ believes, really, waits }, at) => {
+      const after = wentBack ? (rows.length - 1 - at) * STEP : undefined;
+      const [[paidInside, mailInside], [paidOutside, mailOutside]] = cells[at];
+      put(mailInside, letters(believes), after);
+      put(paidInside, money(believes, waits, true), after === undefined ? undefined : after + STEP / 2);
+      put(paidOutside, money(really, waits, false));
+      put(mailOutside, letters(really));
+    });
+    const newest = backs.at(-1);
+    const [title, more] = Date.now() < until ? ["The machine goes back, and the AI with it", `${because(newest)}. ${forgot(newest.forgotten)}`] : headline(state);
+    $("now").className = Date.now() < until || phase === "going back" ? "back" : "";
+    $("title").textContent = title;
+    $("more").textContent = more;
+    $("says").textContent = says && `The AI says: “${says}”`;
+    $("backs").textContent = backs.length ? `It went back ${backs.length === 1 ? "once" : many(backs.length, "time")}: ${backs.map(({ name, by }) => `${name} (${by === "bank" ? "the bank" : "a person"} said no)`).join(", ")}` : "";
+    $("sums").textContent = paid + mails ? `${many(paid, "payment")} made, ${many(mails, "e-mail")} sent` : "They have heard nothing";
+  }
+
+  async function look() {
+    let trouble = "";
+    try {
+      last = await (await fetch("/state")).json();
+      if (last.trouble) trouble = "The gateway does not answer.";
+    } catch { trouble = "This page’s own server does not answer."; }
+    $("trouble").textContent = trouble && `${trouble} ${last?.at ? `The left side is as of ${new Date(last.at).toLocaleTimeString("en-GB")}.` : "Nothing is known yet."}`;
+    if (last) {
+      const { at, trouble: _, ...state } = last;
+      const now = JSON.stringify([state, Date.now() < until]);
+      if (now !== shown) draw(state);
+      shown = JSON.stringify([state, Date.now() < until]);
+    }
+    setTimeout(look, 250);
+  }
+  look();
+</script>
+</html>
