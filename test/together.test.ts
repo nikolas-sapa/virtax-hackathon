@@ -94,7 +94,7 @@ async function setUp(t: TestContext, routes: Routes = {}) {
         life.over = true;
         await never;
       };
-      const watcher = new Watcher(held(mine, life), new Controller(held(client, life), held(mine, life), { takeOver: 150, at }), (line) => did.push(line), 100, 150);
+      const watcher = new Watcher(held(mine, life), new Controller(held(client, life), held(mine, life), { takeOver: 400, at }), (line) => did.push(line), 100, 400);
       const doing = new Set<Promise<void>>();
       while (!life.over && !idle) {
         assert.ok(performance.now() < over, `the watcher does not come to rest: ${JSON.stringify(await gateway.guesses())}`);
@@ -125,7 +125,7 @@ async function setUp(t: TestContext, routes: Routes = {}) {
     assert.deepEqual((await client.machine.list()).map(({ id }) => id as string).sort(), NAMES.map(now).sort(), "one machine for each name, and no other is left");
     assert.equal((await client.network.list()).length, NAMES.length, "and no network");
   };
-  return { client, controller, store, ledger, gateway, first, now, segmentOf, give, watch, ask, say, heard, tidy, did, struck: () => struck, socket };
+  return { client, controller, store, ledger, gateway, first, now, segmentOf, give, watch, ask, say, heard, tidy, did, struck: () => struck, socket, home };
 }
 
 /** The payment that is guessed spreads to three machines. The counter was served before that. */
@@ -231,11 +231,11 @@ for (const trouble of [{ kill: "checkpoint-captured" }, { lose: "close-gate" }, 
   await wentBack(all, story);
 });
 
-for (const lose of ["undo", "bind", "restored"]) test(`the gateway dies right after it has written down: ${lose}`, async (t) => {
+for (const how of ["lose", "miss"]) for (const command of ["undo", "bind", "restored"]) test(how === "lose" ? `the answer of the gateway is lost, after it has written down: ${command}` : `the gateway is not there when it is told: ${command}`, async (t) => {
   const all = await setUp(t);
   const story = await spread(all);
   wrong(all, story.pay);
-  await all.watch({ lose, time: 2 });
+  await all.watch({ [how]: command, time: 2 });
   assert.equal(all.struck(), 1);
   await wentBack(all, story);
 });
@@ -320,23 +320,60 @@ test("a machine that goes back while it is saved leaves no save behind that nobo
 const typed = (socket: string) => (...words: string[]): Promise<{ status: unknown; out: string; err: string }> =>
   new Promise((done) => execFile(process.execPath, [join(import.meta.dirname, "../src/cli.ts"), ...words], { env: { PATH: process.env["PATH"], UNDO_SOCKET: socket } }, (error, out, err) => done({ status: error ? error.code : 0, out, err })));
 
-test("one yes for the group: what the others are built on leaves first, on whichever machine it is", async (t) => {
+test("one yes for the group: what the others are built on leaves first, with an id that nobody knew yet", async (t) => {
   const arrived: string[] = [];
   const world = createServer(async (request, response) => {
     let body = "";
     for await (const chunk of request) body += String(chunk);
     arrived.push(`${request.url} ${body}`);
-    response.end(request.url === "/bank" ? '{"status":"paid"}' : "{}");
+    if (body === "badly put") response.statusCode = 400;
+    response.end(request.url === "/bank" ? '{"status":"paid","id":"ch_12345678"}' : "{}");
   });
   await new Promise<void>((done) => world.listen(0, "127.0.0.1", done));
   t.after(() => world.close());
   const { port } = world.address() as { port: number };
-  const all = await setUp(t, { bank: { url: `http://127.0.0.1:${port}/bank`, guess: '{"status":"paid"}' }, courier: { url: `http://127.0.0.1:${port}/courier` } });
-  const { pay, parcel } = await spread(all);
-  const { checkpoint } = await all.controller.checkpoint(all.now(WAREHOUSE));
-  const { status, err } = await typed(all.socket)("commit", checkpoint, parcel, all.ledger.effects.get(pay)!.segment, pay);
+  const all = await setUp(t, { bank: { url: `http://127.0.0.1:${port}/bank`, guess: '{"status":"paid","id":"@id"}' }, courier: { url: `http://127.0.0.1:${port}/courier` } });
+  const { ledger, store, controller, now, ask } = all;
+  const pay = ask(FRONT, "pay", "bank", '{"status":"paid","id":"@id"}');
+  const id = `undoid${"0".repeat(32)}`;
+  store.run({ do: "made", effect: pay, ids: [id] });
+  await all.watch();
+  all.say(FRONT, WAREHOUSE, `paid with ${id}`);
+  await all.watch();
+  const parcel = ask(WAREHOUSE, `parcel for ${id}`, "courier");
+  const { checkpoint } = await controller.checkpoint(now(WAREHOUSE));
+  const undo = typed(all.socket);
+  const last = (await undo("review", "--group")).out.trimEnd().split("\n").at(-1)!;
+  const paid = ledger.effects.get(pay)!.segment;
+  const manifest = `${parcel}(${id}=the true id, not known yet)`;
+  assert.equal(last, `undo commit ${paid} ${pay} ${checkpoint} '${manifest}'`);
+
+  // All of it or none.
+  const other = ask(COUNTER, "badly put", "courier");
+  const { checkpoint: third } = await controller.checkpoint(now(COUNTER));
+  const none = await undo("commit", third, other, paid, "something else");
+  assert.equal(none.err, "undo: the gateway refused: what this commit releases is not what was reviewed\n");
+  assert.ok(![...ledger.segments.values()].some(({ committed }) => committed));
+
+  const { status, err } = await undo("commit", paid, pay, checkpoint, manifest);
   assert.deepEqual([status, err], [0, ""]);
-  assert.deepEqual(arrived, ["/bank pay", "/courier parcel"], "though the yes to the parcel came first");
+  assert.deepEqual(arrived, ["/bank pay", "/courier parcel for ch_12345678"]);
+
+  // What waits for another machine does not hide what a person has to see to.
+  const next = ask(FRONT, "pay again", "bank", '{"status":"paid","id":"@id"}');
+  await all.watch();
+  all.say(FRONT, WAREHOUSE, "paid again");
+  await all.watch();
+  const second = ask(WAREHOUSE, "another parcel", "courier");
+  const { checkpoint: later } = await controller.checkpoint(now(WAREHOUSE));
+  const both = await undo("commit", third, other, later, second);
+  assert.equal(both.status, 1);
+  assert.match(both.err, new RegExp(`${second} waits for ${next} of ${FRONT} .*nobody has said yes to it yet\\nNOT all of it was sent\\. Say what became`));
+
+  const again = new Store(join(all.home, "copy.db"));
+  t.after(() => again.close());
+  assert.throws(() => again.runAll([{ do: "begin", machine: "a" }, { do: "begin", machine: "a" }]), /already has a history/);
+  assert.equal(again.ledger.count, 0);
   await all.watch();
   assert.deepEqual(NAMES.map(all.now), NAMES.map((name) => all.first[name]), "and nobody goes back");
 });
@@ -366,15 +403,17 @@ test("a person sees what the whole group asks for and waits for, and says yes to
   assert.match(single.out, /Other machines must go first:/);
   const alone = await undo("commit", checkpoint, parcel);
   assert.equal(alone.status, 1);
-  assert.match(alone.err, new RegExp(`NOT all of it was sent yet.*\\n  ${parcel} waits for ${pay} of ${FRONT}`));
+  assert.match(alone.err, new RegExp(`NOT all of it was sent yet\\. .*\\n  ${parcel} waits for ${pay} of ${FRONT}`));
   assert.equal(ledger.effects.get(parcel)!.state, "approved");
 
-  // One of several cannot be committed as it was reviewed.
-  const other = ask(COUNTER, "report", "courier");
-  const { checkpoint: third } = await controller.checkpoint(now(COUNTER));
-  const half = await undo("commit", third, other, asked, "something else");
-  assert.equal(half.status, 1);
-  assert.match(half.err, new RegExp(`^${third} is committed\\. ${asked} and what comes after it here is not: look again.*\\nundo: the gateway refused: what this commit releases is not what was reviewed`));
+  // The gateway dies before it answers: nobody claims to know.
+  const dead = join(all.home, "dead.sock");
+  const dies = createServer((request) => void request.socket.destroy());
+  await new Promise<void>((done) => dies.listen(dead, done));
+  t.after(() => dies.close());
+  const lost = await typed(dead)("commit", asked, pay);
+  assert.deepEqual([lost.status, lost.out], [1, ""]);
+  assert.match(lost.err, /^The gateway went away before it answered \(.*\), so we cannot say whether this was committed\. .*\n$/);
 
   store.run({ do: "refuse", effect: pay, reason: "no" });
   const wrong = await undo("review", "--group");

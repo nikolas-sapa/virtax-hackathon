@@ -295,6 +295,15 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       }
       const [, machine, back] = /^\/undone\/(\w+)\/(\w+)$/.exec(request.url ?? "") ?? [];
       if (request.method === "GET" && machine && back) return reply(response, 200, { left: leftBehind(ledger, machine, back) });
+      if (request.method === "POST" && request.url === "/commit") {
+        const reviewed = JSON.parse(body) as { checkpoint: string; manifest: string }[];
+        // Nothing is sent before all of it is written down: the answer to one could name the true id that another carries, and
+        // then that would not be what was reviewed any more.
+        const committed = store.runAll(reviewed.map(({ checkpoint, manifest }) => ({ do: "commit", checkpoint, manifest }))).length;
+        crashPoint("after-commit");
+        await sender.drain();
+        return reply(response, 200, { committed });
+      }
       if (request.method !== "POST" || request.url !== "/run") return reply(response, 404, { error: "not-found" });
 
       const command = JSON.parse(body) as Command;

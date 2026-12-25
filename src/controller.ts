@@ -173,6 +173,7 @@ export class Controller {
 
   async #save(machine: string, label: string | undefined, tried: number): Promise<string> {
     const { event: closed } = await this.#close(machine);
+    const since = performance.now();
     if (closed?.is !== "gate-closed") throw new Error("the gateway did not close the gate");
     const { ticket } = closed;
     let point: OciPoint;
@@ -191,8 +192,9 @@ export class Controller {
       throw error;
     }
     await this.#at("checkpoint-captured");
-    // The gateway may be killed just now, and is soon back. Given up at once, the gate would stay closed until it is taken over.
-    for (const over = performance.now() + this.#patience; ; await sleep(100)) {
+    // The gateway may be killed just now, and is soon back. Given up, the gate would stay closed until it is taken over. So we
+    // try until shortly before that, and never under one who has taken it over.
+    for (const over = since + this.#takeOver * 0.95; ; await sleep(100)) {
       const refused = await this.#gateway.run({ do: "seal", machine, ticket, point: point.id, ...(label ? { label } : {}) }).then(() => undefined, (error: Error) => error);
       const ledger = await this.#gateway.ledger().catch(() => undefined);
       // It may have been written down, and only the answer lost.

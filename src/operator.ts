@@ -5,6 +5,8 @@ import type { Command, Effect, Event, Rewind, Segment, Waits } from "./ledger.ts
 
 export interface Operator {
   run(command: Command): Promise<{ event: Event | null }>;
+  /** Releases exactly what was reviewed in each of these, or nothing at all. */
+  commit(reviewed: readonly { checkpoint: string; manifest: string }[]): Promise<{ committed: number }>;
   /** What the undo of `machine` to `checkpoint` could not take back. */
   undone(machine: string, checkpoint: string): Promise<{ left: Effect[] }>;
   /** Of messages and replies only who said them to whom, and never what. */
@@ -37,6 +39,7 @@ export function operator(socketPath: string): Operator {
     });
   return {
     run: (command) => call("POST", "/run", JSON.stringify(command)),
+    commit: (reviewed) => call("POST", "/commit", JSON.stringify(reviewed)),
     undone: (machine, checkpoint) => call("GET", `/undone/${machine}/${checkpoint}`),
     ledger: () => call("GET", "/ledger"),
     checkpoint: (id) => call("GET", `/checkpoints/${id}`),

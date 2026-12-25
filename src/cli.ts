@@ -16,7 +16,7 @@ undo review CHECKPOINT [--json]      what a commit would release, in full
 undo review --group [--json]         the same for the last save of each machine of the group, in one look
 undo commit CHECKPOINT MANIFEST [CHECKPOINT MANIFEST…]
                                      release exactly what was reviewed, and give up every other branch.
-                                     Several are committed one after the other, as in a group
+                                     Of several, as in a group, all are committed or none
 undo refuse EFFECT REASON            say no to one request that was answered with a guess, before it is committed.
                                      Its machine goes back to the moment it asked, by itself, and is told the
                                      reason. What it asked for before stays, and what it asked for since is gone
@@ -132,17 +132,18 @@ switch (verb) {
   }
   case "commit": {
     if (rest.length < 2 || rest.length % 2) need(rest.length);
-    const checkpoints: string[] = [];
-    for (let at = 0; at < rest.length; at += 2) {
-      try {
-        await gateway.run({ do: "commit", checkpoint: need(at), manifest: need(at + 1) });
-      } catch (error) {
-        if (checkpoints.length) console.error(`${checkpoints.join(", ")} ${checkpoints.length === 1 ? "is" : "are"} committed. ${need(at)} and what comes after it here ${rest.length - at > 2 ? "are" : "is"} not: look again, with \`undo review --group\`.`);
-        throw error;
-      }
-      checkpoints.push(need(at));
+    const reviewed = Array.from({ length: rest.length / 2 }, (_, at) => ({ checkpoint: need(2 * at), manifest: need(2 * at + 1) }));
+    try {
+      await gateway.commit(reviewed);
+    } catch (error) {
+      const { message, syscall } = error as Error & { syscall?: string };
+      if (syscall === "connect" || message.startsWith("the gateway refused")) throw error;
+      // It may have written it down, and may have sent some.
+      console.error(`The gateway went away before it answered (${message}), so we cannot say whether this was committed. When it is back, \`undo ls\` shows it.`);
+      process.exitCode = 1;
+      break;
     }
-    const committed = await Promise.all(checkpoints.map((each) => gateway.checkpoint(each)));
+    const committed = await Promise.all(reviewed.map(({ checkpoint }) => gateway.checkpoint(checkpoint)));
     const path = committed.flatMap((each) => each.path);
     const { effects, segments } = await gateway.ledger();
     const released = effects.filter((effect) => path.some(({ id }) => id === effect.segment));
@@ -157,12 +158,15 @@ switch (verb) {
     } else if (wrong) {
       console.error(`${wrong.id} was guessed wrong. The machine goes back to the moment it asked, and gets the true answer${path.some(({ name }) => name !== undefined) ? ". Every other machine that could have heard of it goes back too" : ""}. What it asks for then needs a new review: see \`undo ls\`.`);
       process.exitCode = 1;
-    } else if (waits.length) {
-      console.error(`NOT all of it was sent yet. It goes by itself, once other machines have gone first:\n${waitsAccount(waits)}`);
-      process.exitCode = 1;
-    } else if (released.some((effect) => effect.state !== "sent" && effect.refused === undefined && !effect.passed && !effect.told)) {
-      console.error("NOT all of it was sent. Say what became of an unknown one with `undo settle`, or let the rest go on past a rejected one with `undo pass`.");
-      process.exitCode = 1;
+    } else {
+      if (waits.length) {
+        console.error(`NOT all of it was sent yet. This goes once what it waits for on other machines is confirmed:\n${waitsAccount(waits)}`);
+        process.exitCode = 1;
+      }
+      if (released.some((effect) => !waits.some((each) => each.effect === effect.id) && effect.state !== "sent" && effect.refused === undefined && !effect.passed && !effect.told)) {
+        console.error("NOT all of it was sent. Say what became of an unknown one with `undo settle`, or let the rest go on past a rejected one with `undo pass`.");
+        process.exitCode = 1;
+      }
     }
     break;
   }

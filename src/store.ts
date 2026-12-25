@@ -30,6 +30,27 @@ export class Store {
     return event;
   }
 
+  /** All of them or none, also when we are killed: decided on a copy, and written in one transaction. */
+  runAll(commands: readonly Command[]): Event[] {
+    const copy = structuredClone(this.ledger);
+    const events = commands.flatMap((command) => {
+      const event = decide(copy, command);
+      if (event) evolve(copy, event);
+      return event ?? [];
+    });
+    this.#db.exec("BEGIN");
+    try {
+      events.forEach((event, at) => this.#append.run(this.ledger.count + 1 + at, JSON.stringify(event)));
+      this.#db.exec("COMMIT");
+    } catch (error) {
+      this.#db.exec("ROLLBACK");
+      throw error;
+    }
+    for (const event of events) evolve(this.ledger, event);
+    this.#changed();
+    return events;
+  }
+
   close(): void {
     this.#db.close();
   }

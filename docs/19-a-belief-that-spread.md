@@ -47,8 +47,8 @@ A program with repair code of its own can do better with an error, and we say so
 undo commit cp_4 eff_3 cp_12 eff_9
 ```
 
-That is one yes for all of it. The machines are committed one after the other, and each commit is refused if it would release anything but what was shown. If one is refused, it says which
-were committed before it. The order does not matter: what is built on a guess leaves after that guess is confirmed. Something that a machine asked for after its last save is named, and has to be saved first.
+That is one yes for all of it. It is written down in one step before anything is sent, and all of it is refused if any part would release anything but what was shown.
+The order does not matter: what is built on a guess leaves after that guess is confirmed. Something that a machine asked for after its last save is named, and has to be saved first.
 
 ## Five ways it broke
 
@@ -77,7 +77,7 @@ They join [those of the spec](11-project-spec.md#the-promise) when the tests hol
 |---|---|---|
 | The rules | Random histories of several machines with a crash possible at every step, and each of the five faults noticed. **Done on 25 December:** 72,000 histories of three and four machines, with 155,000 machines put back and 121,000 crashes, and no broken promise | [#95](https://github.com/nikolas-sapa/virtax-hackathon/issues/95) |
 | Messages | Two relays and one gateway on one computer, killed at each step: nothing lost, nothing twice. **Done on 25 December** ([`test/messages.test.ts`](../test/messages.test.ts)) | [#96](https://github.com/nikolas-sapa/virtax-hackathon/issues/96) |
-| Going back | Three machines, with the watcher killed at each step that a kill can fall on, for each machine in turn, and the gateway dying before and after it writes a step down. **Done on 25 December,** against virtax's own in-memory control plane, which keeps no memory of a program ([`test/together.test.ts`](../test/together.test.ts)) | [#97](https://github.com/nikolas-sapa/virtax-hackathon/issues/97) |
+| Going back | Three machines, with the watcher killed at each step that a kill can fall on, for each machine in turn, and with a gateway that is not there for a step, or whose answer is lost. **Done on 25 December,** against virtax's own in-memory control plane, which keeps no memory of a program ([`test/together.test.ts`](../test/together.test.ts)) | [#97](https://github.com/nikolas-sapa/virtax-hackathon/issues/97) |
 | A real virtax | Three go back and a fourth keeps counting. The end is one that a run could have had in which everybody waited. **Once by the evening of 27 December, or we submit what is on `main`** | [#98](https://github.com/nikolas-sapa/virtax-hackathon/issues/98) |
 | Ten times | The same mistake handled three ways: an error, the whole group put back, and ours | [#99](https://github.com/nikolas-sapa/virtax-hackathon/issues/99) |
 | The demo | A person picks live which payment to refuse | [#100](https://github.com/nikolas-sapa/virtax-hackathon/issues/100) |
