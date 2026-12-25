@@ -126,9 +126,8 @@ person says no, the bank refuses, and the agent has more to do than one thing.
 Each guess needs a save of its own, so only routes that name a guess are saved. We measured this on two GitHub servers, on 23 December, with
 virtax 0.1.18, a Node program and 1 GiB of memory:
 
-- **A machine can be saved 63 times**, the saves before it was copied included. The next save never ends, and nothing says why. Removing the
-  old saves first did not change that. So the watcher stops at 60 and leaves three to the person. After those, what the machine asks for can no
-  longer be reviewed: `undo checkpoint` says so when three are left.
+- **A machine could be saved 63 times**, up to virtax 0.1.19, and the next save never ended. 0.1.20 has no such limit: on 25 December one machine was
+  saved [80 times in 15.5 s](../killtests/02-session.sh), and a machine started from the first of them and one from the last were each as they had been.
 - **Each save books 192 MiB of the storage pool**, and writes far less: 13.8 GiB were booked, and the pool's file was 2.1 GiB. Removing an old
   save gives back 64 of the 192 MiB while its machine lives.
 - **When the pool is full, virtax waits in silence.** It keeps [half of a small pool](https://docs.virtax.dev/setup/monitoring#the-storage-pool) in reserve, 64 GiB at most. With 20 GiB, 17 of 20 runs of kill-test 9 had writes waiting for room, and now and then a machine
@@ -181,8 +180,9 @@ We do not say "give an AI root on production". A judge could take that apart wit
 
 ## What it does not do
 
-- **It is not for long work.** Each guess is one of the 63 saves that a machine can have. Kill-test 9 has 16 customers for this reason, and the shop of
-  37 does not fit yet. Histories that are over keep their room in the pool until a person runs `undo clean`.
+- **Long work needs a large pool.** Each guess is a save, and our 60 GiB have room for about 150, of all machines together. Histories that are over keep
+  theirs until a person runs `undo clean`. When there is room for three more, the watcher leaves those to the person and says so; without any, a save is
+  refused at once, and not waited for.
 - **It waits for the save.** A program gets its guess only after its machine was saved, not at once.
 - **An id that a program changes is not found**, as said above. Then the made-up one would leave.
 - **A guess is as good as its rule.** On a website that says no often, most of the work is thrown away.

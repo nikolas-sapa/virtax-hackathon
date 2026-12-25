@@ -29,7 +29,7 @@ checkpoint it depends on. Undo rewinds the machine and discards what was held si
 | Forks on one network | They reach each other whatever egress says, so a loser could send through the winner | A network for each machine |
 | "Exactly once" | A crash between sending and hearing back cannot be decided without the receiver's help | Such an effect is `unknown`; tried again only if the receiver honours idempotency keys |
 | Undo, then the agent pays again | It has forgotten that it paid | The gateway remembers, and refuses the same request unless the agent insists and a person commits it |
-| Unlimited checkpoints | A machine can be saved 63 times; the next save never ends, also after the old ones are removed ([doc 15](15-guess-and-rewind.md#saves-cost-something)) | Checkpoint before risky steps, not at every step. We refuse the 64th and say so |
+| Unlimited checkpoints | A full storage pool: the next save never ends, and virtax says nothing ([doc 15](15-guess-and-rewind.md#saves-cost-something)). Up to 0.1.19 a machine's 64th save did not end either | We look at the room before each save, refuse one that has none, and say so |
 
 ### And the code, attacked in turn
 

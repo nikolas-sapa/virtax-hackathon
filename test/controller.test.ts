@@ -563,17 +563,31 @@ test("an old machine that could not be removed is removed later, and nobody wait
   assert.deepEqual(await gateway.guesses(), { save: [], rewind: [], finish: [] });
 });
 
-test("the watcher leaves the last saves that virtax allows to a person, also in a copy", async (t) => {
-  const { controller, store, agent, gateway, said } = await setUp(t);
-  for (let n = 1; n < 60; n++) await controller.checkpoint(agent.id, "guess");
-  const { checkpoint } = await controller.checkpoint(agent.id, "guess");
-  const copy = await controller.fork(checkpoint);
-  store.run({ do: "ask", machine: copy.id, key: "k", route: "site", body: "{}", guess: "paid" });
+test("the watcher leaves the last room in the storage pool to a person, and a full pool is said and not waited for", async (t) => {
+  const { client, controller, store, agent, gateway, said } = await setUp(t);
+  const totals = await client.cluster.totals();
+  const GIB = 2 ** 30, SAVE = 200 * 2 ** 20;
+  // Of 60 GiB virtax keeps 30 in reserve, and of 200 GiB it keeps 64.
+  let room = 3, pool = 60;
+  t.mock.method(client.cluster, "totals", async () => ({ ...totals, pool: pool * GIB, poolUsed: (pool - Math.min(pool / 2, 64)) * GIB - room * SAVE }));
+  store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: "paid" });
   assert.deepEqual((await once(gateway, controller)).did, []);
-  assert.match(said.join("\n"), new RegExp(`${copy.id} was saved 60 times, and virtax saves a machine 63 times at most: the rest is for a person`));
-  // What the program asked for can still be reviewed and sent, three times, and then it is said and not waited for.
-  for (const left of [2, 1, 0]) assert.equal((await controller.checkpoint(copy.id)).savesLeft, left);
-  await assert.rejects(controller.checkpoint(copy.id), /was saved 63 times/);
+  assert.match(said.join("\n"), /room for 3 more saves, and the last ones are for a person.*undo clean/);
+  // What the program asked for can still be reviewed and sent.
+  for (; room > 0; room--) assert.equal((await controller.checkpoint(agent.id)).savesLeft, room - 1);
+  await assert.rejects(controller.checkpoint(agent.id), /room for 0 more saves.*undo clean/);
+  assert.deepEqual([...store.ledger.gated], [], "and the machine goes on");
+  pool = 200; room = 4;
+  assert.equal((await controller.checkpoint(agent.id, "guess")).savesLeft, 3);
+  // Two at once: the pool's figures do not show the first yet.
+  const other = await controller.fork([...store.ledger.segments.values()].find(({ state }) => state === "sealed")!.id);
+  const both = await Promise.allSettled([agent.id, other.id].map((id) => controller.checkpoint(id, "guess")));
+  assert.deepEqual(both.map(({ status }) => status).sort(), ["fulfilled", "rejected"], "and the last three are still for the person");
+});
+
+test("a machine can be saved more often than its memory once had layers", async (t) => {
+  const { controller, agent } = await setUp(t);
+  for (let n = 1; n <= 70; n++) await controller.checkpoint(agent.id, "guess");
 });
 
 test("virtax that does not answer is not waited for in silence, and the machine can go on", async (t) => {
