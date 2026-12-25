@@ -95,19 +95,19 @@ Now that it works on a real virtax, we can go further: [faster saves](https://gi
 - **A counter** asked the warehouse something before all this, and counts in its memory.
 
 A person says yes to all of it with one line. We kill the gateway when the first payment has arrived, and again after the bank has said no. Nobody runs a command. The shop, the warehouse and
-the bookkeeper go back, and the same processes go on with the truth. The counter is never touched: its longest pause was 57 ms.
+the bookkeeper go back, and the same processes go on with the truth. The counter is never touched: its longest pause was 59 ms.
 
 **How it is judged:** the shop, the warehouse and the bookkeeper also run without us, where everybody waits for the true answers. In the end the three must remember the same in both, and the
 bank and the courier must have written down the same. They do. Only the ids of the charges differ in the memories: a program keeps the one that we made up for a guess, all three the same one, and
 the gateway puts the true one into all that leaves.
 
-| [One run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51851527202), on a GitHub server with virtax 0.1.21 | With the gateway killed twice | With nobody killed |
+| [One run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51853891825), on a GitHub server with virtax 0.1.21 | With the gateway killed twice | With nobody killed |
 |---|---|---|
-| Three orders through three machines, on guesses | 4.5 s | 4.4 s |
-| Saves for that, and the median of one | 12 in the whole run, 97 ms | 12, 93 ms |
-| From the bank's no until all three programs answered again | 4.2 s, with the start of a new gateway in it | 1.5 s |
+| Three orders through three machines, on guesses | 6.7 s | 5.8 s |
+| Saves for that, and the median of one | 12 in the whole run, 208 ms | 12, 148 ms |
+| From the bank's no until all three programs answered again | 4.3 s, with the start of a new gateway in it | 1.6 s |
 
-Two runs are not many: [ten are next](https://github.com/nikolas-sapa/virtax-hackathon/issues/99). In the first try, one check failed: the test looked for unfinished undos ten seconds too early.
+That is once each way, and [ten times is next](https://github.com/nikolas-sapa/virtax-hackathon/issues/99). [A run before it](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51851527202), with a less strict test, passed both ways too. In [the very first](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51849431618) one check failed: the test looked for unfinished undos ten seconds too early.
 The numbers are in [`13-a-group.json`](bench/13-a-group.json) and [`13-a-group-calm.json`](bench/13-a-group-calm.json).
 
 ## What it will not do

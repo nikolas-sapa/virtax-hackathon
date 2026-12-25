@@ -1,9 +1,9 @@
 {
   "test": "13-a-group-calm",
-  "at": "2026-12-25T21:41:18Z",
-  "run": "51851527202",
+  "at": "2026-12-25T22:01:52Z",
+  "run": "51853891825",
   "host": {
-    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
     "cpus": 4,
     "kernel": "7.0.0-1024-azure",
     "virtualization": "microsoft"
@@ -55,32 +55,32 @@
     },
     {
       "name": "the counter is the same machine",
-      "wanted": "mch_1b739900a783fd68d110",
-      "got": "mch_1b739900a783fd68d110",
+      "wanted": "mch_7379e48faf7be0645ea9",
+      "got": "mch_7379e48faf7be0645ea9",
       "pass": true
     },
     {
       "name": "in shop it is the same process",
-      "wanted": "10",
-      "got": "10",
+      "wanted": "2d3d35fc77fe1fa7",
+      "got": "2d3d35fc77fe1fa7",
       "pass": true
     },
     {
       "name": "in warehouse it is the same process",
-      "wanted": "10",
-      "got": "10",
+      "wanted": "717e7016ca427802",
+      "got": "717e7016ca427802",
       "pass": true
     },
     {
       "name": "in books it is the same process",
-      "wanted": "9",
-      "got": "9",
+      "wanted": "ba0d4629c56a9b4c",
+      "got": "ba0d4629c56a9b4c",
       "pass": true
     },
     {
       "name": "in counter it is the same process",
-      "wanted": "10",
-      "got": "10",
+      "wanted": "6a2085ee144a4999",
+      "got": "6a2085ee144a4999",
       "pass": true
     },
     {
@@ -126,6 +126,12 @@
       "pass": true
     },
     {
+      "name": "and all three know each charge by the same id",
+      "wanted": "1 3",
+      "got": "1 3",
+      "pass": true
+    },
+    {
       "name": "the bank and the courier have written down the same",
       "wanted": "[1,3]\n[2]\n[{\"order\":1,\"its_own_charge\":true},{\"order\":3,\"its_own_charge\":true}]",
       "got": "[1,3]\n[2]\n[{\"order\":1,\"its_own_charge\":true},{\"order\":3,\"its_own_charge\":true}]",
@@ -144,7 +150,7 @@
       "pass": true
     },
     {
-      "name": "the counter never went down: 120, then 267",
+      "name": "the counter never went down: 144, then 276",
       "wanted": "yes",
       "got": "yes",
       "pass": true
@@ -165,11 +171,11 @@
   "numbers": {
     "machines": 4,
     "went_back": 3,
-    "three_orders_on_guesses_ms": 4379,
+    "three_orders_on_guesses_ms": 5812,
     "saves_for_a_guess": 12,
-    "save_ms_median": 93,
-    "rewind_ms_median": 714,
-    "from_the_no_until_all_three_are_back_ms": 1487,
-    "longest_pause_of_the_fourth_ms": 58
+    "save_ms_median": 147.5,
+    "rewind_ms_median": 665,
+    "from_the_no_until_all_three_answer_again_ms": 1592,
+    "longest_pause_of_the_fourth_ms": 54
   }
 }
