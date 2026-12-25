@@ -1,7 +1,8 @@
 # 19 — When a false belief has spread
 
-**Planned on 25 December 2026, not built.** Nothing on this page works yet. What works is in [doc 15](15-guess-and-rewind.md), and stays our entry until this has
-passed its tests. The work is in [#94](https://github.com/nikolas-sapa/virtax-hackathon/issues/94).
+**Planned on 25 December 2026, and agreed on by the team that day. Only the rules are built:** the ledger follows them, in [`src/ledger.ts`](../src/ledger.ts), and
+[`test/group.test.ts`](../test/group.test.ts) tests them without any machine. No message goes from one machine to another yet. What works is in
+[doc 15](15-guess-and-rewind.md), and stays our entry until this has passed its tests. The work is in [#94](https://github.com/nikolas-sapa/virtax-hackathon/issues/94).
 
 ## The idea
 
@@ -38,7 +39,8 @@ A program with repair code of its own can do better with an error, and we say so
 
 ## Five ways it broke
 
-We attacked the first version of these rules before writing any code. It broke in five ways. Each fault goes into the tests on purpose, and must be noticed.
+We attacked the first version of these rules before writing any code. It broke in five ways. Each fault is
+in the tests on purpose, and is noticed. So are three more: something written down during a save, only the machine that asked put back, and a machine that is copied.
 
 | What broke | Now |
 |---|---|
@@ -59,7 +61,7 @@ They join [those of the spec](11-project-spec.md#the-promise) when the tests hol
 
 | Step | What must happen | Issue |
 |---|---|---|
-| The rules | Random histories of several machines with a crash possible at every step, and each of the five faults noticed. **By the evening of 26 December, or we stop** | [#95](https://github.com/nikolas-sapa/virtax-hackathon/issues/95) |
+| The rules | Random histories of several machines with a crash possible at every step, and each of the five faults noticed. **Done on 25 December:** 72,000 histories of three and four machines, with 157,000 machines put back and 127,000 crashes, and no broken promise | [#95](https://github.com/nikolas-sapa/virtax-hackathon/issues/95) |
 | Messages | Two relays and one gateway on one computer, killed at each step: nothing lost, nothing twice | [#96](https://github.com/nikolas-sapa/virtax-hackathon/issues/96) |
 | Going back | Three machines, with the watcher and the undo killed on the way | [#97](https://github.com/nikolas-sapa/virtax-hackathon/issues/97) |
 | A real virtax | Three go back and a fourth keeps counting. The end is one that a run could have had in which everybody waited. **Once by the evening of 27 December, or we submit what is on `main`** | [#98](https://github.com/nikolas-sapa/virtax-hackathon/issues/98) |
@@ -78,6 +80,7 @@ They join [those of the spec](11-project-spec.md#the-promise) when the tests hol
 - **It costs saves.** A guess that goes through three machines needs at least three, one after the other.
 - **What an AI asks its own model has left,** as [today](18-security.md#the-hole-for-an-agents-model), false beliefs included.
 - **A person writes the rule for each guess,** as today.
+- **A group is as large as one ledger.** With 500 saves and 500 messages, one look for what is to be saved took 11 ms on our Mac, and it grows faster than the number of messages.
 
 ## Prior art
 

@@ -40,7 +40,7 @@ Negative results are published, not scrubbed; a smaller honest demo beats a larg
 
 This is not a sandbox platform, not a hosting product, not an agent framework, and not a multi-tenant cluster — the sponsor already sells those.
 It is single-node and single-user; more than that is future work, stated as such.
-It began with one agent in one machine. Proposed on 25 December, for the team to agree on: a small group of machines that talk to each other, so that one mistake is undone in all that could have heard it ([doc 19](docs/19-a-belief-that-spread.md)). It is not built.
+It began with one agent in one machine. Agreed on 25 December: a small group of machines that talk to each other, so that one mistake is undone in all that could have heard it ([doc 19](docs/19-a-belief-that-spread.md)). It is not built.
 It runs only where virtax runs: Linux with KVM, kernel 6.17+.
 
 A change aligns when it makes the undo loop faster, more complete, or more honestly measured, and when its demo survives a live rerun by the platform's authors.

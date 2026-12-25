@@ -1,7 +1,7 @@
 # 11 — Project spec: Undo for AI agents
 
 Status: core built and tested; see [PLAN.md](../PLAN.md) for what is left. Everything here is built, except where it says *planned*.
-Believable answers, and a rewind when one was wrong, are in [doc 15](15-guess-and-rewind.md). *Planned:* the same for several machines that talk to each other, in [doc 19](19-a-belief-that-spread.md). This replaces the first spec, after
+Believable answers, and a rewind when one was wrong, are in [doc 15](15-guess-and-rewind.md). *Planned:* the same for several machines that talk to each other, in [doc 19](19-a-belief-that-spread.md): the ledger has its rules, and no message goes from machine to machine yet. This replaces the first spec, after
 [the attack](13-attack.md). The first one is in git history.
 
 ## In one sentence
