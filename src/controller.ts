@@ -76,17 +76,33 @@ export class Controller {
       ...(options.args ? { args: options.args } : {}),
       ...(guest.sites.length || options.as !== undefined ? { env: TRUST } : {}),
     });
-    await this.#gateway.run({ do: "begin", machine: made.id, ...(options.as === undefined ? {} : { name: options.as }) });
-    const running = await machine.until(made, "running");
-    await this.#prepare(made.id, guest, options.as !== undefined);
-    return running;
+    if (options.as === undefined) {
+      await this.#gateway.run({ do: "begin", machine: made.id });
+      const running = await machine.until(made, "running");
+      await this.#prepare(made.id, guest, false);
+      return running;
+    }
+    // A name belongs to one machine for good, so it is taken last, when nothing can go wrong with that machine any more.
+    // Until then the gateway tells whoever asks in it to ask again.
+    const begun = async (): Promise<boolean> => (await this.#gateway.ledger()).segments.some((segment) => segment.machine === made.id);
+    try {
+      const running = await machine.until(made, "running");
+      await this.#prepare(made.id, guest, true);
+      await this.#gateway.run({ do: "begin", machine: made.id, name: options.as });
+      return running;
+    } catch (error) {
+      // The gateway may have died after it had written the name down. Then the machine stays, for the name is taken.
+      if (!(await begun())) await this.#discard(made.id);
+      throw error;
+    }
   }
 
   /** Before the first checkpoint, so that every copy has it too. The websites' names lead to the gateway, and programs
    *  trust it under those names. The machine's own command has started by now: it finds the names a moment later.
    *  When a route names a guess, the names lead to the relay instead, which asks the gateway for the programs. In a group
    *  so do the names of the other machines, and the relay takes what they say to this one. */
-  async #prepare(id: Machine["id"], { address, sites, atOnce = [], ca, cut, relay, group = [] }: Guest, inGroup: boolean): Promise<void> {
+  async #prepare(id: Machine["id"], { address, sites, atOnce = [], ca, cut, relay: given, group = [] }: Guest, inGroup: boolean): Promise<void> {
+    const relay = inGroup || !given?.onlyInGroup ? given : undefined;
     const { fs } = this.#client.machine;
     const root = { user: "root" };
     await fs.mkdir(id, "/etc/undo", { mode: 0o755, ...root });
@@ -110,7 +126,7 @@ export class Controller {
     // The relay is installed for every image, but it needs python3 to run. An image that has none is not
     // guessed into: its programs are held the ordinary way, and the operator sees so here, at the start.
     if (!(await this.#ran(id, ["python3", "--version"]))) {
-      if (inGroup) throw new Error(`machine ${id} has no python3, so it cannot run the relay, and no other machine of its group could reach it. Remove it, and start one whose image has python3`);
+      if (inGroup) throw new Error(`machine ${id} has no python3, so it cannot run the relay, and no other machine of its group could reach it. Its image needs python3`);
       console.error(`machine ${id} has no python3, so it cannot run the relay: its programs are held the ordinary way, and none of them is given a guess`);
       for (const path of bundles) await add(path, ca);
       await add("/etc/hosts", `${address} ${sites.join(" ")}\n`);

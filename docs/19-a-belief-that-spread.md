@@ -82,6 +82,9 @@ They join [those of the spec](11-project-spec.md#the-promise) when the tests hol
 - **One server.** The ledger is a file on it.
 - **Passwords between the machines are written down.** A program may ask another for a password or a cookie, as it would without us, so these are passed on, and kept in the
   ledger with the rest of the message, or it could not be given again after a crash. Only root on the server can read that file, and no command shows them.
+- **A machine that is lost is not replaced.** Its name belongs to it for good. Only a rewind puts another in its place.
+- **An answer can be lost, and then the one who waits is told so,** with a 502: when it is larger than 256 KiB, or the gateway keeps 16 MiB of what this machine said and asked.
+  The program that gave it is not asked again.
 - **A program that is called twice.** If somebody kills the relay in a machine, it forgets which messages it was working on, and asks for them again.
 - **It costs saves.** A guess that goes through three machines needs at least three, one after the other.
 - **What an AI asks its own model has left,** as [today](18-security.md#the-hole-for-an-agents-model), false beliefs included.

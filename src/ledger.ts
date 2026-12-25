@@ -442,17 +442,19 @@ export function toGive(ledger: Ledger, machine: string): { now: string[]; withSa
   const open = ledger.open.get(machine);
   const first = open === undefined ? undefined : memberOf(ledger, open);
   if (open === undefined || !first || ledger.messages.size === 0) return none;
-  const gone = fallen(ledger);
-  // It is about to go back, and will be given this after that.
-  if (gone.has(open)) return none;
   const way = path(ledger, open);
   const on = new Set(way.map(({ id }) => id));
   const heard = new Set(way.flatMap((segment) => segment.heard ?? []));
-  const mine = dependsOn(ledger, open);
-  const owed = [
+  const unheard = [
     ...[...ledger.messages.values()].filter(({ to }) => to === first.id),
     ...[...ledger.replies.values()].filter(({ message }) => on.has(ledger.messages.get(message)!.segment)),
-  ].filter(({ id, segment }) => !heard.has(id) && !gone.has(segment));
+  ].filter(({ id }) => !heard.has(id));
+  if (!unheard.length) return none;
+  const gone = fallen(ledger);
+  // It is about to go back, and will be given this after that.
+  if (gone.has(open)) return none;
+  const owed = unheard.filter(({ segment }) => !gone.has(segment));
+  const mine = dependsOn(ledger, open);
   const isNew = ({ segment }: { segment: string }): boolean => [...dependsOn(ledger, segment)].some((guess) => !mine.has(guess));
   return { now: owed.filter((each) => !isNew(each)).map(({ id }) => id), withSave: owed.filter(isNew).map(({ id }) => id) };
 }
@@ -542,6 +544,9 @@ export const bornAs = (ledger: Ledger, id: string): string => {
 };
 const sizeOf = ({ key, body, web }: { key?: string; body: string; web?: Web }): number =>
   body.length + (key?.length ?? 0) + (web ? JSON.stringify(web).length : 0);
+
+/** Characters of an answer to a message that is never too much. */
+const SHORT = 1_000;
 
 /** Refuses what would be more than one agent may ask for, say and answer over its whole history. */
 const within = (ledger: Ledger, segment: string, more: { key?: string; body: string; web?: Web }): void => {
@@ -633,7 +638,9 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
         if (before.answer !== answer) throw new Refused("wrong-state", `${message} was answered already, in other words`);
         return undefined;
       }
-      within(ledger, segment.id, { body: answer });
+      // A short one always goes through, such as one that says what went wrong: there is only one for each message, and the one
+      // who waits for it would wait for ever.
+      if (answer.length > SHORT) within(ledger, segment.id, { body: answer });
       return { is: "replied", reply: id("rep"), machine, message, answer };
     }
     case "give": {

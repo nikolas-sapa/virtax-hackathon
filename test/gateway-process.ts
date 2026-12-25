@@ -27,15 +27,19 @@ rmSync(socket, { force: true });
 await new Promise<void>((done) => createServer(operatorsDoor(store, sender, { address: "", sites: [], ca: "", cut: "", group: Object.keys(group) }, lines)).listen(socket, done));
 // With certificates in `home` it stands in for a website too, over HTTPS.
 const tls = existsSync(join(home, "site.pem")) ? { cert: readFileSync(join(home, "site.pem"), "utf8"), key: readFileSync(join(home, "site.key"), "utf8") } : undefined;
+// The sites are the hosts that stand for websites here; without TLS, a test names them itself. With TLS, only
+// the relay's connections may be given a guess: it alone holds the site's key, and shows its certificate.
+const called = sites ? sites.split(",") : tls ? ["api.payments.example"] : [];
+const relay = tls ? new X509Certificate(tls.cert).fingerprint256 : undefined;
+/** One for each machine, and kept: the real gateway is one for all, and remembers. */
+const kinds = new Map<string | undefined, RequestListener>();
 const door: RequestListener = (request, response) => {
   const name = Object.entries(doors).find(([, port]) => port === request.socket.localPort)?.[0];
-  const machine = name ? (JSON.parse(readFileSync(join(home, "who.json"), "utf8")) as Record<string, string>)[name] : request.headers["x-test-machine"];
+  const said = name ? (JSON.parse(readFileSync(join(home, "who.json"), "utf8")) as Record<string, string>)[name] : request.headers["x-test-machine"];
+  const machine = typeof said === "string" ? said : undefined;
   delete request.headers["x-test-machine"];
-  // The sites are the hosts that stand for websites here; without TLS, a test names them itself. With TLS, only
-  // the relay's connections may be given a guess: it alone holds the site's key, and shows its certificate.
-  const called = sites ? sites.split(",") : tls ? ["api.payments.example"] : [];
-  const relay = tls ? new X509Certificate(tls.cert).fingerprint256 : undefined;
-  void machinesDoor(store, routes, async () => (typeof machine === "string" ? machine : undefined), called, lines, relay, () => void sender.drain(), group)(request, response);
+  if (!kinds.has(machine)) kinds.set(machine, machinesDoor(store, routes, async () => machine, called, lines, relay, () => void sender.drain(), group));
+  kinds.get(machine)!(request, response);
 };
 for (const port of Object.values(doors)) await new Promise<void>((done) => guarded(door, tls).listen({ port, host: "127.0.0.1" }, done));
 const ports: number[] = [];

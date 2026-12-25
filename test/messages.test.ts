@@ -135,10 +135,12 @@ test("machines call each other as they would call any website: method, path, hea
   assert.equal(got.headers["x-parcel"], "7");
   assert.deepEqual(got.body, bytes);
 
+  await call(FRONT, WAREHOUSE, { headers: { "x-many": ["1", "2"], accept: ["a/a", "b/b"] } });
+  assert.deepEqual([arrived[WAREHOUSE].at(-1)!.headers["x-many"], arrived[WAREHOUSE].at(-1)!.headers.accept], ["1, 2", "a/a, b/b"], "none is lost of a header that comes twice");
   const headers = { authorization: "Bearer theirs", cookie: "one=1", "idempotency-key": "their own", "x-undo-key": "not for us to believe" };
-  await call(FRONT, WAREHOUSE, { path: "/pack", headers, body: bytes });
+  await call(FRONT, WAREHOUSE, { path: "/pack?token=theirs", headers, body: bytes });
   const { headers: came, ...packed } = arrived[WAREHOUSE].at(-1)!;
-  assert.deepEqual(packed, { method: "POST", path: "/pack", body: bytes });
+  assert.deepEqual(packed, { method: "POST", path: "/pack?token=theirs", body: bytes });
   assert.deepEqual([came.host, came.authorization, came.cookie, came["idempotency-key"], came["x-undo-key"]], [WAREHOUSE, "Bearer theirs", "one=1", "their own", undefined]);
   assert.equal(String((await call(FRONT, WAREHOUSE, { method: "GET", path: "/missing" })).body), "no such parcel");
   assert.equal((await call(FRONT, WAREHOUSE, { method: "GET", path: "/missing" })).status, 404);
@@ -146,7 +148,7 @@ test("machines call each other as they would call any website: method, path, hea
   assert.equal((await call(FRONT, WAREHOUSE, { method: "HEAD" })).status, 201);
 
   const { effects, messages, replies } = await operate.ledger();
-  assert.deepEqual([effects.length, messages.length, replies.length], [0, 6, 6], "nothing of it waits for a person");
+  assert.deepEqual([effects.length, messages.length, replies.length], [0, 7, 7], "nothing of it waits for a person");
   assert.ok(!JSON.stringify(messages).includes("theirs"), "and passwords are shown to nobody");
   assert.equal((await call(FRONT, SITE, { method: "GET" })).status, 403, "a website is still not asked for anything");
 });
@@ -169,13 +171,58 @@ test("many calls at once, both ways: each arrives once, and each gets its own an
   assert.deepEqual([...arrived[FRONT], ...arrived[WAREHOUSE]].map(({ body }) => Number(body)).sort((one, other) => one - other), Array.from({ length: 80 }, (_, at) => at));
 });
 
-for (const at of ["after-posted", "after-message-given", "after-replied", "after-reply-given"]) {
+test("a hundred and forty calls wait at once, and the machine that made them is asked back before it has any answer", { skip }, async (t) => {
+  const { call, arrived } = await setUp(t, {
+    [FRONT]: ({ path }, response) => void response.end(path),
+    [WAREHOUSE]: async ({ body }, response) => void response.end((await call(WAREHOUSE, FRONT, { method: "GET", path: `/${body}` })).body),
+  });
+  const all = await Promise.all(Array.from({ length: 140 }, async (_, at) => String((await call(FRONT, WAREHOUSE, { body: String(at) })).body)));
+  assert.deepEqual(all, Array.from({ length: 140 }, (_, at) => `/${at}`));
+  assert.deepEqual([arrived[FRONT].length, arrived[WAREHOUSE].length], [140, 140]);
+});
+
+test("a program is asked once, also when its answer cannot be kept, and the one who waits is told", { skip }, async (t) => {
+  const answers: Buffer[] = [Buffer.alloc(200_000), Buffer.alloc(250_000, "\u0001"), Buffer.alloc(250_000, 255), Buffer.from('"\\'.repeat(100_000))];
+  const { call, operate, arrived } = await setUp(t, {
+    [WAREHOUSE]: ({ path }, response) => {
+      if (path === "/headers") for (let at = 0; at < 90; at++) response.setHeader(`x-${at}`, "x".repeat(150));
+      response.end(path === "/large" ? Buffer.alloc(260_000, "x") : answers[Number(path.slice(1))]);
+    },
+  });
+  for (const [at, answer] of answers.entries()) assert.deepEqual((await call(FRONT, WAREHOUSE, { path: `/${at}` })).body, answer, `answer ${at}`);
+  assert.equal((await call(FRONT, WAREHOUSE, { path: "/headers" })).headers["x-89"]?.length, 150);
+  // More than the gateway keeps of what one machine says.
+  const before = arrived[WAREHOUSE].length;
+  const many = await Promise.all(Array.from({ length: 70 }, () => call(FRONT, WAREHOUSE, { path: "/large" })));
+  const lost = many.filter(({ status }) => status === 502);
+  assert.ok(lost.length > 0 && lost.length < 70, `${lost.length} were lost`);
+  assert.match(String(lost[0]!.body), /keeps no more answers/);
+  assert.equal(arrived[WAREHOUSE].length - before, 70, "each was asked once");
+  assert.equal((await operate.ledger()).replies.length, 75);
+});
+
+test("a long history does not slow the gateway down much", { skip }, async (t) => {
+  const { call } = await setUp(t);
+  const took: number[] = [];
+  for (let batch = 0; batch < 4; batch++) {
+    const began = performance.now();
+    await Promise.all(Array.from({ length: 50 }, async () => { for (let at = 0; at < 4; at++) assert.equal((await call(FRONT, WAREHOUSE)).status, 200); }));
+    took.push(performance.now() - began);
+  }
+  console.log(`200 calls each: ${took.map((ms) => ms.toFixed(0)).join(", ")} ms`);
+  // It was 1.4 s, 5.6 s, 14.7 s and 29.5 s when each call that waited had a question of its own open.
+  assert.ok(took.at(-1)! < 10_000, took.join(" "));
+});
+
+for (const at of ["after-posted", "after-given", "after-replied"]) {
   test(`the gateway is killed ${at.replaceAll("-", " ")}: nothing is lost, and nothing arrives twice`, { skip }, async (t) => {
     const { call, operate, arrived, ended, up } = await setUp(t, { [WAREHOUSE]: (_, response) => void response.end("packed") }, at);
     const answer = call(FRONT, WAREHOUSE, { body: "pack it" });
     await ended();
     await up();
+    const back = performance.now();
     assert.equal(String((await answer).body), "packed");
+    assert.ok(performance.now() - back < 5_000, "it goes on as soon as the gateway is back, and not when a question has waited long enough");
     assert.equal(arrived[WAREHOUSE].length, 1);
     const { messages, replies } = await operate.ledger();
     assert.deepEqual([messages.length, replies.length], [1, 1]);
@@ -195,7 +242,9 @@ test("the gateway is killed again and again while machines talk: nothing is lost
     await ended();
     await up();
   }
+  const back = performance.now();
   await all;
+  assert.ok(performance.now() - back < 10_000, "nobody waits for a question that lacks its call");
   assert.ok(killed > 3, `it was killed ${killed} times only`);
   assert.equal(new Set(arrived[WAREHOUSE].map(({ body }) => String(body))).size, 40);
   assert.equal(arrived[WAREHOUSE].length, 40, "each arrived once");

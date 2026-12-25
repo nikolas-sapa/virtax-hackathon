@@ -40,7 +40,7 @@ import sys
 import threading
 import time
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 GROUP = [name for word in sys.argv[1:] if word.startswith("--group=") for name in word[len("--group="):].split(",") if name]
 WORDS = [word for word in sys.argv if not word.startswith("--group=")]
@@ -62,6 +62,7 @@ serve.load_cert_chain(CERT, KEY)
 # The Host stays: it is the website's name, which the gateway goes by, and which we say again to it.
 LARGEST = 256 * 1024  # as in the gateway, which would break off while we still send
 PASSED_ON = ("connection", "content-length", "transfer-encoding", "expect", "te", "keep-alive", "proxy-connection")
+LARGEST_REPLY = 2**20  # with its headers, as in the gateway
 HUB = "undo.internal"  # the gateway's name for what machines of a group say to each other
 PLAIN = [("Content-Type", "application/json")]
 Answer = "tuple[int, list[tuple[str, str]], bytes]"  # the status, the headers and the body, for the program
@@ -94,7 +95,12 @@ class Relay(http.server.BaseHTTPRequestHandler):
             return self.answer((400, PLAIN, b""), 0.0)
         if body is None:
             return self.answer((413, PLAIN, json.dumps({"error": "too-large", "message": f"a request may have {LARGEST} bytes"}).encode()), 0.0)
-        own = {name: value for name, value in self.headers.items() if name.lower() not in PASSED_ON and not name.lower().startswith("x-undo")}
+        own: dict[str, str] = {}
+        for name, value in self.headers.items():
+            name = name.lower()
+            if name not in PASSED_ON and not name.startswith("x-undo"):
+                # The same header more than once means the same as one with all the values.
+                own[name] = value if name not in own else own[name] + ("; " if name == "cookie" else ", ") + value
         hosts = self.headers.get_all("Host") or []
         if len(hosts) != 1 or not hosts[0].strip():
             return self.answer((400, PLAIN, b""), 0.0)  # it names no website, or more than one: nothing to ask for it
@@ -119,7 +125,8 @@ class Relay(http.server.BaseHTTPRequestHandler):
         done = threading.Event()
         threading.Thread(target=watching, daemon=True).start()
         try:
-            given, came_at = self.ask(own, key, body, gone)
+            in_group = hosts[0].split(":")[0].strip().lower() in GROUP
+            given, came_at = (self.say if in_group else self.ask)(own, key, body, gone)
         finally:
             done.set()
         if given is not None:
@@ -160,18 +167,13 @@ class Relay(http.server.BaseHTTPRequestHandler):
         """The answer for the program, and when it came. Nothing, when the program is gone."""
         came_at = 0.0
         name = self.headers["Host"].split(":")[0].lower()
-        # A key of the program's own is for the other machine, as it would be without us. A website's is replaced by ours.
-        own = {**own, "X-Undo-Key" if name in GROUP else "Idempotency-Key": key}
-        method = self.command
-        if name in GROUP:
-            # An answer to a HEAD has no body, and in the body is where the gateway says what the other machine said.
-            own["X-Undo-Method"], method = method, "POST"
+        own = {**own, "idempotency-key": key}
         while True:
             if gone.is_set():
                 return None, came_at  # nothing is owed to it, and the request stays held for a person
             try:
                 asked = Ask(name, trust)
-                asked.request(method, self.path, body=body, headers=own)
+                asked.request(self.command, self.path, body=body, headers=own)
                 came = asked.getresponse()
                 text, marked, status = came.read(), came.getheader("x-undo"), came.status
                 came_at = time.monotonic()
@@ -188,10 +190,43 @@ class Relay(http.server.BaseHTTPRequestHandler):
                 told = json.loads(text)
                 at = told["answer"].find(" ")
                 return (int(told["answer"][:at]), PLAIN, told["answer"][at + 1 :].encode()), came_at
-            if marked == "reply":
-                told = json.loads(text)
-                return (told["status"], told["headers"], unpacked(told)), came_at
             return (status, PLAIN, text), came_at
+
+    def say(self, own: dict[str, str], key: str, body: bytes, gone: threading.Event) -> tuple[Answer | None, float]:
+        """To another machine: the gateway writes it down, and its answer comes to `listen`, with all else that is for this
+        machine. So no connection waits for each call: with many of them none would be left for what the others ask us."""
+        name = self.headers["Host"].split(":")[0].strip().lower()
+        call = Call()
+        with known:
+            waiting[key] = call
+            lacks = polls  # the last question to the gateway that did not name this call
+        # A key of the program's own is for the other machine, as it would be without us.
+        own = {**own, "X-Undo-Key": key, "X-Undo-Poll": str(lacks), "X-Undo-Method": self.command}
+        try:
+            while not gone.is_set():
+                try:
+                    asked = Ask(name, trust)
+                    asked.request("POST", self.path, body=body, headers=own)
+                    came = asked.getresponse()
+                    text, status = came.read(), came.status
+                    asked.close()
+                except ssl.SSLCertVerificationError as error:
+                    return (502, PLAIN, str(error).encode()), 0.0
+                except (OSError, http.client.HTTPException):
+                    time.sleep(0.2)
+                    continue
+                if status == 503:
+                    time.sleep(0.5)  # its machine is not there yet, or ours was just put back
+                    continue
+                if status != 202:
+                    return (status, PLAIN, text), time.monotonic()
+                while not gone.is_set():
+                    if call.answered.wait(0.5):
+                        return call.answer, call.came_at
+            return None, 0.0
+        finally:
+            with known:
+                waiting.pop(key, None)
 
     def answer(self, given: Answer, came_at: float) -> None:
         status, headers, text = given
@@ -216,26 +251,51 @@ class Relay(http.server.BaseHTTPRequestHandler):
         pass
 
 
+class Call:
+    """A program's call to another machine, and what that has answered."""
+
+    def __init__(self) -> None:
+        self.answered = threading.Event()
+        self.answer: Answer | None = None
+        self.came_at = 0.0
+
+
+# All of this is in memory only, so that a copy of this machine knows its own.
+known = threading.Lock()
+waiting: dict[str, Call] = {}  # what programs here have said and wait for, by key
+working: set[str] = set()  # the messages from others that a program here works on, by id
+# The number of our last question to the gateway. Each is higher than all before it, also when this relay is started again.
+polls = int(time.time() * 1000)
+
+
 def packed(body: bytes) -> dict[str, object]:
-    """A body as JSON can hold it: as text when it is text, and otherwise in base64."""
+    """A body as JSON can hold it: as text, or in base64 when it is no text or would become much longer."""
     try:
-        return {"body": body.decode("utf-8"), "binary": False}
+        text = body.decode("utf-8")
+        if len(json.dumps(text)) <= 2 * len(body) + 100:
+            return {"body": text, "binary": False}
     except UnicodeDecodeError:
-        return {"body": base64.b64encode(body).decode(), "binary": True}
+        pass
+    return {"body": base64.b64encode(body).decode(), "binary": True}
+
+
+def failed(why: str) -> dict[str, object]:
+    return {"status": 502, "headers": PLAIN, **packed(json.dumps({"error": "bad-gateway", "message": why}).encode())}
 
 
 def unpacked(said: dict[str, object]) -> bytes:
     return base64.b64decode(said["body"]) if said["binary"] else said["body"].encode("utf-8")
 
 
-def tell_hub(path: str, body: bytes) -> tuple[int, bytes]:
-    """The gateway's word, however often it dies meanwhile, or this machine is saved and put back."""
+def tell_hub(path: str, says: Callable[[], object]) -> tuple[int, bytes]:
+    """The gateway's word, however often it dies meanwhile, or this machine is saved and put back. `says` is asked anew at
+    each try, for by then it may be something else."""
     while True:
         asked = None
         try:
             # It answers sooner than this. A connection that is dead without a sign is given up.
             asked = Ask(HUB, trust, timeout=60)
-            asked.request("POST", path, body=body, headers={"Content-Type": "application/json", "X-Undo-Relay": "1"})
+            asked.request("POST", path, body=json.dumps(says()).encode(), headers={"Content-Type": "application/json", "X-Undo-Relay": "1"})
             came = asked.getresponse()
             text = came.read()
             if came.status < 500:
@@ -250,9 +310,6 @@ def tell_hub(path: str, body: bytes) -> tuple[int, bytes]:
 
 def call_program(message: dict) -> dict[str, object]:
     """Calls the program on this machine, once. What it said, or that it could not be reached."""
-    def failed(why: str) -> dict[str, object]:
-        return {"status": 502, "headers": PLAIN, **packed(json.dumps({"error": "bad-gateway", "message": why}).encode())}
-
     called = http.client.HTTPConnection("127.0.0.1", message["port"])
     for _ in range(150):  # half a minute: it may still be starting
         try:
@@ -283,29 +340,50 @@ def call_program(message: dict) -> dict[str, object]:
         called.close()
 
 
-# The messages that a program here works on, by id. In memory only, so that a copy of this machine knows its own.
-working: set[str] = set()
-
-
 def work_on(message: dict) -> None:
-    said = json.dumps(call_program(message)).encode()
-    status, text = tell_hub(f"/replies/{message['id']}", said)
-    if status != 200:
+    said = call_program(message)
+    if len(json.dumps(said)) > LARGEST_REPLY:
+        said = failed("the answer has too many headers")
+    status, text = tell_hub(f"/replies/{message['id']}", lambda: said)
+    if status in (413, 429):
+        # The program did what it was asked, and must not be asked again. The one who waits hears that its answer is lost.
+        status, text = tell_hub(f"/replies/{message['id']}", lambda: failed("the gateway keeps no more answers of this machine"))
+    if status == 200:
+        with known:
+            working.discard(message["id"])
+    else:
+        # We still say that we have it: else it would be given again, and the program would do it twice.
         print(f"the reply to {message['id']} was refused: {text.decode(errors='replace')}", file=sys.stderr, flush=True)
-    working.discard(message["id"])
+
+
+def what_we_know() -> dict[str, object]:
+    global polls
+    with known:
+        polls += 1
+        return {"poll": polls, "has": sorted(working), "waits": sorted(waiting)}
 
 
 def listen() -> None:
     while True:
-        status, text = tell_hub("/messages", json.dumps({"has": sorted(working)}).encode())
+        status, text = tell_hub("/messages", what_we_know)
         if status != 200:
             print(f"the gateway gives no messages: {text.decode(errors='replace')}", file=sys.stderr, flush=True)
             time.sleep(1)
             continue
-        for message in json.loads(text)["messages"]:
-            if message["id"] not in working:
+        came = json.loads(text)
+        for told in came["replies"]:
+            with known:
+                call = waiting.pop(told["key"], None)
+            if call:
+                call.answer = (told["status"], told["headers"], unpacked(told))
+                call.came_at = time.monotonic()
+                call.answered.set()
+        for message in came["messages"]:
+            with known:
+                if message["id"] in working:
+                    continue
                 working.add(message["id"])
-                threading.Thread(target=work_on, args=(message,), daemon=True).start()
+            threading.Thread(target=work_on, args=(message,), daemon=True).start()
 
 
 if GROUP:

@@ -18,7 +18,7 @@ import type { Operator } from "../src/operator.ts";
 import { Watcher } from "../src/watcher.ts";
 import { Store } from "../src/store.ts";
 
-async function setUp(t: TestContext, relay?: { script: string; cert: string; key: string }, exec?: { code?: number; errors?: string }, atOnce: string[] = [], group?: string[]) {
+async function setUp(t: TestContext, relay?: { script: string; cert: string; key: string; onlyInGroup?: true }, exec?: { code?: number; errors?: string }, atOnce: string[] = [], group?: string[]) {
   const home = mkdtempSync(join(tmpdir(), "undo-"));
   const ran: string[] = [];
   let answered: { output?: string; errors?: string; code?: number } = { output: "0\n", ...exec };
@@ -234,6 +234,17 @@ test("a machine of a group finds the others by name, and its relay takes what th
   assert.equal((await client.machine.list()).length, before, "and nothing was made");
   answer({ code: 127, errors: "python3: not found" });
   await assert.rejects(controller.start({ name: "three", image, as: "warehouse.internal" }), /no python3.*no other machine of its group could reach it/);
+  assert.equal((await client.machine.list()).length, before, "the machine that could not be set up is gone");
+  answer({ output: "0\n" });
+  await controller.start({ name: "four", image, as: "warehouse.internal" });
+  await assert.rejects(controller.start({ name: "five", image, as: "warehouse.internal" }), /called warehouse\.internal already/, "its name was not taken by the one that failed");
+  assert.equal((await client.machine.list()).length, before + 1);
+});
+
+test("a relay that only a group needs is in no other machine", async (t) => {
+  const { files, agent } = await setUp(t, { script: "the relay", cert: "THE CERT", key: "THE KEY", onlyInGroup: true }, undefined, [], ["front.internal"]);
+  assert.equal(files(agent.id).has("/etc/undo/relay.py"), false);
+  assert.match(Buffer.from(files(agent.id).get("/etc/hosts")!.bytes!).toString(), /^10\.64\.255\.200 a\.example b\.example$/m);
 });
 
 test("a machine whose image cannot run the relay is started without it, and said so", async (t) => {

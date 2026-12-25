@@ -87,7 +87,7 @@ const jsonOf = (body: Buffer): string => {
 };
 
 /** Of one connection only, or made anew when it is sent. */
-const NOT_KEPT = new Set(["host", "content-length", "idempotency-key", "x-undo-key", "x-undo-method", "accept-encoding", "expect", "connection", "keep-alive", "te", "trailer", "transfer-encoding", "upgrade", "proxy-connection"]);
+const NOT_KEPT = new Set(["host", "content-length", "idempotency-key", "x-undo-key", "x-undo-method", "x-undo-poll", "accept-encoding", "expect", "connection", "keep-alive", "te", "trailer", "transfer-encoding", "upgrade", "proxy-connection"]);
 /** The gateway has the credentials. What a program brings of its own goes no further, and into no file of ours. */
 const CREDENTIAL = /(authorization|auth|cookie|key|token|secret|password)$/;
 
@@ -265,7 +265,9 @@ export interface Guest {
   /** Set only when a site's route names a guess: then HTTPS ends in the machine, at the relay, which asks the
    *  gateway for the programs. It gets the site's certificate and its key — a program with root could read the
    *  key and fool only the programs of its own machine, for machines cannot reach each other (doc 15). */
-  readonly relay?: { readonly script: string; readonly cert: string; readonly key: string };
+  readonly relay?: { readonly script: string; readonly cert: string; readonly key: string;
+    /** No route names a guess: then only the machines of a group need it, and in the others nothing changes. */
+    readonly onlyInGroup?: true };
   /** The names that the machines of the group have for each other. All of them have the relay. */
   readonly group?: readonly string[];
   /** A name for everything that infra/up.sh set this gateway up with. It waits for the gateway that says it. */
@@ -283,7 +285,7 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       const { ledger } = store;
       if (request.method === "GET" && request.url === "/guest") return reply(response, 200, { guest: guest ?? null });
       if (request.method === "GET" && request.url === "/ledger") {
-        return reply(response, 200, { segments: [...ledger.segments.values()], effects: [...ledger.effects.values()], messages: [...ledger.messages.values()].map(({ id, segment, to, web }) => ({ id, segment, to, method: web?.method, path: web?.path })), replies: [...ledger.replies.values()].map(({ id, segment, message }) => ({ id, segment, message })) });
+        return reply(response, 200, { segments: [...ledger.segments.values()], effects: [...ledger.effects.values()], messages: [...ledger.messages.values()].map(({ id, segment, to, web }) => ({ id, segment, to, method: web?.method, path: web?.path.replace(/\?.*/s, "") })), replies: [...ledger.replies.values()].map(({ id, segment, message }) => ({ id, segment, message })) });
       }
       if (request.method === "GET" && request.url === "/guesses") return reply(response, 200, { save: toSave(ledger), rewind: toRewind(ledger), finish: toFinish(ledger) });
       const checkpoint = /^\/checkpoints\/(\w+)$/.exec(request.url ?? "")?.[1];
@@ -407,7 +409,7 @@ if (import.meta.main) {
   const guest: Guest = {
     settings, address: runtime.listen, sites: sites.names, atOnce: sites.names.filter((name) => routes[name]?.atOnce), ca: sites.ca, cut: readFileSync(new URL("../cut", import.meta.url), "base64"),
     ...(Object.keys(group).length ? { group: Object.keys(group) } : {}),
-    ...(guessed.length || Object.keys(group).length ? { relay: { script: readFileSync(new URL("../relay.py", import.meta.url), "utf8"), cert: sites.cert, key: sites.key } } : {}),
+    ...(guessed.length || Object.keys(group).length ? { relay: { script: readFileSync(new URL("../relay.py", import.meta.url), "utf8"), cert: sites.cert, key: sites.key, ...(guessed.length ? {} : { onlyInGroup: true as const }) } } : {}),
   };
   await listening(createServer(operatorsDoor(store, sender, guest, lines)), { path: socket });
   chmodSync(socket, 0o600);
