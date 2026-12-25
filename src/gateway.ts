@@ -17,7 +17,7 @@ import type { TLSSocket } from "node:tls";
 import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
 import { askAtOnce } from "./at-once.ts";
-import { type Code, type Command, type Effect, Refused, type Web, askedAtOnce, canStandIn, effectsOn, forTheMachine, leftBehind, manifestOf, path, toFinish, toRelease, toRewind, toSave, truthOf } from "./ledger.ts";
+import { type Code, type Command, type Effect, Refused, type Web, askedAtOnce, canStandIn, effectsOn, forTheMachine, leftBehind, manifestOf, path, refusedAgain, toFinish, toRelease, toRewind, toSave, truthOf } from "./ledger.ts";
 import { Lines, hungUp } from "./lines.ts";
 import { type Routes, Sender, crashPoint, filled, idPlaces, trueIds } from "./sender.ts";
 import { Store } from "./store.ts";
@@ -263,7 +263,7 @@ export interface Guest {
 
 /** What the operator may ask for. `ask`, `ask-at-once`, `send`, `retry` and `recover` are the gateway's own. `told` says the
  *  program has the truth in its hands: a person who has seen to that, or who accepts the loss, says so. */
-const OPERATORS: ReadonlySet<string> = new Set(["begin", "close-gate", "open-gate", "seal", "bind", "restored", "undo", "commit", "settle", "pass", "refuse", "told"]);
+const OPERATORS: ReadonlySet<string> = new Set(["begin", "close-gate", "open-gate", "seal", "bind", "restored", "undo", "commit", "settle", "pass", "refuse", "allow", "told"]);
 
 export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines = new Lines()): RequestListener {
   return async (request, response) => {
@@ -277,7 +277,7 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       if (request.method === "GET" && request.url === "/guesses") return reply(response, 200, { save: toSave(ledger), rewind: toRewind(ledger), finish: toFinish(ledger) });
       const checkpoint = /^\/checkpoints\/(\w+)$/.exec(request.url ?? "")?.[1];
       if (request.method === "GET" && checkpoint) {
-        return reply(response, 200, { path: path(ledger, checkpoint), releases: toRelease(ledger, checkpoint), manifest: manifestOf(ledger, checkpoint), atOnce: askedAtOnce(ledger, checkpoint) });
+        return reply(response, 200, { path: path(ledger, checkpoint), releases: toRelease(ledger, checkpoint), manifest: manifestOf(ledger, checkpoint), atOnce: askedAtOnce(ledger, checkpoint), refusedAgain: refusedAgain(ledger, checkpoint) });
       }
       const [, machine, back] = /^\/undone\/(\w+)\/(\w+)$/.exec(request.url ?? "") ?? [];
       if (request.method === "GET" && machine && back) return reply(response, 200, { left: leftBehind(ledger, machine, back) });

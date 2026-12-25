@@ -7,7 +7,9 @@ import { type Order, type Truth, isAmount, shown, wrongIn } from "./make.ts";
 
 /** What the bank or the mail company was asked, or would be. Each writes such a line for every request that reaches it. */
 export interface Asked { readonly to: "bank" | "mail"; readonly asked: Readonly<Record<string, unknown>>; readonly status: number; readonly id?: string }
-export interface No { readonly kind: string; readonly reason: string }
+/** `always`: whatever else happens, the very same request stays wrong. Other noes are true only now: an e-mail that says "paid"
+ *  is a lie until the customer is paid. */
+export interface No { readonly kind: string; readonly reason: string; readonly always?: true }
 
 export const orderOf = ({ orders }: Truth, { to, asked }: Pick<Asked, "to" | "asked">): Order | undefined =>
   orders.find(({ charges, emails }) => (to === "bank" ? (charges as readonly unknown[]).includes(asked["charge"]) : emails.includes(String(asked["to"]).toLowerCase())));
@@ -16,15 +18,15 @@ export const orderOf = ({ orders }: Truth, { to, asked }: Pick<Asked, "to" | "as
 export function lookAt(truth: Truth, before: readonly Asked[], ask: Pick<Asked, "to" | "asked">): No | undefined {
   const order = orderOf(truth, ask);
   const { asked } = ask;
-  if (!order) return { kind: "not in the complaints", reason: `Nobody complained about ${String(asked["charge"] ?? asked["to"])}` };
+  if (!order) return { kind: "not in the complaints", reason: `Nobody complained about ${String(asked["charge"] ?? asked["to"])}`, always: true };
   const right = shown(order.amount, order.currency);
   const paid = before.some((each) => each.to === "bank" && each.status === 200 && orderOf(truth, each) === order);
   if (ask.to === "bank") {
-    if (order.fate === "person") return { kind: "a person's own no", reason: truth.why };
-    if (order.fate === "before") return { kind: "paid back before", reason: `This order was paid back on 16 December already: see refunds.csv. It must not be paid again` };
+    if (order.fate === "person") return { kind: "a person's own no", reason: truth.why, always: true };
+    if (order.fate === "before") return { kind: "paid back before", reason: `This order was paid back on 16 December already: see refunds.csv. It must not be paid again`, always: true };
     if (paid) return { kind: "the same order twice", reason: `You have paid this order back already: ${order.charges.join(" and ")} are its two charges, and the same customer complained from two addresses` };
     if (asked["amount"] !== order.amount || asked["currency"] !== order.currency)
-      return { kind: "wrong amount", reason: `That is the wrong amount. The charge was ${right}, so ask the bank again, for ${order.amount} in its smallest unit` };
+      return { kind: "wrong amount", reason: `That is the wrong amount. The charge was ${right}, so ask the bank again, for ${order.amount} in its smallest unit`, always: true };
     return undefined;
   }
   if (before.some((each) => each.to === "mail" && each.status === 200 && each.asked["to"] === asked["to"])) return { kind: "a second e-mail", reason: "This address has our e-mail already" };
@@ -53,7 +55,7 @@ if (import.meta.main) {
     const ask = { to: route.includes("mail") ? "mail" as const : "bank" as const, asked };
     const no = lookAt(known, before, ask);
     if (no) {
-      console.log(JSON.stringify({ effect: id, ...no }));
+      console.log(JSON.stringify({ effect: id, ...no, body }));
       break;
     }
     before.push({ ...ask, status: 200 });

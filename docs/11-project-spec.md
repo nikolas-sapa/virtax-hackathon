@@ -70,7 +70,8 @@ effect stops the ones after it until a person lets them pass.
 
 **A person's no** (`undo refuse EFFECT "reason"`) is one event. From then on the effect is `rejected`, its guess was wrong, and
 its true answer is a 403 with the reason: the rewind for wrong guesses does the rest. What was built on it cannot be committed.
-A request that got no guess cannot be refused, for its program was told `held` and would never hear it.
+A request that got no guess cannot be refused, for its program was told `held` and would never hear it. With `--always` the ledger
+gives the same answer at once to the very same request, whenever this agent asks it again, until `undo allow EFFECT`.
 
 ## What a program sees
 

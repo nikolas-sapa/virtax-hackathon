@@ -94,6 +94,7 @@ undo fork CHECKPOINT         # a copy that goes on from there; as many as you li
 undo review CHECKPOINT       # all that would be sent, in full
 undo commit CHECKPOINT …     # send exactly that. Every other copy is given up
 undo refuse EFFECT "reason"  # say no to one request that got a guess: its machine goes back to it, and hears why
+                             # with --always the very same request gets the same no from then on, whatever was undone
 undo back MACHINE CHECKPOINT # or put the machine back, and forget what it asked for since
 ```
 
@@ -140,7 +141,7 @@ The hard part is that the machine and the outside world must always agree, also 
 | Asking at once | An agent's question to its model can be neither held nor guessed. Where a person's route says so, it goes out and the answer streams back. | [`src/at-once.ts`](src/at-once.ts) | It is counted on disk before its first byte leaves, and the model's key is added outside the machine. |
 | The sender | Releases committed effects to the outside, one at a time, in order. | [`src/sender.ts`](src/sender.ts) | An effect is on disk as `sending` before the first byte leaves. |
 | The dead-connection closer | After an undo or a fork, closes the connections a copy brought along, whose address it no longer has. | [`guest/cut.c`](guest/cut.c) | Takes each stale socket from the process that holds it (`pidfd_getfd`) and shuts it down; the program sees what it sees when any server breaks off. |
-| The command line | The operator's commands: `start`, `checkpoint`, `ls`, `fork`, `review`, `commit`, `refuse`, `back`, `settle`, `pass`, `told`, `clean`. | [`src/cli.ts`](src/cli.ts) | Only root may open the gateway's socket. A refusal is said in one line. |
+| The command line | The operator's commands: `start`, `checkpoint`, `ls`, `fork`, `review`, `commit`, `refuse`, `allow`, `back`, `settle`, `pass`, `told`, `clean`. | [`src/cli.ts`](src/cli.ts) | Only root may open the gateway's socket. A refusal is said in one line. |
 | The tests | Random histories, kills at every step that matters, faults planted on purpose. | [`test/`](test) | The world below keeps its own books and never reads the ledger's opinion. |
 | The kill-tests | The same promises on a real virtax, with the gateway and the undo killed at every step, and the numbers recorded. | [`killtests/`](killtests) | Each run writes its raw numbers to `.results/`; the committed copies live in [`docs/bench`](docs/bench). |
 

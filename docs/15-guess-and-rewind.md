@@ -108,8 +108,15 @@ machine back, as when a bank declines.
   refused, and so is any commit of what the agent built on that request.
 - **Several no's on one history** need one rewind, to the earliest. If a person says no to an earlier request while an undo is half done, there are two.
 - **It holds nothing else up.** It was never sent, so nobody waits for a receiver. A program that had given up will never hear it, and that is fine.
-- **The agent can ask again.** Then it is a new request, held for a new review, and gets a guess again. And if the machine goes back to
-  before the no for another reason, the agent has forgotten the no too, and may ask for the same.
+- **The agent can ask again.** Then it is a new request, held for a new review, and gets a guess again. The person sees that they
+  said no to the same before.
+- **The gateway remembers what the agent cannot.** If the machine goes back to before the no for another reason, the agent has forgotten the no too, and asks
+  for the same. In four of [ten runs](16-numbers.md#a-job-with-traps) a person had to refuse one payment twice. With `undo refuse EFFECT "the reason" --always` the very same
+  request, asked by this agent, its copies, or after an undo, is told that no at once: no guess, no save, no rewind. One that is held already, in a copy or a second time, is
+  refused with it. `undo review` shows each time it happened, and
+  `undo allow EFFECT` takes the "always" back.
+- **It is the person who says "always".** Not every no lasts: "this customer was not paid" is right about an e-mail until the customer is paid. And only the very
+  same request counts, letter for letter, headers aside. In other words, or with an id that we made up in it, it is a new one, held for a review.
 
 [Kill-test 11](../killtests/11-a-person-says-no.sh) shows it on a real virtax, with Claude Code and the gateway killed in the moment of the no. In [kill-test 12](16-numbers.md#a-job-with-traps) a
 person says no, the bank refuses, and the agent has more to do than one thing.

@@ -609,6 +609,71 @@ test("a person says no to one request, and the gateway is killed before anyone h
   await assert.rejects(operate.run({ do: "refuse", effect: (await effectOf(operate, "before")).id, reason: "too late" }), /is sent: only what is still held/);
 });
 
+test("a no that counts always answers the very same request at once, until a person takes it back", async (t) => {
+  const { start, operate, arrived } = await setUp(t, { guess: JSON.stringify({ status: "paid" }), said: () => '{"status":"paid"}' });
+  const first = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  await seal(operate, "a");
+  const [before] = (await operate.ledger()).segments.map(({ id }) => id) as [string];
+  const guessed = async (gateway: Gateway, machine: string, key: string, body: string): Promise<string | undefined> => {
+    const { length } = (await operate.ledger()).effects;
+    const asked = siteAsk(gateway, machine, key, body);
+    while ((await operate.ledger()).effects.length === length) await soon();
+    await seal(operate, machine);
+    return (await asked).undo;
+  };
+  assert.equal(await guessed(first, "a", "once", '{"euros":1}'), "guess");
+  assert.equal(await guessed(first, "a", "always", '{"euros":2}'), "guess");
+  const once = await effectOf(operate, "once"), always = await effectOf(operate, "always");
+  await assert.rejects(operate.run({ do: "allow", effect: once.id }), /always refused/, "there is nothing to take back yet");
+  await operate.run({ do: "refuse", effect: once.id, reason: "not now" });
+  await operate.run({ do: "refuse", effect: always.id, reason: "Bruno has a voucher", always: true });
+  // The machine goes back to before both, and knows of neither. The gateway is killed too: the no is on its disk.
+  await operate.run({ do: "undo", machine: "a", checkpoint: before });
+  await operate.run({ do: "bind", checkpoint: before, machine: "b", insteadOf: "a" });
+  first.process.kill("SIGKILL");
+  await first.ended;
+  const gateway = await start("", "api.payments.example");
+
+  const again = await siteAsk(gateway, "b", "k1", '{"euros":2}');
+  assert.equal(again.undo, "answer", "no guess, and no save to wait for");
+  assert.match((JSON.parse(again.text) as { answer: string }).answer, /^403 .*do not ask for it again.*Bruno has a voucher/);
+  assert.deepEqual(await operate.guesses(), { save: [], rewind: [], finish: [{ machine: "b", insteadOf: "a" }] }, "and nothing goes back");
+  const known = await effectOf(operate, "k1");
+  assert.deepEqual([known.state, known.no, known.guess], ["rejected", always.id, undefined], "the person is not told of a guess that nobody was given");
+  assert.equal(await guessed(gateway, "b", "k2", '{"euros":3}'), "guess", "another amount is another request");
+  assert.equal(await guessed(gateway, "b", "k3", '{"euros":1}'), "guess", "and a no without always was to that one request");
+  assert.equal((await effectOf(operate, "k3")).no, once.id, "but the person is told of it");
+
+  await operate.run({ do: "allow", effect: known.id });
+  assert.equal(await guessed(gateway, "b", "k4", '{"euros":2}'), "guess", "now a person decides again");
+  const { segment } = await effectOf(operate, "k4");
+  const { releases, manifest, refusedAgain } = await operate.checkpoint(segment);
+  assert.deepEqual(releases.map(({ key }) => key), ["k2", "k3", "k4"]);
+  assert.deepEqual(refusedAgain.map(({ key }) => key), ["k1"]);
+  await operate.run({ do: "commit", checkpoint: segment, manifest });
+  while ((await effectOf(operate, "k4")).state !== "sent") await soon();
+  assert.equal(arrived.size, 3, "what was refused holds nothing else up, and never left");
+});
+
+test("a no that counts always is also said to the same request in a copy, where it was held already", async (t) => {
+  const { start, operate } = await setUp(t, { guess: JSON.stringify({ status: "paid" }) });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  await seal(operate, "a");
+  const [before] = (await operate.ledger()).segments.map(({ id }) => id) as [string];
+  await operate.run({ do: "bind", checkpoint: before, machine: "b" });
+  const went = siteAsk(gateway, "a", "k1");
+  while ((await operate.ledger()).effects.length < 1) await soon();
+  await seal(operate, "a");
+  assert.equal((await went).undo, "guess");
+  const waits = siteAsk(gateway, "b", "k2");
+  while ((await operate.ledger()).effects.length < 2) await soon();
+  await operate.run({ do: "refuse", effect: (await effectOf(operate, "k1")).id, reason: "a voucher", always: true });
+  assert.match((await waits).text, /a voucher/, "its program still waited, and has its answer");
+  assert.deepEqual((await operate.guesses()).rewind.map(({ machines }) => machines), [["a"]], "and only the one that went on goes back");
+});
+
 test("a no to a request whose program still waits is its answer at once, and nothing goes back", async (t) => {
   const { start, operate } = await setUp(t, { guess: JSON.stringify({ status: "paid" }) });
   const gateway = await start("", "api.payments.example");
@@ -622,6 +687,20 @@ test("a no to a request whose program still waits is its answer at once, and not
   assert.deepEqual((await operate.guesses()).save, [], "nobody waits for a save any more");
   await seal(operate, "a");
   assert.deepEqual((await operate.guesses()).rewind, []);
+});
+
+test("what a person refuses twice themselves is not said to have been refused by itself", async (t) => {
+  const { start, operate } = await setUp(t, { guess: JSON.stringify({ status: "paid" }) });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  for (const [at, key] of ["k1", "k2"].entries()) {
+    const asked = siteAsk(gateway, "a", key);
+    while ((await operate.ledger()).effects.length <= at) await soon();
+    if (key === "k2") assert.equal((await effectOf(operate, key)).no, (await effectOf(operate, "k1")).id);
+    await operate.run({ do: "refuse", effect: (await effectOf(operate, key)).id, reason: "not today" });
+    await asked;
+  }
+  assert.deepEqual((await operate.checkpoint((await effectOf(operate, "k2")).segment)).refusedAgain, []);
 });
 
 test("a no to a request whose program has given up does not hold up what the machine asks for later", async (t) => {
