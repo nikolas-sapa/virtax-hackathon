@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { type TestContext, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { connect } from "virtax";
@@ -210,7 +211,7 @@ test("three machines go back at once, each to just before it could have heard, a
   await wentBack(all, story);
 });
 
-for (const [kill, times] of [["undo-fenced", 3], ["undo-created", 3], ["undo-restored", 3]] as const)
+for (const [kill, times] of [["undo-fenced", 3], ["undo-networked", 3], ["undo-created", 3], ["undo-restored", 3]] as const)
   for (let time = 1; time <= times; time++) test(`the watcher is killed at ${kill}, for machine ${time} of 3, and the next one finishes`, async (t) => {
     const all = await setUp(t);
     const story = await spread(all);
@@ -376,6 +377,21 @@ test("one yes for the group: what the others are built on leaves first, with an 
   assert.equal(again.ledger.count, 0);
   await all.watch();
   assert.deepEqual(NAMES.map(all.now), NAMES.map((name) => all.first[name]), "and nobody goes back");
+});
+
+test("when the disk is full, nothing of a commit is kept, and the reason is said", (t) => {
+  const home = mkdtempSync(join(tmpdir(), "undo-"));
+  t.after(() => rmSync(home, { recursive: true }));
+  const file = join(home, "ledger.db");
+  new Store(file).close();
+  const db = new DatabaseSync(file);
+  db.exec("CREATE TRIGGER full BEFORE INSERT ON events WHEN NEW.seq = 2 BEGIN SELECT RAISE(ROLLBACK, 'the disk is full'); END");
+  db.close();
+  const store = new Store(file);
+  t.after(() => store.close());
+  assert.throws(() => store.runAll([{ do: "begin", machine: "a" }, { do: "begin", machine: "b" }]), /the disk is full/);
+  assert.equal(store.ledger.count, 0);
+  assert.equal(store.run({ do: "begin", machine: "a" })?.is, "begun");
 });
 
 test("a person sees what the whole group asks for and waits for, and says yes to all of it at once", async (t) => {

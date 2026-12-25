@@ -248,13 +248,31 @@ export class Controller {
     const [made, gone] = await Promise.allSettled([ready, this.#discard(insteadOf)]);
     if (made.status === "rejected") throw made.reason;
     if (gone.status === "rejected") throw gone.reason;
+    await this.#unused(insteadOf);
     await this.#gateway.run({ do: "restored", machine });
   }
 
   /** The last of an undo. Only when the old machine is gone does the ledger hear that nothing is left to do. */
   async #replaced(old: string, by: string): Promise<void> {
     await this.#discard(old);
+    await this.#unused(old);
     await this.#gateway.run({ do: "restored", machine: by });
+  }
+
+  /** Removes the networks that an undo of `old` made and died before it had a machine for. A machine has taken the place of
+   *  `old` by now, so whoever else still makes one for it is refused. */
+  async #unused(old: string): Promise<void> {
+    const { machine, network } = this.#client;
+    const made = await network.list({ labels: { [LABEL]: "network", [INSTEAD_OF]: old } });
+    if (!made.length) return;
+    const used = new Set((await machine.list({ labels: { [LABEL]: "machine" } })).flatMap(({ devices }) => devices.flatMap((device) => (device.kind === "net" ? [device.network as string] : []))));
+    for (const { id } of made) {
+      if (used.has(id)) continue;
+      await network.remove(id).catch(async (error: unknown) => {
+        // The watcher and a person may finish the same undo at once.
+        if ((await network.list({ labels: { [INSTEAD_OF]: old } })).some((each) => each.id === id)) throw error;
+      });
+    }
   }
 
   /** Another machine that goes on from `checkpoint`, on a branch of its own. Of all branches, one can be committed. */
@@ -299,10 +317,10 @@ export class Controller {
     return { ...segment, point: segment.point };
   }
 
-  async #net(name: string, device: string): Promise<Device> {
+  async #net(name: string, device: string, labels: Record<string, string> = {}): Promise<Device> {
     // A network of its own: machines on one network reach each other whatever their egress says, so a branch
     // could otherwise send through another. `egress` is always given, false: left out, it lets everything out.
-    const network = await this.#client.network.create({ name, labels: { [LABEL]: "network" } });
+    const network = await this.#client.network.create({ name, labels: { ...labels, [LABEL]: "network" } });
     return this.#client.machine.device.net({ name: device, network, egress: false });
   }
 
@@ -314,9 +332,10 @@ export class Controller {
       const name = `${point.name || "machine"}-again`;
       const devices: Device[] = [];
       for (const device of point.shape.devices) {
-        if (device.kind === "net") devices.push(await this.#net(name, device.name));
+        if (device.kind === "net") devices.push(await this.#net(name, device.name, labels));
         else if (device.name !== "boot") devices.push(machine.device.block({ ...device, disk: await disk.copy(point.disks[device.name]!) }));
       }
+      await this.#at("undo-networked");
       return machine.create({ name, labels: all, from: await image.point(point), devices });
     };
     // virtax gives an address again once its machine is gone. A copy that got the one the machine had when it was saved

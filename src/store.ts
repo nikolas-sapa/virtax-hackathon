@@ -43,7 +43,8 @@ export class Store {
       events.forEach((event, at) => this.#append.run(this.ledger.count + 1 + at, JSON.stringify(event)));
       this.#db.exec("COMMIT");
     } catch (error) {
-      this.#db.exec("ROLLBACK");
+      // SQLite may have done so itself, as when the disk is full.
+      if (this.#db.isTransaction) this.#db.exec("ROLLBACK");
       throw error;
     }
     for (const event of events) evolve(this.ledger, event);
