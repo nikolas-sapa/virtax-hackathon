@@ -528,6 +528,10 @@ test("what a machine of a group may not do is refused", () => {
   refused({ do: "post", machine: "a", key: "x", to: "warehouse", body: "x".repeat(MOST.characters) }, "too-much");
   run({ do: "post", machine: "a", key: "half", to: "warehouse", body: "x".repeat(MOST.characters / 2) });
   refused({ do: "post", machine: "a", key: "other half", to: "warehouse", body: "x".repeat(MOST.characters / 2) }, "too-much");
+  const last = post("b", "to the one that has said all it may", "front");
+  run({ do: "give", machine: "a", what: last });
+  refused({ do: "reply", machine: "a", message: last, answer: "x".repeat(MOST.characters / 2) }, "too-much");
+  assert.equal(run({ do: "reply", machine: "a", message: last, answer: "502" })?.is, "replied", "a short answer always goes through: somebody waits for it");
 });
 
 const HISTORIES = Number(process.env["HISTORIES"] ?? 1000);

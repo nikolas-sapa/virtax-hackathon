@@ -18,12 +18,21 @@
 # stands for an id that nobody can guess:
 #   ROUTES='{ "api.example.com" = { url = "https://api.example.com", guess = "{\"status\":\"paid\",\"id\":\"@id\"}" } }'
 #
+# GROUP names machines that may call each other, and the port on which each one's program listens (docs/19). A program in one
+# calls https://NAME, and `undo start … --as NAME` says which machine that is:
+#   GROUP='{ "front.internal" = 8080, "warehouse.internal" = 8080 }'
+#
 # Needs what infra/virtax-up.sh needs, and docker.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -n "${ROUTES:-}" ] || ROUTES='{ pay = { url = "http://127.0.0.1:9100/pay" }, charge = { url = "http://127.0.0.1:9200/charge", idempotent = true }, "api.payments.example" = { url = "http://127.0.0.1:9300" } }' SITES=api.payments.example
 [ -n "${VARIABLES:-}" ] || VARIABLES="{}"
 read -ra sites <<<"${SITES:-}"
+[ -n "${GROUP:-}" ] || GROUP="{}"
+# Their names, for the certificate. The gateway itself is undo.internal to them.
+mapfile -t group < <(grep -oE '"[^"]+"[[:space:]]*=' <<<"$GROUP" | cut -d'"' -f2)
+[ ${#group[@]} = 0 ] || group+=(undo.internal)
+names=("${sites[@]}" "${group[@]}")
 GATEWAY=10.64.255.200
 # Docker's own bridge: a private address that exists on this server only, so nobody else can push an image here
 # that the worker would then run. Workers fetch from a private address when the cluster keeps credentials for it.
@@ -40,12 +49,12 @@ docker push -q 127.0.0.1:5000/undo-gateway >/dev/null
 digest=$(docker inspect 127.0.0.1:5000/undo-gateway --format '{{index .RepoDigests 0}}' | sed 's/.*@//')
 
 certificates=${VIRTAX_DIR:-$PWD/.virtax}/certificates
-[ ${#sites[@]} = 0 ] || infra/certificates.sh "$certificates" "${sites[@]}"
+[ ${#names[@]} = 0 ] || infra/certificates.sh "$certificates" "${names[@]}"
 # In base64: virtax-install looks for the cluster's own certificates in the nodes' settings. When it met ours, which come
 # first, it said "the state is not the one this cluster was made with", and nothing could be changed any more.
-text() { if [ ${#sites[@]} = 0 ]; then echo '""'; else base64 -w0 "$certificates/$1" | jq -R .; fi; }
+text() { if [ ${#names[@]} = 0 ]; then echo '""'; else base64 -w0 "$certificates/$1" | jq -R .; fi; }
 
-config="routes = $ROUTES, sites = { names = $(jq -nc '$ARGS.positional' --args "${sites[@]}"), ca = $(text ca.pem), cert = $(text site.pem), key = $(text site.key) }"
+config="routes = $ROUTES, group = $GROUP, sites = { names = $(jq -nc '$ARGS.positional' --args "${sites[@]}"), ca = $(text ca.pem), cert = $(text site.pem), key = $(text site.key) }"
 settings=$(printf '%s\n' "$digest" "$config" "$VARIABLES" | sha256sum | cut -d' ' -f1)
 export VIRTAX_EXTRA_TOML="
 [[cluster.host_services]]

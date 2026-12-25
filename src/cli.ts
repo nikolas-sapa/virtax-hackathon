@@ -5,9 +5,11 @@ import { Controller } from "./controller.ts";
 import { operator } from "./operator.ts";
 import { atOnceAccount, leftAccount, line, shown } from "./show.ts";
 
-const USAGE = `undo start NAME IMAGE [--cpus N] [--memory GIB] [-- ARGS…]
+const USAGE = `undo start NAME IMAGE [--cpus N] [--memory GIB] [--as HOST] [-- ARGS…]
                                      start an agent's machine that can reach nothing but the gateway;
-                                     run programs that call websites in it once this has returned
+                                     run programs that call websites in it once this has returned.
+                                     --as: what the other machines of its group call it, such as
+                                     warehouse.internal. The gateway must know that name (GROUP in infra/up.sh)
 undo checkpoint MACHINE [LABEL]      save the machine, memory included
 undo ls                              checkpoints, machines and effects
 undo review CHECKPOINT [--json]      what a commit would release, in full
@@ -55,15 +57,20 @@ switch (verb) {
   case "start": {
     const dashes = rest.indexOf("--");
     const size: Record<string, number> = { "--cpus": 1, "--memory": 1 };
+    let as: string | undefined;
     const words = dashes < 0 ? rest : rest.slice(0, dashes);
     // Mistyped, it must not start a machine of another size, or under the name "--cpus".
     if (words.slice(0, 2).some((word) => word.startsWith("-"))) need(rest.length);
     for (let at = 2; at < words.length; at += 2) {
+      if (words[at] === "--as" && words[at + 1]) {
+        as = words[at + 1]!;
+        continue;
+      }
       if (!(words[at]! in size) || !/^[1-9]\d*$/.test(words[at + 1] ?? "")) need(rest.length);
       size[words[at]!] = Number(words[at + 1]);
     }
     const cpus = size["--cpus"]!, memory = GiB(size["--memory"]!);
-    const machine = await withMachines((c) => c.start({ name: need(0), image: need(1), cpus, memory, ...(dashes < 0 ? {} : { args: rest.slice(dashes + 1) }) }));
+    const machine = await withMachines((c) => c.start({ name: need(0), image: need(1), cpus, memory, ...(as === undefined ? {} : { as }), ...(dashes < 0 ? {} : { args: rest.slice(dashes + 1) }) }));
     console.log(machine.id);
     break;
   }

@@ -18,14 +18,14 @@ import type { Operator } from "../src/operator.ts";
 import { Watcher } from "../src/watcher.ts";
 import { Store } from "../src/store.ts";
 
-async function setUp(t: TestContext, relay?: { script: string; cert: string; key: string }, exec?: { code?: number; errors?: string }, atOnce: string[] = []) {
+async function setUp(t: TestContext, relay?: { script: string; cert: string; key: string; onlyInGroup?: true }, exec?: { code?: number; errors?: string }, atOnce: string[] = [], group?: string[]) {
   const home = mkdtempSync(join(tmpdir(), "undo-"));
   const ran: string[] = [];
   let answered: { output?: string; errors?: string; code?: number } = { output: "0\n", ...exec };
   const cluster = await control({ exec: ({ machine, command, user }) => (ran.push(`${machine} ${command.join(" ")} ${user ?? "root"}`), answered) });
   const client = await connect({ endpoint: "api.virtax.example", apiKey: "test" });
   const store = new Store(join(home, "ledger.db"));
-  const guest = { address: "10.64.255.200", sites: ["a.example", "b.example", ...atOnce], atOnce, ca: "OUR CA\n", cut: Buffer.from("the program").toString("base64"), ...(relay === undefined ? {} : { relay }) };
+  const guest = { address: "10.64.255.200", sites: ["a.example", "b.example", ...atOnce], atOnce, ca: "OUR CA\n", cut: Buffer.from("the program").toString("base64"), ...(relay === undefined ? {} : { relay }), ...(group ? { group } : {}) };
   const server = createServer(operatorsDoor(store, new Sender(store, {}), guest));
   await new Promise<void>((done) => server.listen(join(home, "operator.sock"), done));
   const said: string[] = [];
@@ -216,6 +216,35 @@ test("a website that is asked at once is never at the relay, but at the gateway 
   const hosts = Buffer.from(files(agent.id).get("/etc/hosts")!.bytes!).toString();
   assert.match(hosts, /^127\.0\.0\.2 a\.example b\.example$/m);
   assert.match(hosts, /^10\.64\.255\.200 model\.example$/m);
+});
+
+test("a machine of a group finds the others by name, and its relay takes what they say", async (t) => {
+  const { controller, store, files, ran, agent, answer, client } = await setUp(t, { script: "the relay", cert: "THE CERT", key: "THE KEY" }, undefined, [], ["front.internal", "warehouse.internal"]);
+  const hosts = (machine: string): string => Buffer.from(files(machine).get("/etc/hosts")!.bytes!).toString();
+  const image = "docker.io/library/busybox:1.37";
+  const front = await controller.start({ name: "one", image, as: "front.internal" });
+  assert.match(hosts(front.id), /^127\.0\.0\.2 a\.example b\.example front\.internal warehouse\.internal$/m);
+  assert.ok(ran.some((line) => line.startsWith(front.id) && line.includes("relay.py 10.64.255.200 --group=front.internal,warehouse.internal ")));
+  assert.equal(store.ledger.segments.get(store.ledger.open.get(front.id)!)!.name, "front.internal");
+
+  assert.doesNotMatch(hosts(agent.id), /internal/, "a machine that is in no group knows none of them");
+  assert.ok(!ran.some((line) => line.startsWith(agent.id) && line.includes("--group")));
+  const before = (await client.machine.list()).length;
+  await assert.rejects(controller.start({ name: "two", image, as: "bank.internal" }), /was not set up with a machine called bank\.internal/);
+  assert.equal((await client.machine.list()).length, before, "and nothing was made");
+  answer({ code: 127, errors: "python3: not found" });
+  await assert.rejects(controller.start({ name: "three", image, as: "warehouse.internal" }), /no python3.*no other machine of its group could reach it/);
+  assert.equal((await client.machine.list()).length, before, "the machine that could not be set up is gone");
+  answer({ output: "0\n" });
+  await controller.start({ name: "four", image, as: "warehouse.internal" });
+  await assert.rejects(controller.start({ name: "five", image, as: "warehouse.internal" }), /called warehouse\.internal already/, "its name was not taken by the one that failed");
+  assert.equal((await client.machine.list()).length, before + 1);
+});
+
+test("a relay that only a group needs is in no other machine", async (t) => {
+  const { files, agent } = await setUp(t, { script: "the relay", cert: "THE CERT", key: "THE KEY", onlyInGroup: true }, undefined, [], ["front.internal"]);
+  assert.equal(files(agent.id).has("/etc/undo/relay.py"), false);
+  assert.match(Buffer.from(files(agent.id).get("/etc/hosts")!.bytes!).toString(), /^10\.64\.255\.200 a\.example b\.example$/m);
 });
 
 test("a machine whose image cannot run the relay is started without it, and said so", async (t) => {

@@ -7,7 +7,8 @@ export interface Operator {
   run(command: Command): Promise<{ event: Event | null }>;
   /** What the undo of `machine` to `checkpoint` could not take back. */
   undone(machine: string, checkpoint: string): Promise<{ left: Effect[] }>;
-  ledger(): Promise<{ segments: Segment[]; effects: Effect[] }>;
+  /** Of messages and replies only who said them to whom, and never what. */
+  ledger(): Promise<{ segments: Segment[]; effects: Effect[]; messages: { id: string; segment: string; to: string; method?: string; path?: string }[]; replies: { id: string; segment: string; message: string }[] }>;
   checkpoint(id: string): Promise<{ path: Segment[]; releases: Effect[]; manifest: string; atOnce: Record<string, number>; refusedAgain: Effect[] }>;
   /** What the guesses ask of whoever moves machines: which to save, which to put back, and
    *  which were put back by an undo that did not finish. */
