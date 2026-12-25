@@ -37,7 +37,7 @@ const STATUS: Record<Code, number> = {
   // 503: ask again. A machine just started from a point runs for a moment before it is bound to its history.
   "unknown-machine": 503, "gate-closed": 503,
   "not-found": 404, "key-reused": 422, "already-left": 409,
-  "too-much": 429, "too-large": 413, "half-read": 409, "below-commit": 409, "gate-open": 409, "wrong-state": 409, "manifest-changed": 409, "not-an-ancestor": 409,
+  "too-much": 429, "too-large": 413, "half-read": 409, "below-commit": 409, "gate-open": 409, "wrong-state": 409, "manifest-changed": 409, "not-an-ancestor": 409, "save-first": 409,
 };
 
 const reply = (response: ServerResponse, status: number, body: unknown, more?: Readonly<Record<string, string>>): void => {

@@ -6,6 +6,10 @@
 //
 // History is a tree of segments. A checkpoint seals an agent's open segment and opens the next. A fork or an
 // undo opens a segment below an older checkpoint. An effect belongs to the segment it was asked for in.
+//
+// Machines of a group also hear from each other. What a machine heard belongs to the segment it heard it in, and ties that
+// segment to the one that said it. So a segment has a past on several machines, and a wrong guess in it undoes it, on
+// whatever machine the guess was made. docs/19-a-belief-that-spread.md has the rules.
 
 export type EffectState = "held" | "approved" | "sending" | "sent" | "rejected" | "unknown" | "discarded";
 
@@ -65,12 +69,35 @@ export interface Effect {
   no?: string;
 }
 
+/** What one machine of a group says to another. It stays inside our world, so nobody has to approve it. */
+export interface Message {
+  readonly id: string;
+  /** Where the sender stood when it said this. If that is undone, nobody may hear it any more. */
+  readonly segment: string;
+  /** The first segment of the machine that it is for, which stays the same when that machine is put back as a new one. */
+  readonly to: string;
+  readonly key: string;
+  readonly body: string;
+  readonly web?: Web;
+}
+/** An answer to a message. The one who answers may be put back, hear the message again, and give another. */
+export interface Reply {
+  readonly id: string;
+  readonly segment: string;
+  readonly message: string;
+  readonly answer: string;
+}
+
 export interface Segment {
   readonly id: string;
   readonly parent: string | null;
   readonly machine: string;
   /** open: takes effects. sealed: a checkpoint. void: undone, or lost to the branch that was committed. */
   state: "open" | "sealed" | "void";
+  /** On a first segment: what the machine is called in its group. Without it, it is in none, and hears from nobody. */
+  readonly name?: string;
+  /** The messages and replies that the machine was given here, by their ids. */
+  heard?: readonly string[];
   /** On the history that was committed. */
   committed?: true;
   /** The virtax point captured where this segment ends. */
@@ -90,6 +117,8 @@ export interface Segment {
 export interface Ledger {
   readonly segments: Map<string, Segment>;
   readonly effects: Map<string, Effect>;
+  readonly messages: Map<string, Message>;
+  readonly replies: Map<string, Reply>;
   /** Machine id to its one open segment. A machine that is not here may ask for nothing. */
   readonly open: Map<string, string>;
   /** Machines whose gate is closed because a capture is under way, each with the ticket of the latest closing. */
@@ -98,10 +127,16 @@ export interface Ledger {
 }
 
 export type Command =
-  | { do: "begin"; machine: string }
+  /** `name`: what other machines call it. It is then in a group: it is never copied, and goes back only when it must. */
+  | { do: "begin"; machine: string; name?: string }
   | { do: "ask"; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; repeat?: boolean }
   /** On a route that says so, a request goes out and is not held. It is written down before it does. */
   | { do: "ask-at-once"; machine: string; what: string }
+  /** A machine of a group says something to another, by its name. */
+  | { do: "post"; machine: string; key: string; to: string; body: string; web?: Web }
+  | { do: "reply"; machine: string; message: string; answer: string }
+  /** A machine is given a message or a reply that brings no guess it does not depend on yet. The others come with a seal. */
+  | { do: "give"; machine: string; what: string }
   /** `yield`: not while another checkpoint of this machine is being taken. */
   | { do: "close-gate"; machine: string; yield?: boolean }
   | { do: "open-gate"; machine: string; ticket: string }
@@ -127,12 +162,15 @@ export type Command =
   | { do: "recover" };
 
 export type Event =
-  | { is: "begun"; segment: string; machine: string }
+  | { is: "begun"; segment: string; machine: string; name?: string }
   | { is: "asked"; effect: string; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; like?: string; repeats?: string; no?: string; refused?: string }
   | { is: "asked-at-once"; segment: string; what: string }
+  | { is: "posted"; message: string; machine: string; key: string; to: string; body: string; web?: Web }
+  | { is: "replied"; reply: string; machine: string; message: string; answer: string }
+  | { is: "given"; machine: string; what: string }
   | { is: "gate-closed"; machine: string; ticket: string }
   | { is: "gate-opened"; machine: string }
-  | { is: "sealed"; machine: string; point: string; label?: string; next: string }
+  | { is: "sealed"; machine: string; point: string; label?: string; next: string; heard?: string[] }
   | { is: "bound"; checkpoint: string; machine: string; segment: string; insteadOf?: string }
   | { is: "restored"; machine: string }
   | { is: "undone"; machine: string; checkpoint: string; void: string[] }
@@ -148,7 +186,7 @@ export type Event =
 
 export type Code =
   | "unknown-machine" | "gate-closed" | "gate-open" | "not-found" | "wrong-state" | "key-reused" | "already-left"
-  | "manifest-changed" | "not-an-ancestor" | "below-commit" | "too-much" | "too-large" | "half-read";
+  | "manifest-changed" | "not-an-ancestor" | "below-commit" | "too-much" | "too-large" | "half-read" | "save-first";
 
 export class Refused extends Error {
   readonly code: Code;
@@ -160,7 +198,7 @@ export class Refused extends Error {
   }
 }
 
-export const empty = (): Ledger => ({ segments: new Map(), effects: new Map(), open: new Map(), gated: new Map(), count: 0 });
+export const empty = (): Ledger => ({ segments: new Map(), effects: new Map(), messages: new Map(), replies: new Map(), open: new Map(), gated: new Map(), count: 0 });
 
 /** What one agent may ask for over its whole history, all branches together: the ledger is on the server's disk. */
 export const MOST = { effects: 10_000, characters: 16 * 1024 * 1024, atOnce: 10_000 };
@@ -316,10 +354,12 @@ const onItsGuess = (ledger: Ledger, effect: Effect, checkpoint: string): boolean
  *  guessed wrong and not yet told to a program. A wrong guess stops the ones after it whatever its status, even a
  *  "200". Once a program has the true answer, it stops them no longer, even if it is a refusal: the program knows.
  *  What was asked for on the guess itself was approved on a false belief, and never leaves. A person's no was never sent,
- *  so it stops only that: its program may have given up long ago, and then nobody would ever be told. */
+ *  so it stops only that: its program may have given up long ago, and then nobody would ever be told.
+ *  In a group, whatever it could be built on must be confirmed first, on whichever machine that is. */
 export function nextToSend(ledger: Ledger): Effect | undefined {
   const stuck = (effect: Effect): boolean =>
     unreplaced(ledger, effect) !== undefined ||
+    (memberOf(ledger, effect.segment) !== undefined && dependsOn(ledger, effect.segment).size > 0) ||
     effectsOn(ledger, effect.segment).some((before) => {
       const { state, passed, verdict, told, refused } = before;
       if (state === "sending" || state === "unknown") return true;
@@ -330,9 +370,99 @@ export function nextToSend(ledger: Ledger): Effect | undefined {
   return [...ledger.effects.values()].find((effect) => effect.state === "approved" && !stuck(effect));
 }
 
-/** Machines in which a program waits for a guess that can be served only once the machine is saved. */
+/** The first segments of the machines that are in a group. */
+const members = (ledger: Ledger): Segment[] => [...ledger.segments.values()].filter(({ name }) => name !== undefined);
+
+/** The first segment of the group's machine whose history `segment` is on, or nothing when it is in no group. */
+const memberOf = (ledger: Ledger, segment: string): Segment | undefined => {
+  const first = path(ledger, segment)[0]!;
+  return first.name === undefined ? undefined : first;
+};
+
+/** Where that machine stands, or stood last. It is never copied, so what it did last is where it is. */
+const latestOf = (ledger: Ledger, first: string): Segment =>
+  [...ledger.segments.values()].findLast(({ id }) => path(ledger, id)[0]!.id === first)!;
+
+/** Where the one who said this stood. */
+const saidIn = (ledger: Ledger, what: string): string => (ledger.messages.get(what) ?? ledger.replies.get(what))!.segment;
+
+/** Every segment that `segment` could know something from: its own way, and the same for all that was heard there. */
+function past(ledger: Ledger, segment: string): Set<string> {
+  const found = new Set<string>();
+  for (const todo = [segment]; todo.length; ) {
+    const { id, parent, heard = [] } = segmentOf(ledger, todo.pop()!);
+    if (found.has(id)) continue;
+    found.add(id);
+    if (parent !== null) todo.push(parent);
+    todo.push(...heard.map((what) => saidIn(ledger, what)));
+  }
+  return found;
+}
+
+/** A guess that a machine went on with, and that may be wrong for all we know, or is. One is confirmed when the request
+ *  went through as guessed, or when a person says that it needs no rewind. */
+const isOpen = ({ guess, heard, state, verdict }: Effect): boolean => guess !== undefined && !heard && !(state === "sent" && verdict !== "wrong");
+
+/** The guesses that what happens in `segment` could be built on, and that are not confirmed, whichever machine got them. */
+export function dependsOn(ledger: Ledger, segment: string): Set<string> {
+  const before = past(ledger, segment);
+  const on = [...ledger.effects.values()].filter((effect) => {
+    const line = isOpen(effect) ? wentOn(ledger, effect) : undefined;
+    return line !== undefined && before.has(line.id);
+  });
+  return new Set(on.map(({ id }) => id));
+}
+
+/** Every segment that is undone or must be: what went on from a wrong guess, what is below that, and whatever heard of one of these. */
+function fallen(ledger: Ledger): Set<string> {
+  const segments = [...ledger.segments.values()];
+  const found = new Set(segments.filter(({ state }) => state === "void").map(({ id }) => id));
+  for (const effect of ledger.effects.values()) {
+    const line = effect.verdict === "wrong" && !effect.heard ? wentOn(ledger, effect) : undefined;
+    if (line) found.add(line.id);
+  }
+  // A segment can hear from one that is younger than itself, so one look from the oldest to the youngest is not enough.
+  for (let before = -1; before !== found.size; ) {
+    before = found.size;
+    for (const { id, parent, heard } of segments)
+      if ((parent !== null && found.has(parent)) || heard?.some((what) => found.has(saidIn(ledger, what)))) found.add(id);
+  }
+  return found;
+}
+
+/** What `machine` has yet to be given: every message for it, and every reply to one of its own, that it has not heard on the
+ *  history it is on, and whose sender was not undone. Nobody has to ask for it again: it follows from the ledger.
+ *  `now` can be given as it is. `withSave` brings a guess that the machine does not depend on yet, so it comes with a seal. */
+export function toGive(ledger: Ledger, machine: string): { now: string[]; withSave: string[] } {
+  const none = { now: [], withSave: [] };
+  const open = ledger.open.get(machine);
+  const first = open === undefined ? undefined : memberOf(ledger, open);
+  if (open === undefined || !first || ledger.messages.size === 0) return none;
+  const gone = fallen(ledger);
+  // It is about to go back, and will be given this after that.
+  if (gone.has(open)) return none;
+  const way = path(ledger, open);
+  const on = new Set(way.map(({ id }) => id));
+  const heard = new Set(way.flatMap((segment) => segment.heard ?? []));
+  const mine = dependsOn(ledger, open);
+  const owed = [
+    ...[...ledger.messages.values()].filter(({ to }) => to === first.id),
+    ...[...ledger.replies.values()].filter(({ message }) => on.has(ledger.messages.get(message)!.segment)),
+  ].filter(({ id, segment }) => !heard.has(id) && !gone.has(segment));
+  const isNew = ({ segment }: { segment: string }): boolean => [...dependsOn(ledger, segment)].some((guess) => !mine.has(guess));
+  return { now: owed.filter((each) => !isNew(each)).map(({ id }) => id), withSave: owed.filter(isNew).map(({ id }) => id) };
+}
+
+/** All that `machine` was given on the history it is on. A save can fall after we wrote that down and before the machine had
+ *  it: put back, it lacks what the ledger says it heard. So it says what it has, and is given the rest again. */
+export const heardOn = (ledger: Ledger, machine: string): string[] => path(ledger, openOf(ledger, machine).id).flatMap(({ heard }) => heard ?? []);
+
+/** Machines to save: a program in it waits for a guess, or it is to hear something that brings one. */
 export const toSave = (ledger: Ledger): string[] => [
-  ...new Set([...ledger.effects.values()].filter((effect) => effect.guess !== undefined && truthOf(effect) === undefined && ledger.segments.get(effect.segment)!.state === "open").map(({ machine }) => machine)),
+  ...new Set([
+    ...[...ledger.effects.values()].filter((effect) => effect.guess !== undefined && truthOf(effect) === undefined && ledger.segments.get(effect.segment)!.state === "open").map(({ machine }) => machine),
+    ...(ledger.messages.size ? [...ledger.open.keys()].filter((machine) => toGive(ledger, machine).withSave.length > 0) : []),
+  ]),
 ];
 
 /** Machines that took another's place and may not be ready: an undo was cut short after it made them, or still runs. */
@@ -345,13 +475,14 @@ export interface Rewind { readonly effect: string; readonly checkpoint: string; 
 /** The wrong guesses that a machine still believes, or whose undo was cut short before another machine took its place.
  *  None is owed a place once another copy from there was committed: that one waited, and has the true answer.
  *  Of several in one checkpoint, one is named: a single rewind puts them all right. And of several on one line, only the
- *  first: that rewind gives up the others with all that was built on them. A person can say no to more than one. */
+ *  first: that rewind gives up the others with all that was built on them. A person can say no to more than one.
+ *  A machine of a group is named by itself, with the place that it goes back to: see `groupToRewind`. */
 export function toRewind(ledger: Ledger): Rewind[] {
   const found = new Map<string, Rewind>();
   const lines = new Set<string>();
   for (const effect of ledger.effects.values()) {
     if (effect.verdict !== "wrong" || effect.heard || found.has(effect.segment) || ledger.segments.get(effect.segment)!.state !== "sealed") continue;
-    const line = wentOn(ledger, effect);
+    const line = memberOf(ledger, effect.segment) ? undefined : wentOn(ledger, effect);
     if (!line) continue;
     const believers = below(ledger, [line.id]).map((id) => ledger.segments.get(id)!).reverse();
     const owed = line.undone && !committedAfter(ledger, effect.segment) && ![...ledger.segments.values()].some(({ parent, insteadOf }) => parent === effect.segment && believers.some(({ machine }) => machine === insteadOf));
@@ -360,7 +491,25 @@ export function toRewind(ledger: Ledger): Rewind[] {
     found.set(effect.segment, { effect: effect.id, checkpoint: effect.segment, machines, ...(effect.refused === undefined ? {} : { refused: true as const }) });
     lines.add(line.id);
   }
-  return [...found.values()].filter(({ checkpoint }) => !path(ledger, checkpoint).some(({ id }) => lines.has(id)));
+  return [...[...found.values()].filter(({ checkpoint }) => !path(ledger, checkpoint).some(({ id }) => lines.has(id))), ...groupToRewind(ledger)];
+}
+
+/** Each machine of a group that could have heard of a wrong guess, and the save from just before it first could. One that
+ *  is down already, because its undo was cut short, is owed the machine that takes its place. */
+function groupToRewind(ledger: Ledger): Rewind[] {
+  const group = members(ledger);
+  if (!group.length) return [];
+  const gone = fallen(ledger);
+  return group.flatMap((first) => {
+    const latest = latestOf(ledger, first.id);
+    const from = path(ledger, latest.id).find(({ id, state }) => (latest.state === "void" ? state === "void" : gone.has(id)));
+    if (!from) return [];
+    // A machine is saved before it hears of a guess, so there is always a save to go back to.
+    if (from.parent === null) throw new Error(`${first.name} heard of a wrong guess before it was ever saved`);
+    const before = past(ledger, from.id);
+    const why = [...ledger.effects.values()].find((effect) => effect.verdict === "wrong" && before.has(wentOn(ledger, effect)?.id ?? ""))!;
+    return [{ effect: why.id, checkpoint: from.parent, machines: [latest.machine], ...(why.refused === undefined ? {} : { refused: true as const }) }];
+  });
 }
 
 /** What the agent of `checkpoint` asked at once, and how often, in all its copies and undone histories: all of it left. */
@@ -390,6 +539,13 @@ export const bornAs = (ledger: Ledger, id: string): string => {
 const sizeOf = ({ key, body, web }: { key?: string; body: string; web?: Web }): number =>
   body.length + (key?.length ?? 0) + (web ? JSON.stringify(web).length : 0);
 
+/** Refuses what would be more than one agent may ask for, say and answer over its whole history. */
+const within = (ledger: Ledger, segment: string, more: { key?: string; body: string; web?: Web }): void => {
+  const family = new Set(below(ledger, [path(ledger, segment)[0]!.id]));
+  const all = [...ledger.effects.values(), ...ledger.messages.values(), ...[...ledger.replies.values()].map(({ segment, answer }) => ({ segment, body: answer }))].filter((each) => family.has(each.segment));
+  if (all.length >= MOST.effects || all.reduce((sum, each) => sum + sizeOf(each), sizeOf(more)) > MOST.characters) throw new Refused("too-much", "this agent has asked for all it may");
+};
+
 /** All that this agent asked for, in all its copies and undone histories. */
 const relativesOf = (ledger: Ledger, segment: string): Effect[] => {
   const family = new Set(below(ledger, [path(ledger, segment)[0]!.id]));
@@ -401,7 +557,9 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
   switch (command.do) {
     case "begin":
       if (ledger.open.has(command.machine)) throw new Refused("wrong-state", `machine ${command.machine} already has a history`);
-      return { is: "begun", segment: id("cp"), machine: command.machine };
+      if (command.name === undefined) return { is: "begun", segment: id("cp"), machine: command.machine };
+      if (members(ledger).some(({ name }) => name === command.name)) throw new Refused("wrong-state", `there is a machine called ${command.name} already`);
+      return { is: "begun", segment: id("cp"), machine: command.machine, name: command.name };
 
     case "ask": {
       const { machine, key, route, body, web } = command;
@@ -415,8 +573,7 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
         return undefined;
       }
       const relatives = relativesOf(ledger, segment.id);
-      const size = relatives.reduce((sum, effect) => sum + sizeOf(effect), sizeOf(command));
-      if (relatives.length >= MOST.effects || size > MOST.characters) throw new Refused("too-much", "this agent has asked for all it may");
+      within(ledger, segment.id, command);
       const left = relatives.find((effect) => LEFT.has(effect.state) && sameRequest(effect, command) && segmentOf(ledger, effect.segment).state === "void");
       if (left && !command.repeat) throw new Refused("already-left", "the same request already left on a history that was undone", left.id);
       // Its machine may have gone back to before the no, or be a copy: then it cannot know, and we do.
@@ -444,6 +601,47 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       return { is: "asked-at-once", segment: segment.id, what: command.what };
     }
 
+    case "post": {
+      const { machine, key, body, web } = command;
+      const segment = openOf(ledger, machine);
+      if (!memberOf(ledger, segment.id)) throw new Refused("wrong-state", `machine ${machine} is in no group`);
+      if (ledger.gated.has(machine)) throw new Refused("gate-closed", "a checkpoint is being taken, ask again");
+      const to = members(ledger).find(({ name }) => name === command.to)?.id;
+      if (to === undefined) throw new Refused("not-found", `there is no machine called ${command.to}`);
+      const on = new Set(path(ledger, segment.id).map((each) => each.id));
+      const before = [...ledger.messages.values()].find((each) => each.key === key && on.has(each.segment));
+      if (before) {
+        // Asked again after its answer was lost, or by the machine that was put back while it waited for it.
+        if (before.to !== to || before.body !== body || before.web?.method !== web?.method || before.web?.path !== web?.path) throw new Refused("key-reused", `the key ${key} was used for another message`, before.id);
+        return undefined;
+      }
+      within(ledger, segment.id, command);
+      return { is: "posted", message: id("msg"), machine, key, to, body, ...(web ? { web } : {}) };
+    }
+    case "reply": {
+      const { machine, message, answer } = command;
+      const segment = openOf(ledger, machine);
+      if (ledger.gated.has(machine)) throw new Refused("gate-closed", "a checkpoint is being taken, ask again");
+      if (!ledger.messages.has(message) || !heardOn(ledger, machine).includes(message)) throw new Refused("wrong-state", `machine ${machine} was not given ${message}`);
+      const on = new Set(path(ledger, segment.id).map((each) => each.id));
+      const before = [...ledger.replies.values()].find((each) => each.message === message && on.has(each.segment));
+      if (before) {
+        if (before.answer !== answer) throw new Refused("wrong-state", `${message} was answered already, in other words`);
+        return undefined;
+      }
+      within(ledger, segment.id, { body: answer });
+      return { is: "replied", reply: id("rep"), machine, message, answer };
+    }
+    case "give": {
+      const { machine, what } = command;
+      openOf(ledger, machine);
+      if (ledger.gated.has(machine)) throw new Refused("gate-closed", "a checkpoint is being taken, ask again");
+      const { now, withSave } = toGive(ledger, machine);
+      if (withSave.includes(what)) throw new Refused("save-first", `${what} brings a guess that machine ${machine} does not depend on yet: it is given with the next save`);
+      if (!now.includes(what)) throw new Refused("wrong-state", `${what} is not for machine ${machine}, was given already, or its sender was undone`);
+      return { is: "given", machine, what };
+    }
+
     case "close-gate":
       // Closed already, by a checkpoint that was cut short or still runs: the new ticket takes over from the old one.
       openOf(ledger, command.machine);
@@ -452,15 +650,27 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
     case "open-gate":
       return ledger.gated.get(command.machine) === command.ticket ? { is: "gate-opened", machine: command.machine } : undefined;
 
-    case "seal":
+    case "seal": {
       openOf(ledger, command.machine);
       // With the gate closed since before the capture, no effect can fall between the point and the seal.
       if (ledger.gated.get(command.machine) !== command.ticket) throw new Refused("gate-open", "the gate has not been closed since before this capture");
-      return { is: "sealed", machine: command.machine, point: command.point, next: id("cp"), ...(command.label ? { label: command.label } : {}) };
+      // One step with the seal. Were there a moment between the two, the machine could tell others something in it, and they
+      // would not know that they have to be saved first.
+      const heard = toGive(ledger, command.machine).withSave;
+      return { is: "sealed", machine: command.machine, point: command.point, next: id("cp"), ...(command.label ? { label: command.label } : {}), ...(heard.length ? { heard } : {}) };
+    }
 
-    case "bind":
+    case "bind": {
       if (segmentOf(ledger, command.checkpoint).state !== "sealed") throw new Refused("wrong-state", `${command.checkpoint} is not a checkpoint one can start from`);
       if (ledger.open.has(command.machine)) throw new Refused("wrong-state", `machine ${command.machine} already has a history`);
+      const first = memberOf(ledger, command.checkpoint);
+      if (first) {
+        // Of two copies, nobody could say which one the others mean. So there is one, and it stands where the last one was undone to.
+        const latest = latestOf(ledger, first.id);
+        const undone = latest.state === "void" ? path(ledger, latest.id).find(({ state }) => state === "void") : undefined;
+        if (undone === undefined || latest.machine !== command.insteadOf || undone.parent !== command.checkpoint)
+          throw new Refused("wrong-state", `${first.name} is in a group, and is not copied: only one machine takes its place, after an undo, from where it was undone to`);
+      }
       // A branch from before a commit would be a second history that can be committed. Only an undo, which says
       // what has left, may give up a committed one.
       if (committedAfter(ledger, command.checkpoint))
@@ -476,6 +686,7 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
         if (there) throw new Refused("wrong-state", `a copy put back instead of ${command.insteadOf} runs already: ${there.machine} from ${there.id}`);
       }
       return { is: "bound", checkpoint: command.checkpoint, machine: command.machine, segment: id("cp"), ...(command.insteadOf === undefined ? {} : { insteadOf: command.insteadOf }) };
+    }
 
     case "restored":
       return toFinish(ledger).some(({ machine }) => machine === command.machine) ? { is: "restored", machine: command.machine } : undefined;
@@ -484,6 +695,9 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       const way = path(ledger, openOf(ledger, command.machine).id);
       const at = way.findIndex((segment) => segment.id === command.checkpoint);
       if (at < 0 || way[at]!.state !== "sealed") throw new Refused("not-an-ancestor", `${command.checkpoint} is not an earlier checkpoint of machine ${command.machine}`);
+      // What the others heard from it since then may be confirmed long ago, and then they have no save from before it.
+      if (way[0]!.name !== undefined && !groupToRewind(ledger).some(({ machines, checkpoint }) => machines.includes(command.machine) && checkpoint === command.checkpoint))
+        throw new Refused("wrong-state", `${way[0]!.name} is in a group, and goes back only when a guess was wrong. Say no to one of its requests instead`);
       return { is: "undone", machine: command.machine, checkpoint: command.checkpoint, void: below(ledger, [way[at + 1]!.id]) };
     }
 
@@ -493,6 +707,8 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       // It would give up the other branches for one that is about to go back itself.
       const no = effectsOn(ledger, command.checkpoint).find((effect) => effect.refused !== undefined && onItsGuess(ledger, effect, command.checkpoint));
       if (no) throw new Refused("wrong-state", `a person said no to ${no.id}, and ${command.checkpoint} went on as if it had been done: its machine goes back first`);
+      if (memberOf(ledger, command.checkpoint) && fallen(ledger).has(command.checkpoint))
+        throw new Refused("wrong-state", `${command.checkpoint} could be built on a guess that was wrong, perhaps of another machine: its machine goes back first`);
       // One that got no guess could not be refused with the others: its program was told "held". The person must have seen that.
       const same = toRelease(ledger, command.checkpoint).find((effect) => relativesOf(ledger, effect.segment).some((each) => each.always && sameRequest(each, effect)));
       if (same) throw new Refused("wrong-state", `a person has said always no to what ${same.id} asks for: \`undo allow ${same.id}\` takes that back, or go back to a checkpoint before it`);
@@ -582,8 +798,8 @@ const sayNo = (effect: Effect, reason: string): void => {
 
 export function evolve(ledger: Ledger, event: Event): void {
   ledger.count += 1;
-  const start = (id: string, parent: string | null, machine: string): void => {
-    ledger.segments.set(id, { id, parent, machine, state: "open" });
+  const start = (id: string, parent: string | null, machine: string, more: Pick<Segment, "name" | "heard"> = {}): void => {
+    ledger.segments.set(id, { id, parent, machine, state: "open", ...more });
     ledger.open.set(machine, id);
   };
   const giveUp = (ids: string[]): void => {
@@ -601,7 +817,7 @@ export function evolve(ledger: Ledger, event: Event): void {
   };
   switch (event.is) {
     case "begun":
-      return start(event.segment, null, event.machine);
+      return start(event.segment, null, event.machine, event.name === undefined ? {} : { name: event.name });
     case "asked": {
       const { is: _, effect: id, refused, ...asked } = event;
       const effect: Effect = { id, segment: ledger.open.get(asked.machine)!, ...asked, state: "held" };
@@ -612,6 +828,21 @@ export function evolve(ledger: Ledger, event: Event): void {
     case "asked-at-once": {
       const segment = ledger.segments.get(event.segment)!;
       segment.atOnce = { ...segment.atOnce, [event.what]: (segment.atOnce?.[event.what] ?? 0) + 1 };
+      return;
+    }
+    case "posted": {
+      const { is: _, message: id, machine, ...said } = event;
+      ledger.messages.set(id, { id, segment: ledger.open.get(machine)!, ...said });
+      return;
+    }
+    case "replied": {
+      const { is: _, reply: id, machine, ...said } = event;
+      ledger.replies.set(id, { id, segment: ledger.open.get(machine)!, ...said });
+      return;
+    }
+    case "given": {
+      const segment = ledger.segments.get(ledger.open.get(event.machine)!)!;
+      segment.heard = [...(segment.heard ?? []), event.what];
       return;
     }
     case "gate-closed":
@@ -626,7 +857,7 @@ export function evolve(ledger: Ledger, event: Event): void {
       segment.point = event.point;
       if (event.label) segment.label = event.label;
       ledger.gated.delete(event.machine);
-      return start(event.next, segment.id, event.machine);
+      return start(event.next, segment.id, event.machine, event.heard ? { heard: event.heard } : {});
     }
     case "bound":
       start(event.segment, event.checkpoint, event.machine);
