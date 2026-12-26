@@ -108,7 +108,7 @@ the gateway puts the true one into all that leaves.
 | Saves for that, and the median of one | 12 in the whole run, 208 ms | 12, 148 ms |
 | From the bank's no until all three programs answered again | 4.3 s, with the start of a new gateway in it | 1.6 s |
 
-The times until they answered again are a little too long: this version of the test asked one machine after the other. That is once each way. Ten runs with nobody killed are [below](#the-same-mistake-in-three-ways). [A run before it](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51851527202), with a less strict test, passed both ways too. In [the very first](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51849431618) one check failed: the test looked for unfinished undos ten seconds too early.
+This run was made before [the first save was made early](#the-first-save-is-made-early). The times until they answered again are a little too long: this version of the test asked one machine after the other. That is once each way. Ten runs with nobody killed are [below](#the-same-mistake-in-three-ways). [A run before it](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51851527202), with a less strict test, passed both ways too. In [the very first](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51849431618) one check failed: the test looked for unfinished undos ten seconds too early.
 The numbers are in [`13-a-group.json`](bench/13-a-group.json) and [`13-a-group-calm.json`](bench/13-a-group-calm.json).
 
 ## The same mistake in three ways
@@ -120,10 +120,10 @@ after the last order. The error comes then. In the other two the person says yes
 |---|---|---|---|
 | Machines that still believe order 2 was paid | **2** | 0 | 0 |
 | Parcels that left for the refused order | **1** | 0 | 0 |
-| Work of the fourth machine that is lost | none | **14.6 s** (13.2 to 15.4) | none |
-| From the bank's no until all programs answer again | they never stopped | 1.2 s (0.9 to 1.6) | 0.9 s (0.7 to 1.3) |
+| Work of the fourth machine that is lost | none | **15.2 s** (14.6 to 15.4) | none |
+| From the bank's no until all programs answer again | they never stopped | 1.3 s (1.1 to 1.6) | 1.1 s (0.9 to 1.4) |
 
-"None" is what we can measure: at most 0.06 s behind a machine that nobody disturbed. The 14.6 s are the 10 that we waited, and what it took to guess, to say yes and to go back. A person who needs
+"None" is what we can measure: at most 0.05 s behind a machine that nobody disturbed. The 15.2 s are the 10 that we waited, and what it took to guess, to say yes and to go back. A person who needs
 an hour would cost the fourth machine an hour.
 
 **To be fair to the other two:**
@@ -134,11 +134,25 @@ an hour would cost the fourth machine an hour.
   do. A group that is saved as a whole now and then goes back further, and loses more.
 - **The more machines have heard, the smaller the difference.** If all four had, ours would put back all four.
 
-**What it costs.** Three orders through three machines need 9 saves, and took 6.7 s (3.6 to 7.4). Without a save, and with a bank that answers in no time, the same three took 0.5 s. Most of the difference is the
-saves themselves: the nine took 4.3 s together (1.6 to 4.8), by the watcher's log of [these runs](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51862908667). **The first save of a machine is the slow one:** 1.1 s at the median,
-and 0.17 s for each one after it. That is where [faster saves](https://github.com/nikolas-sapa/virtax-hackathon/issues/101) should begin.
+**What it costs.** Three orders through three machines need 9 saves, and took 5.0 s (4.6 to 5.9). Without a save, and with a bank that answers in no time, the same three took 0.8 s. The nine saves took 2.4 s together
+(1.0 to 2.7), by the watcher's log of [these runs](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51924894474).
 
 All the numbers are in [`14-three-ways-ten-times.json`](bench/14-three-ways-ten-times.json). Again: `gh workflow run ten-times.yml -f only=14-three-ways`.
+
+## The first save is made early
+
+The first save of a machine stores all of its memory. Each one after it stores only what has changed, for virtax lets the machine go on in new layers. So `undo start` saves each machine once, waits until that is
+stored, and removes it. The machine keeps what it shares with it. Nobody can go back to that save, and the ledger does not know it. If it fails, the machine starts all the same, and we say so.
+
+| Medians of ten runs | [Without it](bench/14-three-ways-ten-times-without-the-early-save.json) | [With it](bench/14-three-ways-ten-times.json) |
+|---|---|---|
+| **Three orders on guesses, 9 saves** | 6.7 s (3.6 to 7.4) | **5.0 s** (4.6 to 5.9) |
+| The first save for a guess in each machine | 1.09 s | 0.43 s |
+| Each one after it | 0.17 s | 0.17 s |
+| The same three orders without a save for a guess | 0.5 s (0.4 to 0.7) | 0.8 s (0.7 to 0.9) |
+
+The last row is what we pay: the same work took a little longer in machines that had been saved once. We did not look into why. `undo start` also takes longer, by about the time of that first save, which we did not measure by
+itself. The two times ten runs were made on the same day, on other servers of the same kind, and those differ: the fastest run of all was one without it.
 
 ## What it will not do
 

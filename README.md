@@ -63,7 +63,7 @@ eff_7  held  api.payments.example
 
 **4. Undo a mistake that has spread.** Machines talk to each other. A shop is told "paid", which is our guess, and tells the warehouse. The warehouse books a courier and tells the bookkeeper. Then the bank says no, and three machines believe something false.
 
-**Every machine that could have heard of it goes back to just before it first could, by itself. The others keep running.** The programs are ordinary ones and know nothing of us. On a real virtax three of four machines went back, and their programs answered again 0.9 seconds after the no, the median of ten runs (4.3 in the one in which we killed our gateway twice), the courier never heard of the refused order, and the fourth machine, which had asked the warehouse something earlier, was never touched. In the end the three remember what they would have remembered if everybody had waited for the bank, but for the ids that we made up for the charges.
+**Every machine that could have heard of it goes back to just before it first could, by itself. The others keep running.** The programs are ordinary ones and know nothing of us. On a real virtax three of four machines went back, and their programs answered again 1.1 seconds after the no, the median of ten runs (4.3 in the one in which we killed our gateway twice), the courier never heard of the refused order, and the fourth machine, which had asked the warehouse something earlier, was never touched. In the end the three remember what they would have remembered if everybody had waited for the bank, but for the ids that we made up for the charges.
 
 The same mistake, handled in three ways, [ten runs](docs/19-a-belief-that-spread.md#the-same-mistake-in-three-ways) on GitHub's servers. A person took 10 seconds to look after the last order:
 
@@ -71,8 +71,8 @@ The same mistake, handled in three ways, [ten runs](docs/19-a-belief-that-spread
 |---|---|---|---|
 | Machines that still believe the refused order was paid | **2** | 0 | 0 |
 | Parcels sent for the refused order | **1** | 0 | 0 |
-| Good work lost in the fourth machine | none | **14.6 seconds** | none |
-| Time for three orders | 0.5 seconds | not measured | **6.7 seconds**, for 9 saves |
+| Good work lost in the fourth machine | none | **15.2 seconds** | none |
+| Time for three orders | 0.8 seconds | not measured | **5.0 seconds**, for 9 saves |
 
 If every program had repair code of its own, and what left could be called off, the error would do better. The warehouse and the bookkeeper here have none. [How it works](docs/19-a-belief-that-spread.md).
 

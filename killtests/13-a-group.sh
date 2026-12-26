@@ -43,7 +43,7 @@ for name in "${names[@]}"; do born[$name]=$(state "$name" | jq -r .born); done
 check "three machines believe that every order is paid" "3 3 3" \
     "$(state shop | jq '[.orders[] | select(.status == "paid")] | length') $(state warehouse | jq '[.heard[] | select(.status == "paid")] | length') $(state books | jq .paid)"
 check "and nobody outside has heard anything" 0 "$(heard)"
-check "the counter was not saved" 0 "$(watched | grep -c "^.*${first[counter]} was saved" || true)"
+check "the counter was not saved for a guess" 0 "$(watched | grep -c "^.*${first[counter]} was saved" || true)"
 hold
 
 say "one yes for all of them$([ -n "$CALM" ] || echo ", and the gateway is killed while the payments go out")"
