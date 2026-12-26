@@ -614,6 +614,29 @@ test("the watcher leaves the last room in the storage pool to a person, and a fu
   assert.deepEqual(both.map(({ status }) => status).sort(), ["fulfilled", "rejected"], "and the last three are still for the person");
 });
 
+test("a machine is saved once at its start, and nothing of that is left", async (t) => {
+  const { client, controller, store } = await setUp(t);
+  const capture = t.mock.method(client.machine, "capture");
+  const { id } = await controller.start({ name: "new", image: "agent" });
+  assert.deepEqual(capture.mock.calls.map(({ arguments: [of] }) => of as string), [id]);
+  assert.deepEqual(await client.point.list(), []);
+  assert.ok([...store.ledger.segments.values()].every(({ state }) => state === "open"), "the ledger does not know of it");
+});
+
+test("a machine starts also when that first save fails, or when the pool has no room for it", async (t) => {
+  const { client, controller } = await setUp(t);
+  const said = t.mock.method(console, "error", () => undefined);
+  const capture = t.mock.method(client.machine, "capture", async () => { throw new Error("virtax cannot do this now"); });
+  const one = await controller.start({ name: "one", image: "agent" });
+  assert.equal((await client.machine.get(one)).phase, "running");
+  assert.match(said.mock.calls.map(({ arguments: [line] }) => String(line)).join("\n"), /^[^\n]*will be a slow one: virtax cannot do this now$/);
+  const before = capture.mock.callCount();
+  const totals = await client.cluster.totals();
+  t.mock.method(client.cluster, "totals", async () => ({ ...totals, pool: 60 * 2 ** 30, poolUsed: 30 * 2 ** 30 - 3 * 200 * 2 ** 20 }));
+  await controller.start({ name: "two", image: "agent" });
+  assert.equal(capture.mock.callCount(), before, "the last room is for a person");
+});
+
 test("a machine can be saved more often than its memory once had layers", async (t) => {
   const { controller, agent } = await setUp(t);
   for (let n = 1; n <= 70; n++) await controller.checkpoint(agent.id, "guess");
