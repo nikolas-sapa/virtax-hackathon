@@ -96,7 +96,7 @@ Now that it works on a real virtax, we can go further: [faster saves](https://gi
 - **A counter** asked the warehouse something before all this, and counts in its memory.
 
 A person says yes to all of it with one line. We kill the gateway when the first payment has arrived, and again after the bank has said no. Nobody runs a command. The shop, the warehouse and
-the bookkeeper go back, and the same processes go on with the truth. The counter is never touched: its longest pause was 59 ms.
+the bookkeeper go back, and the same processes go on with the truth. The counter keeps running: its longest pause was 59 ms.
 
 **How it is judged:** the shop, the warehouse and the bookkeeper also run without us, where everybody waits for the true answers. In the end the three must remember the same in both, and the
 bank and the courier must have written down the same. They do. Only the ids of the charges differ in the memories: a program keeps the one that we made up for a guess, all three the same one, and
@@ -108,7 +108,7 @@ the gateway puts the true one into all that leaves.
 | Saves for that, and the median of one | 12 in the whole run, 208 ms | 12, 148 ms |
 | From the bank's no until all three programs answered again | 4.3 s, with the start of a new gateway in it | 1.6 s |
 
-The times until they answered again are a little too long: this version of the test asked one machine after the other. That is once each way. Ten runs with nobody killed are [below](#the-same-mistake-in-three-ways). [A run before it](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51851527202), with a less strict test, passed both ways too. In [the very first](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51849431618) one check failed: the test looked for unfinished undos ten seconds too early.
+This run was made before [the first save was made early](#the-first-save-is-made-early). The times until they answered again are a little too long: this version of the test asked one machine after the other. That is once each way. Ten runs with nobody killed are [below](#the-same-mistake-in-three-ways). [A run before it](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51851527202), with a less strict test, passed both ways too. In [the very first](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51849431618) one check failed: the test looked for unfinished undos ten seconds too early.
 The numbers are in [`13-a-group.json`](bench/13-a-group.json) and [`13-a-group-calm.json`](bench/13-a-group-calm.json).
 
 ## The same mistake in three ways
@@ -120,10 +120,10 @@ after the last order. The error comes then. In the other two the person says yes
 |---|---|---|---|
 | Machines that still believe order 2 was paid | **2** | 0 | 0 |
 | Parcels that left for the refused order | **1** | 0 | 0 |
-| Work of the fourth machine that is lost | none | **14.6 s** (13.2 to 15.4) | none |
-| From the bank's no until all programs answer again | they never stopped | 1.2 s (0.9 to 1.6) | 0.9 s (0.7 to 1.3) |
+| Work of the fourth machine that is lost | none | **15.2 s** (14.6 to 15.4) | none |
+| From the bank's no until all programs answer again | they never stopped | 1.3 s (1.1 to 1.6) | 1.1 s (0.9 to 1.4) |
 
-"None" is what we can measure: at most 0.06 s behind a machine that nobody disturbed. The 14.6 s are the 10 that we waited, and what it took to guess, to say yes and to go back. A person who needs
+"None" is what we can measure: at most 0.05 s behind a machine that nobody disturbed. The 15.2 s are the 10 that we waited, and what it took to guess, to say yes and to go back. A person who needs
 an hour would cost the fourth machine an hour.
 
 **To be fair to the other two:**
@@ -134,11 +134,35 @@ an hour would cost the fourth machine an hour.
   do. A group that is saved as a whole now and then goes back further, and loses more.
 - **The more machines have heard, the smaller the difference.** If all four had, ours would put back all four.
 
-**What it costs.** Three orders through three machines need 9 saves, and took 6.7 s (3.6 to 7.4). Without a save, and with a bank that answers in no time, the same three took 0.5 s. Most of the difference is the
-saves themselves: the nine took 4.3 s together (1.6 to 4.8), by the watcher's log of [these runs](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51862908667). **The first save of a machine is the slow one:** 1.1 s at the median,
-and 0.17 s for each one after it. That is where [faster saves](https://github.com/nikolas-sapa/virtax-hackathon/issues/101) should begin.
+**What it costs.** Three orders through three machines need 9 saves, and took 5.0 s (4.6 to 5.9). Without a save, and with a bank that answers in no time, the same three took 0.8 s. The nine saves took 2.4 s together
+(1.0 to 2.7), by the watcher's log of [these runs](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51924894474).
 
 All the numbers are in [`14-three-ways-ten-times.json`](bench/14-three-ways-ten-times.json). Again: `gh workflow run ten-times.yml -f only=14-three-ways`.
+
+## The first save is made early
+
+The first save of a machine stores all of its memory. Each one after it stores only what has changed, for virtax lets the machine go on in new layers. So `undo start` saves each machine once, waits until that is
+stored, and removes it. The machine keeps what it shares with it. Nobody can go back to that save, and the ledger does not know it. If it fails, the machine starts all the same, and we say so.
+
+| Medians of ten runs | [Without it](bench/14-three-ways-ten-times-without-the-early-save.json) | [With it](bench/14-three-ways-ten-times.json) |
+|---|---|---|
+| **Three orders on guesses, 9 saves** | 6.7 s (3.6 to 7.4) | **5.0 s** (4.6 to 5.9) |
+| The first save for a guess in each machine | 1.09 s | 0.43 s |
+| Each one after it | 0.17 s | 0.17 s |
+
+On the same processors: with an EPYC 9V74 6.9 to 7.1 s became 4.9 to 5.4, with a Xeon 8573C 6.8 and 7.4 s became 5.5 to 5.9, and with an EPYC 9V45 6.1 and 6.2 s became 4.8. With an EPYC 7763, 4.8 s
+became 4.6 and 4.7, which is hardly a gain. The fastest run of all, 3.6 s, was one without it, on the only server of another cloud.
+
+**What we pay for it,** in medians of the same runs:
+
+| | Without it | With it |
+|---|---|---|
+| Room in virtax's pool, for the 12 machines of a run and their saves | 9.9 GiB | 12.0 GiB: about 180 MiB more for each machine, also for one that never gets a guess |
+| The same three orders without a save for a guess | 0.5 s (0.4 to 0.7) | 0.8 s (0.7 to 0.9) |
+| From the bank's no until all three programs answer again | 0.9 s (0.7 to 1.3) | 1.1 s (0.9 to 1.4) |
+| The same when all four go back | 1.2 s (0.9 to 1.6) | 1.3 s (1.1 to 1.6) |
+
+`undo start` also takes longer, by about the time of that first save. We did not measure that by itself, and did not look into why a machine that was saved once is a little slower.
 
 ## What it will not do
 

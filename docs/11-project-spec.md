@@ -66,6 +66,9 @@ is logged while the gate is closed, so where exactly the point froze does not ma
 agent whose answer was lost in the capture asks again with the same `Idempotency-Key`, which was in its memory, and gets
 the same effect. An ordinary program has no key, so for those the gate counts as closed only once each has read its answer.
 
+**The first save** of a machine is slow, for it stores all of its memory. `undo start` makes one before any program waits for it, and removes it
+([doc 19](19-a-belief-that-spread.md#the-first-save-is-made-early)). It is no checkpoint, and the ledger does not know it.
+
 **An undo:** one ledger event fences the old machine and discards what it held → start a new machine from the point, with
 egress closed, on a new network → bind it to the checkpoint → close the connections it brought along, which are dead →
 remove the old one. Killed anywhere, run again.

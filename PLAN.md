@@ -49,7 +49,7 @@ In this order. The gates are hard: one missed means that we stop, and submit wha
 | #100 | The demo, where the person picks live | open | Ready by the freeze, or the video shows `demo/job.sh` |
 | #104 | Read the four closest papers | open | Before the video |
 
-Now that #98 passes: #101 faster saves, #70 one command to install it, #102 a list for the people who make virtax. What is not ready by the freeze on 29 December, 18:00, is left out.
+Now that #98 passes: #101 faster saves (the first one is made early since 26 December: 5.0 s for three orders, not 6.7), #70 one command to install it, #102 a list for the people who make virtax. What is not ready by the freeze on 29 December, 18:00, is left out.
 We could go on after it and hand in again until 2 January, but **only if all three of us agree in #18**.
 
 ## 27 to 28 December

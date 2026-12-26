@@ -112,7 +112,7 @@ end 4 "$back_ms"
 begin ours 300
 yes_and_no shop warehouse books
 holds "ours: the fourth machine has lost nothing: it is less than half a second behind" test "$behind_ms" -lt 500
-check "ours: it is the same machine, and was never saved" "${first[counter]} 0" "$(where "${host[counter]}") $(watched | grep -c "${first[counter]} was saved" || true)"
+check "ours: it is the same machine, and was never saved for a guess" "${first[counter]} 0" "$(where "${host[counter]}") $(watched | grep -c "${first[counter]} was saved" || true)"
 check "ours: each of the other three went back once" "1 1 1" "$(undone "${first[shop]}") $(undone "${first[warehouse]}") $(undone "${first[books]}")"
 end 3 "$back_ms"
 
