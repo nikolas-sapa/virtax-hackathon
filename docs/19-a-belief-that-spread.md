@@ -20,7 +20,8 @@ It is like un-telling a rumour.
 **Why not send the program an error?** Because others have acted on it by then. A program that nobody wrote for this has no way to un-hear what it was told.
 A program with repair code of its own can do better with an error, and we say so.
 
-**Why not put the whole group back?** Because that throws away the good work of all who never heard. How much that is, we shall [measure](https://github.com/nikolas-sapa/virtax-hackathon/issues/99).
+**Why not put the whole group back?** Because that throws away the good work of all who never heard. In [our test](#the-same-mistake-in-three-ways) that was 15 seconds of its
+work, and it grows with every second that the truth is late.
 
 ## How it works
 
@@ -79,7 +80,7 @@ Since kill-test 13 passed they are in [the spec](11-project-spec.md#the-promise)
 | Messages | Two relays and one gateway on one computer, killed at each step: nothing lost, nothing twice. **Done on 25 December** ([`test/messages.test.ts`](../test/messages.test.ts)) | [#96](https://github.com/nikolas-sapa/virtax-hackathon/issues/96) |
 | Going back | Three machines, with the watcher killed at each step that a kill can fall on, for each machine in turn, and with a gateway that is not there for a step, or whose answer is lost. **Done on 25 December,** against virtax's own in-memory control plane, which keeps no memory of a program ([`test/together.test.ts`](../test/together.test.ts)) | [#97](https://github.com/nikolas-sapa/virtax-hackathon/issues/97) |
 | A real virtax | Three go back and a fourth keeps counting. The end is one that a run could have had in which everybody waited. **Done on 25 December** ([below](#on-a-real-virtax)) | [#98](https://github.com/nikolas-sapa/virtax-hackathon/issues/98) |
-| Ten times | The same mistake handled three ways: an error, the whole group put back, and ours | [#99](https://github.com/nikolas-sapa/virtax-hackathon/issues/99) |
+| Ten times | The same mistake handled three ways: an error, the whole group put back, and ours. **Done on 26 December,** ten of ten ([below](#the-same-mistake-in-three-ways)) | [#99](https://github.com/nikolas-sapa/virtax-hackathon/issues/99) |
 | The demo | A person picks live which payment to refuse | [#100](https://github.com/nikolas-sapa/virtax-hackathon/issues/100) |
 
 Now that it works on a real virtax, we can go further: [faster saves](https://github.com/nikolas-sapa/virtax-hackathon/issues/101),
@@ -107,8 +108,37 @@ the gateway puts the true one into all that leaves.
 | Saves for that, and the median of one | 12 in the whole run, 208 ms | 12, 148 ms |
 | From the bank's no until all three programs answered again | 4.3 s, with the start of a new gateway in it | 1.6 s |
 
-That is once each way, and [ten times is next](https://github.com/nikolas-sapa/virtax-hackathon/issues/99). [A run before it](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51851527202), with a less strict test, passed both ways too. In [the very first](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51849431618) one check failed: the test looked for unfinished undos ten seconds too early.
+The times until they answered again are a little too long: this version of the test asked one machine after the other. That is once each way. Ten runs with nobody killed are [below](#the-same-mistake-in-three-ways). [A run before it](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51851527202), with a less strict test, passed both ways too. In [the very first](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51849431618) one check failed: the test looked for unfinished undos ten seconds too early.
 The numbers are in [`13-a-group.json`](bench/13-a-group.json) and [`13-a-group-calm.json`](bench/13-a-group-calm.json).
+
+## The same mistake in three ways
+
+[Kill-test 14](../killtests/14-three-ways.sh) takes the same four programs, the same three orders and the same refused card, and handles the refusal in three ways. In each of them a person waits 10 seconds
+after the last order. The error comes then. In the other two the person says yes then, which takes some seconds more, and the bank says no. Ten runs, each on a GitHub server of its own with virtax 0.1.21, and all ten passed. The medians:
+
+| | The shop gets an error | All four go back | **Those go back that could have heard** |
+|---|---|---|---|
+| Machines that still believe order 2 was paid | **2** | 0 | 0 |
+| Parcels that left for the refused order | **1** | 0 | 0 |
+| Work of the fourth machine that is lost | none | **14.6 s** (13.2 to 15.4) | none |
+| From the bank's no until all programs answer again | they never stopped | 1.2 s (0.9 to 1.6) | 0.9 s (0.7 to 1.3) |
+
+"None" is what we can measure: at most 0.06 s behind a machine that nobody disturbed. The 14.6 s are the 10 that we waited, and what it took to guess, to say yes and to go back. A person who needs
+an hour would cost the fourth machine an hour.
+
+**To be fair to the other two:**
+
+- **The error does better than we do when every program has repair code of its own,** and what left can be called off. Then nothing is thrown away. Here the shop has such code, and corrects what it knows itself.
+  The warehouse and the bookkeeper are ordinary programs, and have none.
+- **We have no command that puts back everybody,** so we play it: the fourth machine asks the warehouse for news twice a second, and so our own rules put it back too. It goes back to about the last moment that would
+  do. A group that is saved as a whole now and then goes back further, and loses more.
+- **The more machines have heard, the smaller the difference.** If all four had, ours would put back all four.
+
+**What it costs.** Three orders through three machines need 9 saves, and took 6.7 s (3.6 to 7.4). Without a save, and with a bank that answers in no time, the same three took 0.5 s. Most of the difference is the
+saves themselves: the nine took 4.3 s together (1.6 to 4.8), by the watcher's log of [these runs](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51862908667). **The first save of a machine is the slow one:** 1.1 s at the median,
+and 0.17 s for each one after it. That is where [faster saves](https://github.com/nikolas-sapa/virtax-hackathon/issues/101) should begin.
+
+All the numbers are in [`14-three-ways-ten-times.json`](bench/14-three-ways-ten-times.json). Again: `gh workflow run ten-times.yml -f only=14-three-ways`.
 
 ## What it will not do
 

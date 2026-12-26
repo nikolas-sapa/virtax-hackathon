@@ -1,8 +1,13 @@
-# Guess and rewind, ten times out of ten: each time on a server of its own, with virtax installed from nothing. It is 20
-# servers, so it runs only by hand, or when this file changes. The results are in docs/bench.
+# Guess and rewind, ten times out of ten: each time on a server of its own, with virtax installed from nothing. It is 30
+# servers, so it runs only by hand, or when this file changes. One test alone: gh workflow run ten-times.yml -f only=14-three-ways
+# The results are in docs/bench.
 name: ten-times
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: One kill-test, such as 14-three-ways. Left out, all of them
+        default: ""
   push:
     branches: ["feature/**"]
     paths: [".github/workflows/ten-times.yml"]
@@ -18,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [06-guess, 09-declined]
+        test: ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only) || '["06-guess", "09-declined", "14-three-ways"]') }}
         time: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v4
@@ -26,7 +31,7 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts --omit=dev
       - run: source killtests/routes.sh ${{ matrix.test }} && infra/up.sh
-      - timeout-minutes: 5
+      - timeout-minutes: ${{ matrix.test == '14-three-ways' && 12 || 5 }}
         run: |
           source .virtax/env
           echo "::add-mask::$VIRTAX_API_KEY"
@@ -42,3 +47,24 @@ jobs:
           name: ${{ matrix.test }}-${{ matrix.time }}
           path: .results/${{ matrix.test }}.json
           include-hidden-files: true
+  together:
+    needs: again
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        test: ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only) || '["06-guess", "09-declined", "14-three-ways"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "${{ matrix.test }}-*", path: ten }
+      - run: node killtests/ten-times.ts ${{ matrix.test }} ten 10 | tee ${{ matrix.test }}-ten-times.json
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.test }}-together
+          path: ${{ matrix.test }}-ten-times.json

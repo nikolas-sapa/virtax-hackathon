@@ -32,4 +32,11 @@ case "$1" in
         export SITES="api.payments.example api.shipping.example"
         export ROUTES='{ "api.payments.example" = { url = "http://127.0.0.1:9200", idempotent = true, guess = "{\"status\":\"paid\",\"id\":\"@id\"}" }, "api.shipping.example" = { url = "http://127.0.0.1:9200", idempotent = true } }'
         export GROUP='{ "shop-'$run'.internal" = 8080, "warehouse-'$run'.internal" = 8080, "books-'$run'.internal" = 8080, "counter-'$run'.internal" = 8080 }' ;;
+    14-three-ways)
+        # Three groups of four. The first has a bank that says "paid" at once and no later, and nothing of its is held or guessed.
+        run=$(date +%s) group=
+        for way in error all ours; do for name in shop warehouse books counter; do group+=", \"$name-$way-$run.internal\" = 8080"; done; done
+        export SITES="api.payments.example api.shipping.example late.payments.example now.shipping.example"
+        export ROUTES='{ "api.payments.example" = { url = "http://127.0.0.1:9200", idempotent = true, guess = "{\"status\":\"paid\",\"id\":\"@id\"}" }, "api.shipping.example" = { url = "http://127.0.0.1:9200", idempotent = true }, "late.payments.example" = { url = "http://127.0.0.1:9200", atOnce = ["POST /late/v1/charges"] }, "now.shipping.example" = { url = "http://127.0.0.1:9200", atOnce = ["POST /v1/parcels"] } }'
+        export GROUP="{ ${group#, } }" ;;
 esac

@@ -45,7 +45,7 @@ In this order. The gates are hard: one missed means that we stop, and submit wha
 | #96 | Messages between machines | 🟦 Fanis | **Done on 25 December.** Nothing lost and nothing twice, with the gateway killed at each step |
 | #97 | Several machines go back together | 🟦 Fanis | **Done on 25 December,** on one computer without virtax. Also with the watcher killed at each step |
 | #98 | On a real virtax | 🟦 Fanis | **Done on 25 December,** two days before its gate. Three machines go back, a fourth keeps counting, also with the gateway killed twice |
-| #99 | Ten times, and the same mistake handled three ways | open | Results in `docs/bench/` |
+| #99 | Ten times, and the same mistake handled three ways | 🟦 Fanis | **Done on 26 December.** Ten of ten, [with the numbers](docs/19-a-belief-that-spread.md#the-same-mistake-in-three-ways) |
 | #100 | The demo, where the person picks live | open | Ready by the freeze, or the video shows `demo/job.sh` |
 | #104 | Read the four closest papers | open | Before the video |
 
