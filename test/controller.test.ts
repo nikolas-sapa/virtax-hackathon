@@ -664,6 +664,19 @@ test("a machine can be saved more often than its memory once had layers", async 
   for (let n = 1; n <= 70; n++) await controller.checkpoint(agent.id, "guess");
 });
 
+test("an image that its registry does not give is not waited for in silence, and leaves nothing behind", async (t) => {
+  const { client, gateway, said } = await setUp(t);
+  const before = { disks: (await client.disk.list()).length, networks: (await client.network.list()).length, machines: (await client.machine.list()).length };
+  // As virtax does it: it asks the registry again and again, and says so on the disk only.
+  const get = client.disk.get.bind(client.disk);
+  t.mock.method(client.disk, "get", async (disk: Parameters<typeof get>[0]) => ({ ...(await get(disk)), ready: false, waiting: "TOOMANYREQUESTS: You have reached your pull rate limit" }));
+  t.mock.method(client.image, "oci", async (_: unknown, { signal }: { signal: AbortSignal }) => new Promise((_done, no) => signal.addEventListener("abort", () => no(signal.reason as Error))));
+  const start = new Controller(client, gateway, { patience: 20, glance: 50 }).start({ name: "late", image: "docker.io/library/python:3.13" });
+  await assert.rejects(start, /virtax was not done with fetching docker\.io\/library\/python:3\.13 after 0\.6 s.*TOOMANYREQUESTS/);
+  assert.equal(said.filter((line) => line === "docker.io/library/python:3.13 is not here yet: TOOMANYREQUESTS: You have reached your pull rate limit").length, 1, "it is said once, while one waits");
+  assert.deepEqual({ disks: (await client.disk.list()).length, networks: (await client.network.list()).length, machines: (await client.machine.list()).length }, before);
+});
+
 test("virtax that does not answer is not waited for in silence, and the machine can go on", async (t) => {
   const { client, store, agent, gateway } = await setUp(t);
   const controller = new Controller(client, gateway, { patience: 50 });
