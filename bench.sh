@@ -50,12 +50,31 @@ histories() (
 )
 
 # Sets the gateway up again when a test needs other routes, or other machines in a group, than the one before it.
+# It takes half a minute. Once it said nothing for 14, and nobody could see at what: then it is stopped, and this says so.
 routes=unknown
+set_up() { # TEST SECONDS
+    local up left=$2 status=0
+    (source killtests/routes.sh "$1"; exec infra/up.sh >"$RESULTS/up.said" 2>&1) & up=$!
+    while kill -0 "$up" 2>/dev/null; do
+        if [ $((left -= 1)) -lt 0 ]; then
+            echo "bench: setting up the gateway for $1 is not done after $2 s. What runs now:" >&2
+            ps -eo pid,ppid,etimes,stat,wchan:20,args --forest | grep -vE '\[[a-z]' | cut -c1-200 >&2
+            for unit in undo-watcher virtax-worker virtax-control; do sudo journalctl -u "$unit*" -n 40 --no-pager >&2; done
+            pkill -P "$up" || true
+            kill "$up" 2>/dev/null || true
+            wait "$up" || true
+            return 1
+        fi
+        sleep 1
+    done
+    wait "$up" || status=$?
+    return "$status"
+}
 gateway_for() { # TEST
     local wanted
     wanted=$(source killtests/routes.sh "$1"; echo "${ROUTES:-} ${GROUP:-}")
     [ "$wanted" != "$routes" ] || return 0
-    (source killtests/routes.sh "$1"; infra/up.sh >"$RESULTS/up.said" 2>&1) || { cat "$RESULTS/up.said" >&2; stop "the gateway could not be set up for $1"; }
+    set_up "$1" 300 || { cat "$RESULTS/up.said" >&2; stop "the gateway could not be set up for $1"; }
     routes=$wanted
 }
 
