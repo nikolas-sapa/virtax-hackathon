@@ -83,6 +83,7 @@ export class Controller {
       await this.#gateway.run({ do: "begin", machine: made.id });
       const running = await machine.until(made, "running");
       await this.#prepare(made.id, guest, false);
+      await this.#storeOnce(made.id);
       return running;
     }
     // A name belongs to one machine for good, so it is taken last, when nothing can go wrong with that machine any more.
@@ -92,6 +93,7 @@ export class Controller {
     try {
       const running = await machine.until(made, "running");
       await this.#prepare(made.id, guest, true);
+      await this.#storeOnce(made.id);
       naming = true;
       await this.#gateway.run({ do: "begin", machine: made.id, name: options.as });
       return running;
@@ -154,14 +156,33 @@ export class Controller {
     }
   }
 
+  /** The first save of a machine stores all of its memory, and takes several times as long as each one after it, which stores
+   *  what has changed. So we make one before any program waits for it, and remove it: the machine keeps what it shares with
+   *  it. Nobody can go back to this save, and the ledger does not know it. Without it all works, only slower. */
+  async #storeOnce(id: Machine["id"]): Promise<void> {
+    const room = await this.#room();
+    if (room !== undefined && room < 1 + FOR_THE_PERSON) return;
+    const taken = this.#client.machine.capture(id, { labels: { [LABEL]: "point" } });
+    try {
+      await this.#soon(`saving ${id} for the first time`, async (signal) => this.#client.waitForReady(await taken, { signal }));
+    } catch (error) {
+      console.error(`the first save for a guess in ${id} will be a slow one: ${(error as Error).message}`);
+    }
+    await this.#soon("removing a save", async () => this.#client.point.remove(await taken)).catch((error: unknown) => console.error(`a save of ${id} that nobody needs may still be there: ${(error as Error).message}`));
+  }
+
+  /** How many more saves virtax's pool has room for, less those under way: they may not be in its figures yet. */
+  async #room(): Promise<number | undefined> {
+    const pool = await this.#pool();
+    return pool && Math.floor((pool.size - Math.min(pool.size / 2, RESERVE_BYTES) - pool.used) / SAVE_BYTES) - this.#saving;
+  }
+
   /** `tried`: how often the watcher gave this save up before. */
   async checkpoint(machine: string, label?: string, tried = 0): Promise<{ checkpoint: string; ms: number; savesLeft: number | undefined }> {
     const began = performance.now();
-    const pool = await this.#pool();
-    const room = pool && Math.floor((pool.size - Math.min(pool.size / 2, RESERVE_BYTES) - pool.used) / SAVE_BYTES) - this.#saving;
+    const room = await this.#room();
     if (room !== undefined && room < (label === GUESS ? 1 + FOR_THE_PERSON : 1))
       throw new Error(`virtax's storage pool has room for ${Math.max(0, room)} more saves${label === GUESS ? ", and the last ones are for a person. The programs in the machine wait for the true answers now" : ""}. A larger pool makes room, and \`undo clean\` does if there are histories that are over`);
-    // Those under way may not be in the pool's figures yet.
     this.#saving += 1;
     try {
       const checkpoint = await this.#save(machine, label, tried);
