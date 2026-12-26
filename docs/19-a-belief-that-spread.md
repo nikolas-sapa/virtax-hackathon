@@ -108,13 +108,13 @@ the gateway puts the true one into all that leaves.
 | Saves for that, and the median of one | 12 in the whole run, 208 ms | 12, 148 ms |
 | From the bank's no until all three programs answered again | 4.3 s, with the start of a new gateway in it | 1.6 s |
 
-That is once each way. Ten runs with nobody killed are [below](#the-same-mistake-in-three-ways). [A run before it](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51851527202), with a less strict test, passed both ways too. In [the very first](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51849431618) one check failed: the test looked for unfinished undos ten seconds too early.
+The times until they answered again are a little too long: this version of the test asked one machine after the other. That is once each way. Ten runs with nobody killed are [below](#the-same-mistake-in-three-ways). [A run before it](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51851527202), with a less strict test, passed both ways too. In [the very first](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51849431618) one check failed: the test looked for unfinished undos ten seconds too early.
 The numbers are in [`13-a-group.json`](bench/13-a-group.json) and [`13-a-group-calm.json`](bench/13-a-group-calm.json).
 
 ## The same mistake in three ways
 
-[Kill-test 14](../killtests/14-three-ways.sh) takes the same four programs, the same three orders and the same refused card, and handles the refusal in three ways. In each of them the truth comes 10 seconds
-after the last order. Ten runs, each on a GitHub server of its own with virtax 0.1.21, and all ten passed. The medians:
+[Kill-test 14](../killtests/14-three-ways.sh) takes the same four programs, the same three orders and the same refused card, and handles the refusal in three ways. In each of them a person waits 10 seconds
+after the last order. The error comes then. In the other two the person says yes then, which takes some seconds more, and the bank says no. Ten runs, each on a GitHub server of its own with virtax 0.1.21, and all ten passed. The medians:
 
 | | The shop gets an error | All four go back | **Those go back that could have heard** |
 |---|---|---|---|
@@ -134,8 +134,9 @@ an hour would cost the fourth machine an hour.
   do. A group that is saved as a whole now and then goes back further, and loses more.
 - **The more machines have heard, the smaller the difference.** If all four had, ours would put back all four.
 
-**What it costs.** Three orders through three machines need 9 saves, and took 6.7 s (3.6 to 7.4). Without a save, and with a bank that answers in no time, the same three took 0.5 s. A save itself takes 0.19 s at
-the median, 1.7 s for all nine. The rest, as we read the code and did not measure, is mostly waiting: the relay asks only every half second whether its guess may be given. That can be [made faster](https://github.com/nikolas-sapa/virtax-hackathon/issues/101).
+**What it costs.** Three orders through three machines need 9 saves, and took 6.7 s (3.6 to 7.4). Without a save, and with a bank that answers in no time, the same three took 0.5 s. Most of the difference is the
+saves themselves: the nine took 4.3 s together (1.6 to 4.8), by the watcher's log of [these runs](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51862908667). **The first save of a machine is the slow one:** 1.1 s at the median,
+and 0.17 s for each one after it. That is where [faster saves](https://github.com/nikolas-sapa/virtax-hackathon/issues/101) should begin.
 
 All the numbers are in [`14-three-ways-ten-times.json`](bench/14-three-ways-ten-times.json). Again: `gh workflow run ten-times.yml -f only=14-three-ways`.
 
