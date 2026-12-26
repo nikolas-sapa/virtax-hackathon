@@ -128,8 +128,12 @@ for wish in $PICKS; do
     hold
 
     say "a person looks again, and says yes to the rest"
-    yes_to_all "$RESULTS/second" || stop "there is no line to type: $(cat "$RESULTS/second")"
-    eval "$(cat "$RESULTS/second.line")" >"$RESULTS/commit.said" 2>&1 || stop "not all of the rest was sent: $(cat "$RESULTS/commit.said")"
+    if yes_to_all "$RESULTS/second"; then
+        eval "$(cat "$RESULTS/second.line")" >"$RESULTS/commit.said" 2>&1 || stop "not all of the rest was sent: $(cat "$RESULTS/commit.said")"
+    else
+        # What came before the refused one has left already, and nothing came after it.
+        check "order $pick was the last, so nothing is left to say yes to" "3 0" "$pick $(jq '[.machines[].releases | length] | add' "$RESULTS/second.json")"
+    fi
     settled "order $pick"
     by_waiting "$pick"
     for name in warehouse buyer workshop; do check "$name remembers what it would have by waiting" "$(cat "$job/plain-$name")" "$(state "$name" | remembered)"; done
