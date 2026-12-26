@@ -8,6 +8,8 @@ import type { Guest } from "./gateway.ts";
 import type { Effect, Segment } from "./ledger.ts";
 import type { Operator } from "./operator.ts";
 
+const TICKET = "undo-ticket";
+const OWNER = "undo-owner";
 const LABEL = "undo-for-agents";
 /** On a machine made from a checkpoint: which one, and for which undone machine. How a rerun finds it. */
 const FROM = "undo-from";
@@ -237,7 +239,7 @@ export class Controller {
     const { ticket } = closed;
     let point: OciPoint;
     const { machine: machines, point: points } = this.#client;
-    const taken = machines.capture(machine as Machine["id"], { labels: { [LABEL]: "point" }, ...(label ? { name: label } : {}) });
+    const taken = machines.capture(machine as Machine["id"], { labels: { [LABEL]: "point", [TICKET]: ticket, [OWNER]: machine }, ...(label ? { name: label } : {}) });
     try {
       // Ready, not only taken: a point whose machine stops before it is ready is lost, and undo stops the machine.
       point = await this.#soon(`saving ${machine}`, async (signal) => (await this.#client.waitForReady(await taken, { signal })) as OciPoint, this.#patience * (label === GUESS ? Math.min(SAVE_PATIENCE, 2 ** tried) : SAVE_PATIENCE));
@@ -366,6 +368,20 @@ export class Controller {
       } catch (error) {
         console.error(`the save of ${id} was not removed: ${(error as Error).message}`);
       }
+    }
+    // List points FIRST, then active tickets, then sealed points. A seal racing with clean
+    // either still had its ticket or will appear in the final ledger read. Tickets never recur.
+    const { gated } = await this.#gateway.guesses();
+    const latest = (await this.#gateway.ledger()).segments;
+    const owners = new Set(latest.map(({ machine }) => machine));
+    const recorded = new Set(latest.map(({ point }) => point));
+    for (const point of points.values()) {
+      const owner = point.labels?.[OWNER];
+      const ticket = point.labels?.[TICKET];
+      if (!ticket || !owner || !owners.has(owner) || recorded.has(point.id) ||
+        gated.some((gate) => gate.ticket === ticket && gate.machine === owner)) continue;
+      await this.#soon(`removing orphan ${point.id}`, () => this.#client.point.remove(point))
+        .catch((error: unknown) => console.error(`${point.id} was not removed: ${(error as Error).message}`));
     }
     // Of a start that was cut short. One that is under way may lose its own, and is only slower then.
     for (const left of await this.#client.point.list({ labels: { [LABEL]: FIRST } })) {

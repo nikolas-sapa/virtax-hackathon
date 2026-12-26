@@ -729,3 +729,18 @@ test("an old machine is removed also when the one put in its place was put back 
   assert.deepEqual((await gateway.guesses()).finish, []);
   assert.deepEqual((await client.machine.list()).map(({ id }) => id), [machine.id]);
 });
+
+test("clean waits for a capture's ticket to expire and then collects only the unsealed point", async (t) => {
+  const { client, controller, gateway, store, agent } = await setUp(t);
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  const kept = store.ledger.segments.get(checkpoint)!.point;
+  const interrupted = new Controller(client, gateway, { at(step) {
+    if (step === "checkpoint-captured") throw new Error("interrupted before seal");
+  } });
+  await assert.rejects(interrupted.checkpoint(agent.id), /interrupted before seal/);
+  await controller.clean();
+  assert.equal((await client.point.list()).length, 2, "a live capture could still seal");
+  store.run({ do: "open-gate", machine: agent.id, ticket: store.ledger.gated.get(agent.id)! });
+  await controller.clean();
+  assert.deepEqual((await client.point.list()).map(({ id }) => id), [kept]);
+});
