@@ -32,6 +32,12 @@ put_back() { # the machine that took the place of the one before, into $back. It
 said() { inside "$1" 'cat /work/said.jsonl 2>/dev/null || true'; }
 report() { inside "$1" 'cat /work/report.txt 2>/dev/null || true' | sort | paste -sd, -; }
 agent() { inside "$1" 'cat /work/pid; ps -o comm= -p "$(cat /work/pid)" | cut -d. -f1 | grep . || echo ended' | paste -sd' ' -; }
+# Its last line is not yet its end: the process needs a moment more to go. Prints what `agent` does, after ten seconds at most.
+agent_ended() {
+    local now
+    for _ in $(seq 50); do now=$(agent "$1"); [ "${now#* }" != ended ] || break; sleep 0.2; done
+    echo "$now"
+}
 give_job() { node killtests/job.ts | vx machine fs write "$1" /work/job.txt >/dev/null; } # MACHINE
 start_agent() { # MACHINE: Claude Code, on the job, as an ordinary user. It asks nobody for permission: nothing it does leaves
     give_job "$1"
