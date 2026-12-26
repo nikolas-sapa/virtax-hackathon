@@ -352,6 +352,28 @@ test("the relay replays a durable answer after a crash before acknowledgment", {
   }
 });
 
+test("an answer that the relay cannot write down is given all the same", { skip }, async (t) => {
+  const all = await setUp(t, {
+    // The program's own work takes away what the relay writes in, as a full disk would.
+    [WAREHOUSE]: (_, response) => {
+      const inbox = new DatabaseSync(join(all.home, "b.sqlite"));
+      inbox.exec("PRAGMA busy_timeout = 5000; DROP TABLE calls");
+      inbox.close();
+      response.end("packed");
+    },
+  });
+  const first = await all.call(FRONT, WAREHOUSE, { body: "pack this" });
+  assert.equal(String(first.body), "packed", "the relay had the answer, and only could not write it down");
+  assert.equal(first.status, 200);
+  await until("it says so", () => /cannot record the answer to msg_\d+/.test(all.said[WAREHOUSE]!));
+
+  // A call that cannot be written down before it is made is not made: after a restart nobody could tell that it was.
+  const second = await all.call(FRONT, WAREHOUSE, { body: "and this" });
+  assert.equal(second.status, 502);
+  assert.match(String(second.body), /outcome unknown/);
+  assert.equal(all.arrived[WAREHOUSE].length, 1, "the program was not asked");
+});
+
 test("a machine that was put back is found under the same name, and is given again what it lacks", { skip }, async (t) => {
   let hangs = true;
   const { call, operate, save, arrived, running, startRelay, become } = await setUp(t, { [WAREHOUSE]: (_, response) => void (hangs || response.end("packed")) });

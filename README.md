@@ -30,7 +30,7 @@ The same mistake, handled in three ways, [ten runs](docs/19-a-belief-that-spread
 | Good work lost in the fourth machine | none | **15.2 seconds** | none |
 | Time for three orders | 0.8 seconds | not measured | **5.0 seconds**, for 9 saves |
 
-These historical runs measure the cost of saving and the work preserved by selective rollback. They do not establish an end-to-end speedup over waiting for approval.
+These runs measure the cost of saving and the work preserved by selective rollback. They do not establish an end-to-end speedup over waiting for approval.
 
 If every program had repair code of its own, and what left could be called off, the error would do better. The warehouse and the bookkeeper here have none. [How it works](docs/19-a-belief-that-spread.md).
 

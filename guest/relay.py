@@ -34,7 +34,6 @@ import http.client
 import http.server
 import json
 import os
-import sqlite3
 import select
 import ssl
 import socket
@@ -347,6 +346,8 @@ def call_program(message: dict) -> dict[str, object]:
 # answer. A claim alone cannot tell us whether the program ran, so never call it again.
 inbox_lock = threading.Lock()
 if GROUP:
+    import sqlite3  # only here: an image without it can still run the relay of a machine that is in no group
+
     inbox_path = os.environ.get("UNDO_INBOX", "/etc/undo/inbox.sqlite")
     os.close(os.open(inbox_path, os.O_CREAT | os.O_RDWR, 0o600))
     inbox = sqlite3.connect(inbox_path, check_same_thread=False)
@@ -356,25 +357,30 @@ if GROUP:
 
 def call_once(message: dict) -> dict:
     key = (message["id"],)
-    with inbox_lock, inbox:
-        claimed = inbox.execute("INSERT OR IGNORE INTO calls(id) VALUES (?)", key)
-        if not claimed.rowcount:
-            answer, = inbox.execute("SELECT answer FROM calls WHERE id = ?", key).fetchone()
-            return json.loads(answer) if answer else failed("relay restarted: outcome unknown, check before retrying")
+    try:
+        with inbox_lock, inbox:
+            claimed = inbox.execute("INSERT OR IGNORE INTO calls(id) VALUES (?)", key)
+            if not claimed.rowcount:
+                answer, = inbox.execute("SELECT answer FROM calls WHERE id = ?", key).fetchone()
+                return json.loads(answer) if answer else failed("relay restarted: outcome unknown, check before retrying")
+    except sqlite3.Error as error:
+        # Not called now. Whether a relay before this one called it, only the inbox could have said.
+        print(f"cannot record delivery of {message['id']}: {error}", file=sys.stderr, flush=True)
+        return failed("inbox unavailable: outcome unknown, check before retrying")
     said = call_program(message)
     if len(json.dumps(said)) > LARGEST_REPLY:
         said = failed("the answer has too many headers")
-    with inbox_lock, inbox:
-        inbox.execute("UPDATE calls SET answer = ? WHERE id = ?", (json.dumps(said), *key))
+    try:
+        with inbox_lock, inbox:
+            inbox.execute("UPDATE calls SET answer = ? WHERE id = ?", (json.dumps(said), *key))
+    except sqlite3.Error as error:
+        # We still have the answer, and give it. Only a relay that is started again before that will not know it.
+        print(f"cannot record the answer to {message['id']}: {error}", file=sys.stderr, flush=True)
     return said
 
 
 def work_on(message: dict) -> None:
-    try:
-        said = call_once(message)
-    except sqlite3.Error as error:
-        print(f"cannot record delivery of {message['id']}: {error}", file=sys.stderr, flush=True)
-        said = failed("inbox unavailable: outcome unknown, check before retrying")
+    said = call_once(message)
     status, text = tell_hub(f"/replies/{message['id']}", lambda: said)
     if status in (400, 413, 429):
         # The program did what it was asked, and must not be asked again. The one who waits hears that its answer is lost.

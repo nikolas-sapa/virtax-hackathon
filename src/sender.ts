@@ -18,10 +18,10 @@ export interface Route {
    *  answer differs, the machine is rewound to that moment and the program is told the truth instead. No model
    *  makes a guess; a route without one says "held", as before. */
   readonly guess?: string;
-  /** Fields of the true answer that no guess can match, such as a time or a request number. The reviewer sees
-   *  the list, and the comparison leaves them out. */
   /** Other successful statuses explicitly equivalent to the guessed HTTP 200. */
   readonly equivalentStatuses?: readonly number[];
+  /** Fields of the true answer that no guess can match, such as a time or a request number. The reviewer sees
+   *  the list, and the comparison leaves them out. */
   readonly ignore?: readonly string[];
   /** For a website whose answer can be neither held nor guessed, such as an AI model: exactly these requests, such as
    *  "POST /v1/ask", go out at once and get their true answer. A hole in "nothing leaves", so only whoever sets up the
