@@ -45,8 +45,10 @@ state() {
         jq -Rsc 'split("\n") | {born: .[0], report: (.[1:] | map(select(. != "")))}'
 }
 remembered() { jq -cS 'del(.born) | walk(if type == "object" and has("charge") then .charge = (.charge != null) else . end)'; }
-wrote() { # LOG WHO: the orders that this company said yes to
-    jq -cs --arg who "$2" '[.[] | select(.to == $who and .status == 200) | .asked.order | tonumber] | sort' "$1"
+wrote() { # LOG WHO: what this company said yes to, word for word. Ids differ in any two runs, so of one it says whether it is that order's own
+    jq -cS -s --arg who "$2" '([.[] | select(.to == "bank" and .status == 200) | {key: (.asked.order | tostring), value: .id}] | from_entries) as $paid
+        | [.[] | select(.to == $who and .status == 200) | .asked | .order |= tonumber
+            | if $who == "bank" then {order} elif has("charge") then .charge = (.charge != null and .charge == $paid[.order | tostring]) else . end] | sort_by(.order)' "$1"
 }
 all_wrote() { for who in bank courier factory mail; do echo "$who $(wrote "$1" "$who")"; done; }
 passes=0
@@ -54,6 +56,7 @@ ended() { # waits for the AI's last word, and keeps what it did, which the scree
     finished "${now[shop]}" 900 || stop "the AI did not come to an end"
     passes=$((passes + 1))
     said "${now[shop]}" >"$job/pass.part"; mv "$job/pass.part" "$job/pass-$passes.jsonl"
+    jq -c 'select(.type == "result") | .total_cost_usd' "$job/pass-$passes.jsonl" >>"$job/costs"
 }
 
 by_waiting() { # PICK: what comes of the orders without us, in $job/plain-*
@@ -147,5 +150,5 @@ done
 
 watched | sed -n 's/.*while a program waited, in \([0-9]*\) ms$/\1/p' >"$RESULTS/saves"
 finish "$(printf '%s\n' "${results[@]}" | jq -s --arg model "$([ -n "$AGENT" ] && echo "$model" || echo stand-in)" --argjson save "$(median <"$RESULTS/saves")" \
-    --argjson cost "$([ -n "$AGENT" ] && jq -s 'map(select(.type == "result") | .total_cost_usd)' "$job"/pass-*.jsonl || echo null)" \
+    --argjson cost "$([ -n "$AGENT" ] && jq -sc . "$job/costs" || echo null)" \
     '{model: $model, save_ms_median: $save, picks: .} + if $cost == null then {} else {cost_usd_by_claude_code: $cost} end')"

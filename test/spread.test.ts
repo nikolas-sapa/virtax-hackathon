@@ -54,6 +54,9 @@ for (const { pick, back, spread: far, end } of PICKS)
         assert.equal(story.columns[at]!.now, "gone");
         assert.ok(cells(story).every((line) => !/it|after/.test(line.split(" | ")[at]!)), `${step}, and with it all that was false`);
       }
+      // Until it is back, a machine that could have heard is never called one that could not, and shows nothing false as true.
+      if (step === "the bank said no" || / is gone$| is back$|was told the truth$/.test(step))
+        for (const [at, column] of story.columns.entries()) assert.equal(column.reached || column.backs > 0, back[at] === 1, `${step}: ${column.name}`);
       // Whatever the companies wrote down is on the screen, and nothing else.
       for (const [at, { order }] of orders.entries()) {
         const wrote = log.filter(({ asked }) => asked.order === order);

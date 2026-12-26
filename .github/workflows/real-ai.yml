@@ -93,7 +93,7 @@ jobs:
           set -o pipefail
           shopt -s nullglob
           # Claude Code counts for itself. The second number holds the first part of the conversation once more.
-          for result in .results/1[012]-*-real.json; do jq -r '"Claude Code says, in dollars: \(.numbers.cost_usd_by_claude_code | map(tostring) | join(" and "))"' "$result" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; done
+          for result in .results/1[0125]-*-real.json; do jq -r '"Claude Code says, in dollars: \(.numbers.cost_usd_by_claude_code | map(tostring) | join(" and "))"' "$result" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; done
           steps=(.results/claude-*.steps)
           [ ${#steps[@]} -gt 0 ] || { echo "no model was asked"; exit 0; }
           node demo/cost.ts "${steps[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -114,7 +114,7 @@ jobs:
         with:
           name: real-ai-${{ inputs.models }}-${{ matrix.time }}
           path: |
-            .results/1[012]-*-real.json
+            .results/1[0125]-*-real.json
             .results/job
             .results/bank.jsonl.nos
             .results/*.report

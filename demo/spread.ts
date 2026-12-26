@@ -88,7 +88,8 @@ export function story(books: Books, hosts: Partial<Record<Name, string>>, log: r
   const charges = shop.length ? effectsOn(ledger, shop.at(-1)!.id).filter(({ route }) => route.includes("payments")) : [];
 
   // Who must go back once the bank has said no is asked of the ledger itself, as if it had. That no is not known yet.
-  const no = charges.find((effect) => orderOf(json(effect.body)) === picked && !heardNo(effect));
+  // The shop may have heard the truth while others have yet to go back.
+  const no = charges.find((effect) => orderOf(json(effect.body)) === picked);
   const owed = new Map<string, string>();
   if (no) {
     const would: Ledger = { ...ledger, effects: new Map(ledger.effects).set(no.id, { ...no, verdict: "wrong" }) };
