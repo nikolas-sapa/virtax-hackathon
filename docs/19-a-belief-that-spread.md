@@ -164,6 +164,37 @@ became 4.6 and 4.7, which is hardly a gain. The fastest run of all, 3.6 s, was o
 
 `undo start` also takes longer, by about the time of that first save. We did not measure that by itself, and did not look into why a machine that was saved once is a little slower.
 
+## A person picks
+
+[Kill-test 15](../killtests/15-a-person-picks.sh) is the demo, `demo/spread.sh`. In the first machine Claude Code, which we did not write, runs a small shop. In three others are [ordinary Python programs](../killtests/pick).
+The AI charges three cards and is told "paid" at once each time:
+
+| Order | Who hears of it |
+|---|---|
+| 1, the last city bicycle | the shop tells the warehouse, and the warehouse tells the buyer, who orders another from the factory |
+| 2, a helmet | the shop tells the warehouse |
+| 3, a repair | the shop tells the workshop, which writes to the customer |
+
+When all of it has happened, and nobody outside has heard anything, a person picks the payment that the bank will refuse. Only the bank knows. Then a person says yes to everything.
+
+| [One run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51940648907), once each, on a GitHub server with virtax 0.1.21 | Went back by themselves | Kept running | From the bank's no until all ran again |
+|---|---|---|---|
+| The bicycle is refused | all four | nobody | 1.2 s |
+| The helmet | shop, warehouse, workshop | buyer | 1.0 s |
+| The repair | shop, workshop | warehouse, buyer | 0.7 s |
+
+When the helmet is refused, the workshop goes back although the repair is really paid: it heard of it from an AI that believed something false. It is told again.
+
+**How it is judged:** the same three programs also run without us, where everybody waits for the true answers. In the end they must remember the same, and the bank, the courier, the factory and the mail company must have
+written down the same words, each parcel with the charge of its own order. They did, for each of the three. The bank was asked for the refused order once, and nobody else outside ever heard of it.
+
+**A stand-in of ours answers in the place of the model here,** and costs nothing. Claude Code itself is the real one. No real model has done this job yet. With the stand-in the AI's part took 11 s, and in the same workflow
+the one-command demo needed 25 s from when the four machines were ready to the end. A real model thinks longer.
+
+**The screen** gets what is false from the rule that puts the machines back: it asks the ledger who would have to go if the picked payment were wrong. During that demo we recorded what it said, five times a second at most. The
+machines that it had named were those that went back. In [the run before](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51938750357) that recording found a mistake: the screen said that a machine was back while it was still starting.
+The numbers are in [`15-a-person-picks.json`](bench/15-a-person-picks.json).
+
 ## What it will not do
 
 - **"Could have heard" is more than "heard".** We follow machines, not thoughts. Once the warehouse may believe something false, all whom it answers count too, also about something else. That is
