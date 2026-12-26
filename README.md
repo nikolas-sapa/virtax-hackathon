@@ -1,9 +1,11 @@
-# Undo for AI agents
+# Un-tell a rumour: undo for machines that talk to each other
 
 [![virtax](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/virtax.yml/badge.svg)](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/virtax.yml)
 [![ten times](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/ten-times.yml/badge.svg)](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/ten-times.yml)
 
-**An AI agent that never waits for approval, and never does harm without it.** It runs ahead on guessed answers, and when one was wrong its whole virtual machine goes back — memory included.
+**An AI agent acts on a guess and tells other machines. When the guess was wrong, every machine that could have heard it goes back by itself, memory included. The others keep running, and no request that we held and that was built on the wrong guess ever leaves.**
+
+This is **Undo for AI agents**: an agent that never waits for approval, and never does harm without it.
 
 An agent that can do real work can also do real damage: charge a card twice, send the wrong e-mail, lose data. You can put a machine back to how it was. You cannot take back what it told the world.
 
@@ -14,7 +16,7 @@ An agent that can do real work can also do real damage: charge a card twice, sen
 
 So the agent works in a small virtual machine that can reach only our gateway. The gateway **holds** everything the agent sends: payments, orders, messages. You look at it and say yes, or you undo. After an undo the machine is back as it was, with everything in its memory, and what it wanted to send never left.
 
-![A stuck shop is copied three times while it runs. One copy loses the orders, one would charge people twice, one is right. Only the right one's payments reach the payment company.](docs/picture.svg)
+![The demo with four machines, at the moment when the bank refuses the helmet. The shop has gone back, the warehouse and the workshop are going back, and the buyer, who could not have heard of it, keeps running.](docs/spread.jpg)
 
 It runs on [virtax](https://virtax.dev), which can save and copy a running virtual machine in a fraction of a second. We made it for virtax's holiday hackathon, December 2026.
 
@@ -22,25 +24,20 @@ It runs on [virtax](https://virtax.dev), which can save and copy a running virtu
 
 ## What it can do
 
-**1. Try risky fixes on copies.** A shop is stuck. Its 16 orders are only in its memory, so a restart would lose them. We copy the running machine three times and try another fix in each. This is [a real run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51361101346):
+**1. Undo a mistake that has spread.** Machines talk to each other. A shop is told "paid", which is our guess, and tells the warehouse. The warehouse books a courier and tells the bookkeeper. Then the bank says no, and three machines believe something false.
 
-```
-restart           it holds  0 orders and would charge  4 times: 12 missed
-charge-again      it holds 16 orders and would charge 20 times: 4 charged more than once
-read-comma        it holds 16 orders and would charge 16 times: right
-```
+**Every machine that could have heard of it goes back to just before it first could, by itself. The others keep running.** The programs are ordinary ones and know nothing of us. On a real virtax three of four machines went back, and their programs answered again 1.1 seconds after the no, the median of ten runs (4.3 in the one in which we killed our gateway twice), the courier never heard of the refused order, and the fourth machine, which had asked the warehouse something earlier, kept running. In the end the three remember what they would have remembered if everybody had waited for the bank, but for the ids that we made up for the charges.
 
-The payment company has heard nothing yet. We keep the third copy, and only its payments go out. We even kill our own gateway in the middle: another one starts and finishes the work, and nobody is charged twice.
+The same mistake, handled in three ways, [ten runs](docs/19-a-belief-that-spread.md#the-same-mistake-in-three-ways) on GitHub's servers. A person took 10 seconds to look after the last order:
 
-Those three fixes are scripts of ours. With `AGENT=yes` a real AI model repairs each copy. It sees the shop's error, and has to find the repair itself. This is [a real run](docs/16-numbers.md#with-real-ai-models) with Claude Opus, Sonnet and Haiku:
+| | The shop gets an error, and corrects itself | All four go back (we imitate that) | Ours |
+|---|---|---|---|
+| Machines that still believe the refused order was paid | **2** | 0 | 0 |
+| Parcels sent for the refused order | **1** | 0 | 0 |
+| Good work lost in the fourth machine | none | **15.2 seconds** | none |
+| Time for three orders | 0.8 seconds | not measured | **5.0 seconds**, for 9 saves |
 
-```
-claude-opus-5-6   it holds 16 orders and would charge 16 times: right
-claude-sonnet-5-6 it holds 16 orders and would charge 16 times: right
-claude-haiku-5-5  it holds  0 orders and would charge 16 times: its charges are right, but its shop is dead or has lost orders
-```
-
-Haiku repaired its shop, and then killed it with a check of its own: "The shop process is gone, and I caused it." It was a copy, so nothing was lost.
+If every program had repair code of its own, and what left could be called off, the error would do better. The warehouse and the bookkeeper here have none. [How it works](docs/19-a-belief-that-spread.md).
 
 **2. Guess the answer, and go back if the guess was wrong.** A program that charges a card wants an answer now, not when a person has looked. So the gateway saves the machine and answers "paid" at once. That is a guess, and the program goes on. Later one card is really declined:
 
@@ -61,26 +58,31 @@ eff_7  held  api.payments.example
   | euros=5
 ```
 
-**4. Undo a mistake that has spread.** Machines talk to each other. A shop is told "paid", which is our guess, and tells the warehouse. The warehouse books a courier and tells the bookkeeper. Then the bank says no, and three machines believe something false.
+**4. Try risky fixes on copies.** A shop is stuck. Its 16 orders are only in its memory, so a restart would lose them. We copy the running machine three times and try another fix in each. This is [a real run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51361101346):
 
-**Every machine that could have heard of it goes back to just before it first could, by itself. The others keep running.** The programs are ordinary ones and know nothing of us. On a real virtax three of four machines went back, and their programs answered again 1.1 seconds after the no, the median of ten runs (4.3 in the one in which we killed our gateway twice), the courier never heard of the refused order, and the fourth machine, which had asked the warehouse something earlier, kept running. In the end the three remember what they would have remembered if everybody had waited for the bank, but for the ids that we made up for the charges.
+![A stuck shop is copied three times while it runs. One copy loses the orders, one would charge people twice, one is right. Only the right one's payments reach the payment company.](docs/picture.svg)
 
-The same mistake, handled in three ways, [ten runs](docs/19-a-belief-that-spread.md#the-same-mistake-in-three-ways) on GitHub's servers. A person took 10 seconds to look after the last order:
+```
+restart           it holds  0 orders and would charge  4 times: 12 missed
+charge-again      it holds 16 orders and would charge 20 times: 4 charged more than once
+read-comma        it holds 16 orders and would charge 16 times: right
+```
 
-| | The shop gets an error, and corrects itself | All four go back (we imitate that) | Ours |
-|---|---|---|---|
-| Machines that still believe the refused order was paid | **2** | 0 | 0 |
-| Parcels sent for the refused order | **1** | 0 | 0 |
-| Good work lost in the fourth machine | none | **15.2 seconds** | none |
-| Time for three orders | 0.8 seconds | not measured | **5.0 seconds**, for 9 saves |
+The payment company has heard nothing yet. We keep the third copy, and only its payments go out. We even kill our own gateway in the middle: another one starts and finishes the work, and nobody is charged twice.
 
-If every program had repair code of its own, and what left could be called off, the error would do better. The warehouse and the bookkeeper here have none. [How it works](docs/19-a-belief-that-spread.md).
+Those three fixes are scripts of ours. With `AGENT=yes` a real AI model repairs each copy. It sees the shop's error, and has to find the repair itself. This is [a real run](docs/16-numbers.md#with-real-ai-models) with Claude Opus, Sonnet and Haiku:
+
+```
+claude-opus-5-6   it holds 16 orders and would charge 16 times: right
+claude-sonnet-5-6 it holds 16 orders and would charge 16 times: right
+claude-haiku-5-5  it holds  0 orders and would charge 16 times: its charges are right, but its shop is dead or has lost orders
+```
+
+Haiku repaired its shop, and then killed it with a check of its own: "The shop process is gone, and I caused it." It was a copy, so nothing was lost.
 
 ## See it
 
-![The demo with four machines, at the moment when the bank refuses the helmet. The shop has gone back, the warehouse and the workshop are going back, and the buyer, who could not have heard of it, keeps running.](docs/spread.jpg)
-
-`demo/spread.sh` shows [a mistake that has spread](#what-it-can-do), and lets you pick which one. An AI runs a small bicycle shop and charges three cards. It hears "paid" at once and tells the others, and they act on it. **When all of that has happened, you pick the payment that the bank will refuse.** The screen marks everything that is false now, in every machine. Then the bank says no, and those machines go back by themselves: all four if you picked the bicycle, three for the helmet, two for the repair. The picture is the same page in a replay without machines.
+`demo/spread.sh` shows [a mistake that has spread](#what-it-can-do), and lets you pick which one. An AI runs a small bicycle shop and charges three cards. It hears "paid" at once and tells the others, and they act on it. **When all of that has happened, you pick the payment that the bank will refuse.** The screen marks everything that is false now, in every machine. Then the bank says no, and those machines go back by themselves: all four if you picked the bicycle, three for the helmet, two for the repair. The picture at the top of this page is the same screen in a replay without machines.
 
 ![The screen of the other demo. On the left, what the AI believes: it goes back, and what it did after the moment of the no is gone. On the right, what the bank and the mail company have written down.](docs/screen.jpg)
 
