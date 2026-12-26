@@ -497,7 +497,7 @@ export class Controller {
       for await (const _ of stream);
     };
     const done = async (): Promise<boolean> => {
-      const run = await this.#client.machine.spawn(id, [...command], { signal, timeout: 5 });
+      const run = await this.#client.machine.spawn(id, [...command], { signal, timeout: patience / 1_000 });
       await run.end();
       const [exit] = await Promise.all([run.exit, drop(run.output), drop(run.errors)]);
       return "code" in exit && exit.code === 0;
