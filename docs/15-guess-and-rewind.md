@@ -70,12 +70,14 @@ guess says "held", as today. The true answer is compared with the guess:
 
 | The true answer | What happens |
 |---|---|
-| It went through (any status from 200 to 299), and is the same in the fields that the route says matter | Go on with the next request |
+| It went through (HTTP 200 or an explicit equivalent), and is the same in the fields that the route says matter | Go on with the next request |
 | Anything else, such as "card declined" | Stop. Discard everything asked for after it. Rewind, and give the true answer |
 | Nobody can tell, after a crash or a timeout | Stop, and a person decides, as today |
 
 A real answer always has a time and a request number that no guess can match. So a route also lists the fields that do not matter, and the
 reviewer sees that list. The program keeps the guess for those fields.
+
+The gateway guesses HTTP 200. A route may declare `equivalentStatuses = [201]` if the program treats a 201 with matching fields exactly like a 200. Review shows these exceptions. The ledger records them and the ignored fields when the request arrives. A matching body alone cannot turn a 202 into a completed payment. Response headers are not compared or preserved for guessed sites. Use guesses only when status and body suffice.
 
 The sender must stop at a wrong guess whatever its status, even a "200". And once the program has the true answer, that request must no
 longer block the ones after it, also when it was refused.

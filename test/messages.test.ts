@@ -8,6 +8,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { type IncomingHttpHeaders, type ServerResponse, createServer } from "node:http";
 import { request } from "node:https";
 import { type AddressInfo, createServer as listener } from "node:net";
+import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
@@ -83,7 +84,7 @@ async function setUp(t: TestContext, programs: { [FRONT]?: Program; [WAREHOUSE]?
   const running: Record<string, ChildProcess> = {};
   const said: Record<string, string> = {};
   const startRelay = async (name: typeof FRONT | typeof WAREHOUSE): Promise<void> => {
-    const relay = spawn(python!, [join(import.meta.dirname, "../guest/relay.py"), `127.0.0.1:${doors[name]}`, join(home, "site.pem"), join(home, "site.key"), join(home, "ca.pem"), `127.0.0.1:${relays[name]}`, `--group=${names.join(",")}`], { stdio: ["ignore", "ignore", "pipe"] });
+    const relay = spawn(python!, [join(import.meta.dirname, "../guest/relay.py"), `127.0.0.1:${doors[name]}`, join(home, "site.pem"), join(home, "site.key"), join(home, "ca.pem"), `127.0.0.1:${relays[name]}`, `--group=${names.join(",")}`], { env: { ...process.env, UNDO_INBOX: join(home, who[name] + ".sqlite") }, stdio: ["ignore", "ignore", "pipe"] });
     said[name] = "";
     relay.stderr!.on("data", (chunk: Buffer) => (said[name] += String(chunk)));
     running[name] = relay;
@@ -123,7 +124,7 @@ async function setUp(t: TestContext, programs: { [FRONT]?: Program; [WAREHOUSE]?
     assert.ok(event?.is === "gate-closed");
     await operate.run({ do: "seal", machine, ticket: event.ticket, point: "p" });
   };
-  return { call, hub, operate, save, arrived, said, running, startRelay, up, ended, die: () => gateway.kill("SIGKILL"), become: (name: string, machine: string) => ((who[name] = machine), sayWho()) };
+  return { home, call, hub, operate, save, arrived, said, running, startRelay, up, ended, die: () => gateway.kill("SIGKILL"), become: (name: string, machine: string) => ((who[name] = machine), sayWho()) };
 }
 
 test("machines call each other as they would call any website: method, path, headers, bytes and status", { skip }, async (t) => {
@@ -320,6 +321,37 @@ test("nothing of a machine is written down while it is being saved, and it goes 
   assert.equal(String((await second).body), "packed");
 });
 
+test("the relay replays a durable answer after a crash before acknowledgment", { skip }, async (t) => {
+  let finish: (() => void) | undefined;
+  const { home, call, arrived, running, startRelay, die, ended, up } = await setUp(t, {
+    [WAREHOUSE]: (_, response) => void (finish = () => response.end("packed")),
+  });
+  const result = call(FRONT, WAREHOUSE, { body: "pack once" });
+  const reply = await until("called", () => finish);
+  die();
+  await ended();
+  reply();
+  const db = new DatabaseSync(join(home, "b.sqlite"), { readOnly: true });
+  try {
+    db.exec("PRAGMA busy_timeout = 5000");
+    await until("reply on disk", () => db.prepare("SELECT id FROM calls WHERE answer IS NOT NULL").get());
+  } finally {
+    db.close();
+  }
+  running[WAREHOUSE]!.kill("SIGKILL");
+  await startRelay(WAREHOUSE);
+  await up();
+  assert.equal(String((await result).body), "packed");
+  assert.equal(arrived[WAREHOUSE].length, 1);
+  const acknowledged = new DatabaseSync(join(home, "b.sqlite"), { readOnly: true });
+  try {
+    acknowledged.exec("PRAGMA busy_timeout = 5000");
+    await until("only the claim remains", () => acknowledged.prepare("SELECT id FROM calls WHERE answer IS NULL").get());
+  } finally {
+    acknowledged.close();
+  }
+});
+
 test("a machine that was put back is found under the same name, and is given again what it lacks", { skip }, async (t) => {
   let hangs = true;
   const { call, operate, save, arrived, running, startRelay, become } = await setUp(t, { [WAREHOUSE]: (_, response) => void (hangs || response.end("packed")) });
@@ -344,14 +376,17 @@ test("a machine that was put back is found under the same name, and is given aga
   assert.equal(arrived[WAREHOUSE].length, 2, "once for each of the two machines");
   assert.equal((await operate.ledger()).messages.length, 1);
 
-  // A relay that has lost its memory says that it has nothing, and is given again what has no answer yet.
+  // A relay restart on the same disk must never repeat an ambiguous call.
   hangs = true;
   const another = call(FRONT, WAREHOUSE, { body: "and this" });
   await until("the program is called", () => arrived[WAREHOUSE].length === 3);
   running[WAREHOUSE]!.kill("SIGKILL");
   hangs = false;
   await startRelay(WAREHOUSE);
-  assert.equal(String((await another).body), "packed");
+  const uncertain = await another;
+  assert.equal(uncertain.status, 502);
+  assert.match(String(uncertain.body), /outcome unknown/);
+  assert.equal(arrived[WAREHOUSE].length, 3, "the ambiguous call was never repeated");
 });
 
 test("a program that hangs up is owed nothing, and what it said is still heard", { skip }, async (t) => {

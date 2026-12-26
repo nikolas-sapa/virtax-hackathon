@@ -21,7 +21,7 @@ import { askAtOnce } from "./at-once.ts";
 import { type Group, HUB, groupDoor } from "./group.ts";
 import { type Code, type Command, type Effect, Refused, type Web, askedAtOnce, canStandIn, effectsOn, forTheMachine, groupNow, leftBehind, manifestOf, path, refusedAgain, toFinish, toRelease, toRewind, toSave, truthOf, waitsOn } from "./ledger.ts";
 import { Lines, hungUp } from "./lines.ts";
-import { type Routes, Sender, crashPoint, filled, idPlaces, trueIds } from "./sender.ts";
+import { type Routes, Sender, crashPoint, filled, idPlaces, matchesStatus, trueIds, verdict } from "./sender.ts";
 import { Store } from "./store.ts";
 
 const LARGEST = 256 * 1024;
@@ -157,7 +157,7 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
     // and none of its programs is given a guess, so none is judged against a guess it never saw.
     const event = store.run({
       do: "ask", machine, ...(typeof key === "string" && key ? { key } : {}), route: site, body: text ?? body.toString("base64"), web, repeat: true,
-      ...(guess === undefined || !relayed ? {} : { guess, ignored: routes[site]?.ignore }),
+      ...(guess === undefined || !relayed ? {} : { guess, ignored: routes[site]?.ignore ?? [], equivalentStatuses: routes[site]?.equivalentStatuses ?? [] }),
     });
 
     if (guess === undefined || !relayed) {
@@ -319,6 +319,12 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       // crash cannot lose what was sent in their place.
       if (command.do === "settle" && command.as === "sent") {
         const effect = ledger.effects.get(command.effect);
+        if (effect?.guess !== undefined && /^\d{3} /.test(command.answer)) {
+          // A person can resolve a differently shaped body by supplying the true IDs.
+          // That override cannot turn an unexpected status into a confirmation.
+          if (!matchesStatus(effect, command.answer.slice(0, 3))) command.verdict = "wrong";
+          else if (!command.truth?.length || !effect.made?.length) command.verdict = verdict(undefined, effect, "sent", command.answer)!;
+        }
         if (effect?.made && effect.guess) {
           const truth = command.truth ?? trueIds(effect.guess, command.answer.replace(/^\d{3} /, ""));
           if (truth.length === effect.made.length && truth.every(canStandIn)) command.truth = truth;
@@ -388,7 +394,10 @@ if (import.meta.main) {
   const text = (base64: string): string => Buffer.from(base64, "base64").toString("utf8");
   const sites = { names: config.sites.names, ca: text(config.sites.ca), cert: text(config.sites.cert), key: text(config.sites.key) };
   for (const [name, { token }] of Object.entries(routes)) if (token && !process.env[token]) throw new Error(`the route ${name} needs ${token}, which is not set`);
-  for (const [name, { atOnce, guess }] of Object.entries(routes)) {
+  for (const [name, { atOnce, guess, equivalentStatuses }] of Object.entries(routes)) {
+    if (equivalentStatuses !== undefined && (guess === undefined || !Array.isArray(equivalentStatuses) ||
+      equivalentStatuses.some((code) => !Number.isInteger(code) || code < 200 || code > 299)))
+      throw new Error(`the route ${name} needs a guess and a list of HTTP success codes for equivalentStatuses`);
     if (!atOnce) continue;
     if (!sites.names.includes(name) || guess !== undefined) throw new Error(`the route ${name} is asked at once, so it must stand for a website and have no guess`);
     for (const what of atOnce) if (!/^[A-Z]+ \/[^\s?#]*$/.test(what)) throw new Error(`the route ${name} asks at once for ${JSON.stringify(what)}, which is not a method and a path, such as "POST /v1/ask"`);

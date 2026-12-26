@@ -175,7 +175,7 @@ The AI charges three cards and is told "paid" at once each time:
 | 2, a helmet | the shop tells the warehouse |
 | 3, a repair | the shop tells the workshop, which writes to the customer |
 
-When all of it has happened, and nobody outside has heard anything, a person picks the payment that the bank will refuse. Only the bank knows. Then a person says yes to everything.
+When all of it has happened, and the bank and courier have received nothing, a person picks the payment that the bank will refuse. Only the bank knows. Then a person says yes to everything.
 
 | [One run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51940648907), once each, on a GitHub server with virtax 0.1.21 | Went back by themselves | Kept running | From the bank's no until all ran again |
 |---|---|---|---|
@@ -206,9 +206,8 @@ The numbers are in [`15-a-person-picks.json`](bench/15-a-person-picks.json).
 - **A machine that is lost is not replaced.** Its name belongs to it for good. Only a rewind puts another in its place.
 - **An answer can be lost, and then the one who waits is told so,** with a 502: when it is larger than 256 KiB, or the gateway keeps 16 MiB of what this machine said and asked.
   The program that gave it is not asked again.
-- **A program that is called twice.** If somebody kills the relay in a machine, it forgets which messages it was working on, and asks for them again.
-- **A watcher that is killed during a save holds its machine up for 90 seconds.** Nobody can tell a save that was cut short from a slow one before that. Nothing is lost, and the save it was making stays
-  in virtax's storage until somebody removes it.
+- **Relay restart.** Before invoking a local program, the relay commits a claim in `/etc/undo/inbox.sqlite` on the guest disk. A completed answer can be replayed until the gateway acknowledges it. Afterward the relay retains only the message ID. A crash between the claim and the stored answer returns HTTP 502 with an unknown outcome. Reconcile before retrying. This covers the same message on the same guest history. A new request has its own ID, and a rewind restores the inbox with the application. Protect guest snapshots because pending answers may contain cookies or other credentials.
+- **An interrupted save** can hold a machine until the watcher retires its gate ticket. Run `undo clean` afterward. New captures carry a machine ID and ticket so cleanup can identify abandoned saves while preserving live and sealed ones. Older unlabelled captures require manual inspection.
 - **It costs saves.** A guess that goes through three machines needs at least three, one after the other.
 - **What an AI asks its own model has left,** as [today](18-security.md#the-hole-for-an-agents-model), false beliefs included.
 - **A person writes the rule for each guess,** as today.
@@ -216,16 +215,13 @@ The numbers are in [`15-a-person-picks.json`](bench/15-a-person-picks.json).
 
 ## Prior art
 
-The technique is old. We never write "first".
+The contribution here is the integration of running VM checkpoints, speculative HTTP replies and human approval. The recovery techniques have a long history.
 
-- [Optimistic recovery](https://www.doi.org/10.1145/3959.3962) (1985) follows who depends on whom, and puts back those who do.
-- [Distributed speculations](https://www.usenix.org/legacy/events/hotdep06/tech/prelim_papers/tapus/tapus_html/) (2006) is the closest we found: whoever hears of a guess goes back with it. It is
-  about processes, on a changed Linux, whose programs ask for it.
-- [Speculator](https://web.eecs.umich.edu/~pmchen/papers/nightingale05.pdf) (2005) guesses an answer and holds the output that depends on it.
-- [libDSE](https://www.usenix.org/conference/osdi26/presentation/li-tianyu) (2026) does not wait until something is safely stored, and repairs the services that had gone on when it was lost.
-- Among the other entries, some save or copy a whole group of machines at one instant, such as [Multiverse](https://github.com/rhedwan/multiverse). On 25 December we searched the READMEs of 43
-  entries, by words, and found none that follows who heard what.
+| Work | Mechanism in the paper | What this demo does differently |
+|---|---|---|
+| [Strom and Yemini, Optimistic Recovery in Distributed Systems (1985)](https://www.cs.cornell.edu/courses/cs717/2001fa/papers/p204-strom.pdf), §2.4.5 | Detects orphan messages after failure and recovers from checkpoints and message logs. | A bank refusal or a human veto triggers rollback even when every machine is healthy. |
+| [Nightingale et al., Speculative Execution in a Distributed File System (2005)](https://web.eecs.umich.edu/~pmchen/papers/nightingale05.pdf), pp. 4–5 | Speculator buffers output in the kernel while file system operations are speculative. | The host gateway holds configured HTTP effects, and the checkpoint covers the whole VM. |
+| [Tapus and Hickey, Speculations (2006)](https://www.usenix.org/legacy/events/hotdep06/tech/prelim_papers/tapus/tapus_html/), speculative message passing | A program starts speculation and dependencies propagate through messages. This is the closest precedent for deciding who rewinds. | The gateway infers dependencies from relayed requests and replies. The shop and warehouse call ordinary HTTP endpoints without speculation primitives. |
+| [Li et al., libDSE (2026)](https://www.usenix.org/system/files/osdi26-li-tianyu.pdf), pp. 7–8 | Coordinates recovery across speculative services using a dependency graph and application actions. | We use a single host ledger and restore guest processes from virtax Points. This trades application integration for capture costs and a single-host boundary. |
 
-What we want to add: whole running virtax machines with unchanged programs, guessed answers from companies outside, and a person who has the last word.
-
-We know the papers only from summaries. [Someone must read them](https://github.com/nikolas-sapa/virtax-hackathon/issues/104) before the video.
+The distinction is narrow. Programs must communicate through the gateway, predictions are configured by hand, and released actions stay released. [Issue #104](https://github.com/nikolas-sapa/virtax-hackathon/issues/104) tracks the team's review before recording.

@@ -1,9 +1,9 @@
 # Vision
 
-`Undo for AI agents` exists so that people can let AI agents act boldly without fearing what they break — nothing an agent asks of the outside world leaves until it is committed, and one command restores its machine, down to the running session in memory.
+`Undo for AI agents` exists so that people can let AI agents act boldly without fearing what they break — held external actions require approval, explicitly allowed model calls leave immediately, and one command restores its machine, down to the running session in memory.
 It serves developers and teams who run AI agents on real machines and currently have no real undo: existing checkpoint tools explicitly cannot undo shell commands, installed packages, or anything outside a tracked file tree.
 Where a route says so, an agent need not wait for the world either: it gets a believable answer at once, and if the true one differs, its machine goes back to the moment it asked ([doc 15](docs/15-guess-and-rewind.md)). Undo is then not only a button but how the system recovers.
-It owns exactly one thing: keeping the checkpoints of machines and what those machines told the world, and each other, in agreement, built on virtax Points. The part about each other is planned.
+It owns exactly one thing: keeping the checkpoints of machines and what those machines told the world, and each other, in agreement, built on virtax Points. Group rollback is implemented for messages carried by the gateway.
 
 ## Honest restore, choreographed not hidden
 

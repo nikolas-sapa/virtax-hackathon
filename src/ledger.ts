@@ -44,6 +44,7 @@ export interface Effect {
   readonly guess?: string;
   /** The fields of the true answer that the route says do not matter, which the reviewer sees too. */
   readonly ignored?: readonly string[] | undefined;
+  readonly equivalentStatuses?: readonly number[];
   /** The true answer against the guess. Missing when nobody can tell, such as after a timeout: a person decides. */
   verdict?: "right" | "wrong";
   /** A program was given the true answer, on a copy or on the machine that asked: this request no longer blocks the
@@ -129,7 +130,7 @@ export interface Ledger {
 export type Command =
   /** `name`: what other machines call it. It is then in a group: it is never copied, and goes back only when it must. */
   | { do: "begin"; machine: string; name?: string }
-  | { do: "ask"; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; repeat?: boolean }
+  | { do: "ask"; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; equivalentStatuses?: readonly number[]; repeat?: boolean }
   /** On a route that says so, a request goes out and is not held. It is written down before it does. */
   | { do: "ask-at-once"; machine: string; what: string }
   /** A machine of a group says something to another, by its name. */
@@ -163,7 +164,7 @@ export type Command =
 
 export type Event =
   | { is: "begun"; segment: string; machine: string; name?: string }
-  | { is: "asked"; effect: string; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; like?: string; repeats?: string; no?: string; refused?: string }
+  | { is: "asked"; effect: string; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; equivalentStatuses?: readonly number[]; like?: string; repeats?: string; no?: string; refused?: string }
   | { is: "asked-at-once"; segment: string; what: string }
   | { is: "posted"; message: string; machine: string; key: string; to: string; body: string; web?: Web }
   | { is: "replied"; reply: string; machine: string; message: string; answer: string }
@@ -620,6 +621,7 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
         ...(key === undefined ? {} : { key }), ...(web ? { web } : {}),
         // Told no, it is never given the guess.
         ...(command.guess === undefined || known !== undefined ? {} : { guess: command.guess }),
+        ...(command.equivalentStatuses === undefined || known !== undefined ? {} : { equivalentStatuses: command.equivalentStatuses }),
         ...(command.ignored === undefined || known !== undefined ? {} : { ignored: command.ignored }),
         ...(like ? { like: like.id } : {}), ...(left ? { repeats: left.id } : {}),
         ...(no ? { no: no.id } : {}), ...(known === undefined ? {} : { refused: known }),

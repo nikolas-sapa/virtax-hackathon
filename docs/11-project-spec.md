@@ -6,18 +6,17 @@ Believable answers, and a rewind when one was wrong, are in [doc 15](15-guess-an
 
 ## In one sentence
 
-> An agent tries risky fixes on copies of a live virtax machine; we keep the one that worked, and the others never happened,
-> inside the machine or outside it.
+> An agent works ahead of approval. If a guess is wrong, we rewind the machines that depended on it and discard their dependent held actions.
 
-How: nothing a machine asks of the outside world leaves until a person commits it. Undo puts a machine back, memory
-included, and discards everything it asked for since.
+How: held external actions require a commit. Group messages and explicitly permitted model calls can proceed before approval. Undo puts a machine back, memory
+included, and discards later held actions.
 
 For the judges: *virtax can rewind a machine, but not what it told the world. We make a point and the outside world agree,
 and we kill it at every step to try to prove otherwise.*
 
 ## The promise
 
-1. Nothing leaves that was not committed, and a commit releases exactly what was reviewed. What is sent is what was
+1. Every held external action needs a commit, and a commit releases exactly what was reviewed. What is sent is what was
    reviewed, except that each listed made-up id is replaced by the true one. A hashed, shortened or encoded id is not
    found; the id must be passed on as it is.
 2. An effect discarded by an undo never leaves. One that already left is named by the undo.
@@ -25,8 +24,8 @@ and we kill it at every step to try to prove otherwise.*
 4. The effects before a checkpoint are exactly those the machine remembers there: none missing, none extra.
 5. After a crash anywhere, 1 to 4 still hold. An effect whose fate cannot be known is called `unknown`, not guessed.
 6. A program is given a guess only where its route says so, and the reviewer sees each guess, with the fields the
-   comparison leaves out.
-7. When a guess was wrong, nothing that was asked for after the save leaves. The machine goes back to the moment it
+   comparison leaves out. The guessed status is HTTP 200. Additional equivalent 2xx codes must be declared on the route and shown for review.
+7. When a guess was wrong, dependent held actions never leave. The machine goes back to the moment it
    asked, and gets the true answer. In doubt after a crash or a timeout, a person decides, as in 5.
 
 8. A person can say no to one request that got a guess and is still held. It never leaves. The machine goes back to the moment
@@ -118,7 +117,7 @@ Since 26 December the video shows **a false belief that spreads through four mac
 courier, the factory and the mail company have written down themselves.
 
 1. An AI, Claude Code, runs a small shop in the first machine. It charges three cards and is told "paid" at once. It tells the warehouse or the workshop, and the warehouse tells the buyer.
-2. All four have acted, and nothing has left. **Now a person picks which payment the bank will refuse.** Nobody could prepare for it: everything it can touch has happened already.
+2. All four have acted, and no payment or shipment has left. **Now a person picks which payment the bank will refuse.** Nobody could prepare for it: everything it can touch has happened already.
 3. The person says yes to everything. What is true leaves. The bank refuses the one, and every machine that could have heard of it goes back by itself. The others keep running.
 4. The AI hears the truth and does the rest again. In the end every machine believes what the companies have written down.
 
@@ -129,14 +128,13 @@ reads, and it knows who spoke to whom but not what was said. A stand-in that cos
 
 ## The demo with one machine
 
-It still runs, and is what we fall back on. On 24 December the three of us decided what the video shows ([#76](https://github.com/nikolas-sapa/virtax-hackathon/issues/76)): **an AI agent that never waits for approval, and never does harm without
-it.** We did not write the agent. It is Claude Code, and it runs *inside* the machine. What to say and to show is in [doc 17](17-video-and-submission.md).
+It still runs, and is what we fall back on. On 24 December the three of us decided what the video shows ([#76](https://github.com/nikolas-sapa/virtax-hackathon/issues/76)): **an AI agent prepares refunds and emails before a person approves them.** We did not write the agent. It is Claude Code, and it runs *inside* the machine. What to say and to show is in [doc 17](17-video-and-submission.md).
 
 `demo/job.sh`, run live: kill-test 12, with [the screen](../demo/job.ts) beside it. `REHEARSE_PAUSE=1` waits for Enter between the parts. The left half of the screen
 is what the AI believes, from the gateway's ledger. The right half is what the bank and the mail company have written down themselves.
 
 1. A shop charged eight customers twice. The AI has to pay each back and write to them.
-2. It works to the end and never waits. Each time it is told "done". The right half stays empty: nothing has left.
+2. It works to the end and never waits. Each time it is told "done". The right half stays empty because the bank and mail company have received nothing.
 3. A person looks, and says no to one payment. The machine goes back to that moment, the AI's memory with it. It hears why, and does the rest again.
 4. The person says yes, and the payments leave. The bank refuses one, long after the AI had written "paid". The machine goes back again, by itself.
 5. In the end both halves say the same.

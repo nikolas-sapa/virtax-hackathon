@@ -33,6 +33,8 @@ import base64
 import http.client
 import http.server
 import json
+import os
+import sqlite3
 import select
 import ssl
 import socket
@@ -340,15 +342,50 @@ def call_program(message: dict) -> dict[str, object]:
         called.close()
 
 
-def work_on(message: dict) -> None:
+# The inbox belongs to the guest disk, so a rewind also rewinds its delivery history.
+# Commit a claim BEFORE calling the program. A restarted relay can replay a recorded
+# answer. A claim alone cannot tell us whether the program ran, so never call it again.
+inbox_lock = threading.Lock()
+if GROUP:
+    inbox_path = os.environ.get("UNDO_INBOX", "/etc/undo/inbox.sqlite")
+    os.close(os.open(inbox_path, os.O_CREAT | os.O_RDWR, 0o600))
+    inbox = sqlite3.connect(inbox_path, check_same_thread=False)
+    inbox.execute("PRAGMA synchronous = FULL")
+    inbox.execute("CREATE TABLE IF NOT EXISTS calls (id TEXT PRIMARY KEY, answer TEXT)")
+
+
+def call_once(message: dict) -> dict:
+    key = (message["id"],)
+    with inbox_lock, inbox:
+        claimed = inbox.execute("INSERT OR IGNORE INTO calls(id) VALUES (?)", key)
+        if not claimed.rowcount:
+            answer, = inbox.execute("SELECT answer FROM calls WHERE id = ?", key).fetchone()
+            return json.loads(answer) if answer else failed("relay restarted: outcome unknown, check before retrying")
     said = call_program(message)
     if len(json.dumps(said)) > LARGEST_REPLY:
         said = failed("the answer has too many headers")
+    with inbox_lock, inbox:
+        inbox.execute("UPDATE calls SET answer = ? WHERE id = ?", (json.dumps(said), *key))
+    return said
+
+
+def work_on(message: dict) -> None:
+    try:
+        said = call_once(message)
+    except sqlite3.Error as error:
+        print(f"cannot record delivery of {message['id']}: {error}", file=sys.stderr, flush=True)
+        said = failed("inbox unavailable: outcome unknown, check before retrying")
     status, text = tell_hub(f"/replies/{message['id']}", lambda: said)
     if status in (400, 413, 429):
         # The program did what it was asked, and must not be asked again. The one who waits hears that its answer is lost.
         status, text = tell_hub(f"/replies/{message['id']}", lambda: failed("the gateway does not keep this answer" if status == 400 else "the gateway keeps no more answers of this machine"))
     if status == 200:
+        # The gateway now owns the answer. Keep only the claim against stale polls.
+        try:
+            with inbox_lock, inbox:
+                inbox.execute("UPDATE calls SET answer = NULL WHERE id = ?", (message["id"],))
+        except sqlite3.Error as error:
+            print(f"cannot trim reply {message['id']}: {error}", file=sys.stderr, flush=True)
         with known:
             working.discard(message["id"])
     else:

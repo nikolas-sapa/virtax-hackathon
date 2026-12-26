@@ -23,7 +23,7 @@ With a real AI this demo was not run yet, so we do not know its times. With the 
 | On the screen | Say |
 |---|---|
 | "Waiting for the four machines", then four names, three orders, and nothing in them | "This is a small bicycle shop, in four virtax machines. In the first works Claude Code. We did not write it. In the others are three ordinary programs: a warehouse, a buyer, a workshop. None of them knows about us. On the right is what the bank and the others outside have really written down." |
-| Press Enter. The boxes come, from left to right. "Is being saved, and waits" shows now and then | "The AI charges a card and hears 'paid' at once. That is a guess: we have not asked the bank. It tells the warehouse, the warehouse packs. It was the last bicycle, so the buyer orders a new one. The news travels, and before a machine hears of a guess, we save it as it runs. That is the short wait you see. And nothing has left." |
+| Press Enter. The boxes come, from left to right. "Is being saved, and waits" shows now and then | "The AI charges a card and hears 'paid' at once. That is a guess: we have not asked the bank. It tells the warehouse, the warehouse packs. It was the last bicycle, so the buyer orders a new one. The news travels, and before a machine hears of a guess, we save it as it runs. That is the short wait you see. The bank and courier logs are still empty. Model calls go out immediately." |
 | "Every machine believes that all is paid" | "Now everything has happened, and all four believe it. Let's make one of these payments false. Which one? I pick now, and I tell only the bank." |
 | Type the number in the terminal. That row turns yellow, and what came after it gets a yellow line | "The helmet. Yellow is what is false: the shop believes it, and the warehouse has packed it. The repair is true, but it came from an AI that believed something false, so it counts too. The buyer never could have heard. We ask nobody: this follows from who spoke to whom." |
 | Press Enter. Payments appear on the right, then the yellow band, and the yellow boxes go | "A person says yes to everything. The bicycle is paid, and its parcel leaves. Then the bank says no to the helmet. Every machine that could have heard goes back, by itself, to just before it did: its memory, its files, and the AI's memory of the talk. The buyer never stops." |
@@ -50,7 +50,7 @@ again. Ten whole jobs took 110 to 246 seconds, with nobody talking. This one too
 | Time | On the screen | Say |
 |---|---|---|
 | **0:00** | "Waiting for the job to start". Eight names on both halves | "This shop charged eight customers twice. An AI has to pay them back, and write to each. Today such an agent either asks a person at every step, or it can do real damage. Ours does neither. On the left you see what the AI believes. On the right, what the bank and the mail company have really written down." |
-| **0:20** | Press Enter. The left half fills, line by line. The right half stays "Nothing yet" | "This is Claude Code. We did not write it, and it does not know about us. It runs in a virtax machine that can reach only our gateway. It asks the bank to pay, and hears 'paid' at once. That is a guess. Before each guess we save the whole running machine. The AI goes on, and nothing has left." |
+| **0:20** | Press Enter. The left half fills, line by line. The right half stays "Nothing yet" | "This is Claude Code. We did not write it, and it does not know about us. It runs in a virtax machine that can reach only our gateway. It asks the bank to pay, and hears 'paid' at once. That is a guess. Before each guess we save the whole running machine. The AI goes on, and the bank has received nothing." |
 | **1:25** | "The AI says that it has finished" | "It thinks that it is done. On the right: nothing. Now a person looks at all of it once. This customer took a voucher. The AI could not know that." |
 | **1:35** | Press Enter. The band turns yellow, and the left half empties from below, up to that customer | "We say no to one payment. The machine goes back to that moment, in less than a second. The process, the files and the AI's memory of the talk. This time it hears 'no', and why. The customers before that it still remembers, so it does only the rest again." |
 | **2:05** | Press Enter. Payments appear on the right. Then the yellow band again: the bank said no | "Now the person says yes, and it all leaves. But the bank refuses one, long after the AI wrote 'paid' to that customer. That e-mail was still in our hands. The machine goes back again, by itself, and the AI writes the truth instead." |
@@ -75,16 +75,16 @@ The form is at `virtax.dev/hackathon/submit`. We have not seen its fields yet. T
 
 **Name:** Undo for AI agents
 
-**In one sentence:** An AI agent that never waits for approval, and never does harm without it: it runs ahead on guessed answers, and when one was wrong
+**In one sentence:** An AI agent works ahead of approval on guessed answers. When one is wrong,
 its whole virtax machine goes back, memory included, and so does every other machine that could have heard of it.
 
 **In short:**
 
-> An AI agent works in a virtax machine that can reach only our gateway, which is a virtax host service. The gateway holds every request, ties it to the
-> save of the machine that it depends on, and answers with a guess at once. So the agent never waits, and nothing has left.
+> An AI agent works in a virtax machine that can reach only our gateway, which is a virtax host service. The gateway holds payments and shipments for approval.
+> It saves the machine before answering with a guess. Model calls leave immediately and cannot be undone.
 >
 > A person looks at everything once, and says yes or no. When the person or the real receiver says no, the running machine goes back to the
-> moment it asked, by itself, and the same process hears the truth. What it had asked for since then never leaves. The agent is Claude Code, unchanged. Ordinary
+> moment it asked, by itself, and the same process hears the truth. Dependent held actions never leave. The agent is Claude Code, unchanged. Ordinary
 > programs work the same way.
 >
 > Machines talk to each other, so a wrong guess spreads. The gateway writes down who heard from whom. When a guess was wrong, every machine that could have
