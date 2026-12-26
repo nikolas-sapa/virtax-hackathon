@@ -380,6 +380,12 @@ def work_on(message: dict) -> None:
         # The program did what it was asked, and must not be asked again. The one who waits hears that its answer is lost.
         status, text = tell_hub(f"/replies/{message['id']}", lambda: failed("the gateway does not keep this answer" if status == 400 else "the gateway keeps no more answers of this machine"))
     if status == 200:
+        # The gateway now owns the answer. Keep only the claim against stale polls.
+        try:
+            with inbox_lock, inbox:
+                inbox.execute("UPDATE calls SET answer = NULL WHERE id = ?", (message["id"],))
+        except sqlite3.Error as error:
+            print(f"cannot trim reply {message['id']}: {error}", file=sys.stderr, flush=True)
         with known:
             working.discard(message["id"])
     else:

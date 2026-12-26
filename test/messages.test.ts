@@ -333,6 +333,7 @@ test("the relay replays a durable answer after a crash before acknowledgment", {
   reply();
   const db = new DatabaseSync(join(home, "b.sqlite"), { readOnly: true });
   try {
+    db.exec("PRAGMA busy_timeout = 5000");
     await until("reply on disk", () => db.prepare("SELECT id FROM calls WHERE answer IS NOT NULL").get());
   } finally {
     db.close();
@@ -342,6 +343,13 @@ test("the relay replays a durable answer after a crash before acknowledgment", {
   await up();
   assert.equal(String((await result).body), "packed");
   assert.equal(arrived[WAREHOUSE].length, 1);
+  const acknowledged = new DatabaseSync(join(home, "b.sqlite"), { readOnly: true });
+  try {
+    acknowledged.exec("PRAGMA busy_timeout = 5000");
+    await until("only the claim remains", () => acknowledged.prepare("SELECT id FROM calls WHERE answer IS NULL").get());
+  } finally {
+    acknowledged.close();
+  }
 });
 
 test("a machine that was put back is found under the same name, and is given again what it lacks", { skip }, async (t) => {
