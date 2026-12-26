@@ -135,7 +135,7 @@ an hour would cost the fourth machine an hour.
 - **The more machines have heard, the smaller the difference.** If all four had, ours would put back all four.
 
 **What it costs.** Three orders through three machines need 9 saves, and took 6.7 s (3.6 to 7.4). Without a save, and with a bank that answers in no time, the same three took 0.5 s. A save itself takes 0.19 s at
-the median, 1.7 s for all nine. Most of the rest is waiting: the relay asks only every half second whether its guess may be given. That can be [made faster](https://github.com/nikolas-sapa/virtax-hackathon/issues/101).
+the median, 1.7 s for all nine. The rest, as we read the code and did not measure, is mostly waiting: the relay asks only every half second whether its guess may be given. That can be [made faster](https://github.com/nikolas-sapa/virtax-hackathon/issues/101).
 
 All the numbers are in [`14-three-ways-ten-times.json`](bench/14-three-ways-ten-times.json). Again: `gh workflow run ten-times.yml -f only=14-three-ways`.
 
