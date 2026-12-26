@@ -63,7 +63,17 @@ eff_7  held  api.payments.example
 
 **4. Undo a mistake that has spread.** Machines talk to each other. A shop is told "paid", which is our guess, and tells the warehouse. The warehouse books a courier and tells the bookkeeper. Then the bank says no, and three machines believe something false.
 
-**Every machine that could have heard of it goes back to just before it first could, by itself. The others keep running.** The programs are ordinary ones and know nothing of us. On a real virtax three of four machines went back, and their programs answered again 1.6 seconds after the no (4.3 when we killed our gateway twice), the courier never heard of the refused order, and the fourth machine, which had asked the warehouse something earlier, was never touched. In the end the three remember what they would have remembered if everybody had waited for the bank, but for the ids that we made up for the charges. [How it works](docs/19-a-belief-that-spread.md).
+**Every machine that could have heard of it goes back to just before it first could, by itself. The others keep running.** The programs are ordinary ones and know nothing of us. On a real virtax three of four machines went back, and their programs answered again 1.6 seconds after the no (4.3 when we killed our gateway twice), the courier never heard of the refused order, and the fourth machine, which had asked the warehouse something earlier, was never touched. In the end the three remember what they would have remembered if everybody had waited for the bank, but for the ids that we made up for the charges.
+
+The same mistake, handled in three ways, [ten runs](docs/19-a-belief-that-spread.md#the-same-mistake-in-three-ways) on GitHub's servers. The truth came 10 seconds after the last order:
+
+| | The shop gets an error | All four go back | Ours |
+|---|---|---|---|
+| Machines that still believe the refused order was paid | **2** | 0 | 0 |
+| Parcels sent for the refused order | **1** | 0 | 0 |
+| Good work lost in the fourth machine | none | **14.6 seconds** | none |
+
+If every program had repair code of its own, and what left could be called off, the error would do better. Ordinary programs have none. [How it works](docs/19-a-belief-that-spread.md).
 
 ## See it
 
@@ -118,7 +128,7 @@ Measured on GitHub's servers, and on our own on Google Cloud, which is slower. B
 |---|---|---|
 | The stuck shop, with a killed gateway and a declined card | right in 10 of 10 runs | right in 10 of 10 runs, on [a faster disk](docs/16-numbers.md#the-disk-matters) than the rest of this column |
 | A real AI does a job with money and e-mails, and never waits for approval | nothing wrong left in 10 of 10 runs | not run there |
-| Four machines that talk to each other, and a declined card that three of them had heard was paid | right in 1 of 1 run with the gateway killed twice, and in 1 of 1 with nobody killed | not run there |
+| Four machines that talk to each other, and a declined card that three of them had heard was paid | right in 10 of 10 runs. With the gateway killed twice, in 1 of 1 | not run there |
 | Random histories of saves, undos, copies, a person's no's and crashes, checked after every step | 100,000 histories, 130,252 no's, 525,454 crashes, 0 broken promises | 0 broken promises, before a person could say no: 100,000 histories, 518,163 crashes |
 | Faults that we put in on purpose, to test those checks | 14 of 14 noticed | 12 of the 12 there were |
 | Putting a machine back after a wrong guess | median 316 ms, slowest 426 ms, 10 runs | 526 ms, 1 run |
