@@ -87,11 +87,13 @@ export function spread(pick: number, results: string) {
       yield `${name} is gone`;
       now[name] = `${old}-again`;
       run({ do: "bind", checkpoint: back.checkpoint, machine: now[name], insteadOf: old });
-      run({ do: "restored", machine: now[name] });
-      yield `${name} is back`;
-      // It is told as soon as it is back, while others may still have to go.
+      // virtax has made it, and it does not run yet.
+      yield `${name} is starting`;
+      // It is told as soon as it runs, while others may still have to go.
       if (name === "shop") run({ do: "told", effect: wrong, to: now.shop });
       if (name === "shop") yield "the AI was told the truth";
+      run({ do: "restored", machine: now[name] });
+      yield `${name} is back`;
     }
   }
 

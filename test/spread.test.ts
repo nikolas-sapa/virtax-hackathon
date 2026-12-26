@@ -49,13 +49,13 @@ for (const { pick, back, spread: far, end } of PICKS)
         reached = story.columns.map((column) => column.reached);
       }
       if (step === "the bank said no") assert.deepEqual([story.phase, cells(story)], ["going back", far], "they believe it until they are back");
-      if (/ is gone$/.test(step)) {
+      if (/ is (gone|starting)$/.test(step)) {
         const at = ["shop", "warehouse", "buyer", "workshop"].indexOf(step.split(" ")[0]!);
-        assert.equal(story.columns[at]!.now, "gone");
+        assert.deepEqual([story.columns[at]!.now, story.columns[at]!.backs, story.phase], ["gone", 0, "going back"], `${step}, so nothing runs there`);
         assert.ok(cells(story).every((line) => !/it|after/.test(line.split(" | ")[at]!)), `${step}, and with it all that was false`);
       }
       // Until it is back, a machine that could have heard is never called one that could not, and shows nothing false as true.
-      if (step === "the bank said no" || / is gone$| is back$|was told the truth$/.test(step))
+      if (step === "the bank said no" || / is (gone|starting|back)$|was told the truth$/.test(step))
         for (const [at, column] of story.columns.entries()) assert.equal(column.reached || column.backs > 0, back[at] === 1, `${step}: ${column.name}`);
       // Whatever the companies wrote down is on the screen, and nothing else.
       for (const [at, { order }] of orders.entries()) {

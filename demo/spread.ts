@@ -27,11 +27,11 @@ export interface Belief {
 }
 export interface Column {
   name: Name;
-  /** `gone`: undone, and the one that takes its place is not there yet. */
+  /** `gone`: undone, and the one that takes its place does not run yet. */
   now: "running" | "saving" | "going back" | "gone";
   /** It could have heard of the payment that the bank will refuse. */
   reached: boolean;
-  /** How often it went back. */
+  /** How often it went back, and ran again. */
   backs: number;
 }
 export interface Line extends Pick<Order, "order" | "customer" | "what" | "euros"> {
@@ -99,11 +99,14 @@ export function story(books: Books, hosts: Partial<Record<Name, string>>, log: r
 
   const columns = MACHINES.map((name): Column => {
     const way = wayOf.get(name)!, last = way.at(-1), host = hosts[name] ?? "";
+    const put = way.filter(({ insteadOf }) => insteadOf !== undefined);
+    // The ledger has the new machine before it runs. That it does is written down on its own.
+    const gone = last?.state === "void" || put.some(({ restored }) => !restored);
     return {
       name,
-      now: last?.state === "void" ? "gone" : really.has(host) ? "going back" : last && books.save.includes(last.machine) ? "saving" : "running",
-      reached: owed.has(host),
-      backs: way.filter(({ insteadOf }) => insteadOf !== undefined).length,
+      now: gone ? "gone" : really.has(host) ? "going back" : last && books.save.includes(last.machine) ? "saving" : "running",
+      reached: owed.has(host) || gone,
+      backs: put.filter(({ restored }) => restored).length,
     };
   });
 
