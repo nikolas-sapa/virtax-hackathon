@@ -330,6 +330,8 @@ test("the watcher leaves what nobody can tell alone, for a person decides", asyn
   assert.deepEqual((await client.machine.list()).map((machine) => machine.id), [agent.id], "in doubt, nothing is rewound");
   const { effects } = await gateway.ledger();
   assert.equal(effects[0]!.state, "unknown", "and a person decides, as today");
+  await gateway.run({ do: "settle", effect: asked.effect, as: "sent", answer: '202 {"status":"paid"}' });
+  assert.equal(store.ledger.effects.get(asked.effect)!.verdict, "wrong", "manual answers obey the same status rule");
 });
 
 test("what a machine asks for after a rewind waits for a new review", async (t) => {

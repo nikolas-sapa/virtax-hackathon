@@ -345,7 +345,8 @@ test("one yes for the group: what the others are built on leaves first, with an 
   await new Promise<void>((done) => world.listen(0, "127.0.0.1", done));
   t.after(() => world.close());
   const { port } = world.address() as { port: number };
-  const all = await setUp(t, { bank: { url: `http://127.0.0.1:${port}/bank`, guess: '{"status":"paid","id":"@id"}' }, courier: { url: `http://127.0.0.1:${port}/courier` } });
+  // The route now expects a different field. The payment must still use the reviewed id path.
+  const all = await setUp(t, { bank: { url: `http://127.0.0.1:${port}/bank`, guess: '{"status":"paid","newId":"@id"}' }, courier: { url: `http://127.0.0.1:${port}/courier` } });
   const { ledger, store, controller, now, ask } = all;
   const pay = ask(FRONT, "pay", "bank", '{"status":"paid","id":"@id"}');
   const id = `undoid${"0".repeat(32)}`;

@@ -124,8 +124,8 @@ function post(url: URL, method: string, headers: Record<string, string>, body: B
   });
 }
 
-export async function deliver(route: Route, { id, web, body }: Effect, timeout = 10_000): Promise<Outcome> {
-  const keep = route.guess === undefined ? 2_000 : Number.POSITIVE_INFINITY;
+export async function deliver(route: Route, { id, web, body, guess }: Effect, timeout = 10_000): Promise<Outcome> {
+  const keep = guess === undefined ? 2_000 : Number.POSITIVE_INFINITY;
   try {
     const { status, text } = await post(
       web ? new URL(new URL(route.url).origin + web.path) : new URL(route.url),
@@ -145,6 +145,9 @@ export async function deliver(route: Route, { id, web, body }: Effect, timeout =
   }
 }
 
+export const matchesStatus = (effect: Effect, status: string): boolean =>
+  status === "200" || (/^2[0-9]{2}$/.test(status) && effect.equivalentStatuses?.includes(Number(status)) === true);
+
 /** The true answer against the guess the program was given: the same in every field that matters, and nothing
  *  else. The fields the route lists as not mattering, such as a time or a request number, are left out of the
  *  comparison, and so are the places for made-up ids: the true answer is compared as the machine sees it, with
@@ -157,7 +160,7 @@ export function verdict(route: Route | undefined, effect: Effect, as: Outcome["a
   if (as === "rejected") return "wrong";
   const where = answer.indexOf(" ");
   const status = answer.slice(0, where);
-  if (status !== "200" && (!/^2[0-9]{2}$/.test(status) || !effect.equivalentStatuses?.includes(Number(status)))) return "wrong";
+  if (!matchesStatus(effect, status)) return "wrong";
   const body = answer.slice(where + 1).trim();
   const came = asTheMachineSees(body, effect.made ?? [], trueIds(effect.guess, body));
   const gave = filled(effect.guess, effect);
@@ -231,7 +234,7 @@ export class Sender {
     const said = verdict(route, effect, outcome.as, outcome.answer);
     // The true ids, in the same places as the made-up ones, written in the same durable step as the settle.
     const body = outcome.answer.slice(outcome.answer.indexOf(" ") + 1);
-    const truth = effect.made && outcome.as === "sent" ? trueIds(route?.guess ?? "", body) : undefined;
+    const truth = effect.made && outcome.as === "sent" ? trueIds(effect.guess ?? "", body) : undefined;
     this.#store.run({
       do: "settle", effect: effect.id, ...outcome,
       ...(said === undefined ? {} : { verdict: said }),
