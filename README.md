@@ -1,24 +1,17 @@
-# Un-tell a rumour: undo for machines that talk to each other
+# Undo for AI agents — selective rollback across running VMs
 
 [![virtax](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/virtax.yml/badge.svg)](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/virtax.yml)
 [![ten times](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/ten-times.yml/badge.svg)](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/ten-times.yml)
 
-**An AI agent acts on a guess and tells other machines. When the guess was wrong, every machine that could have heard it goes back by itself, memory included. The others keep running, and no request that we held and that was built on the wrong guess ever leaves.**
+A shop hears “paid” and tells a warehouse to ship. Then the bank declines the card. **Undo restores the running machines that could have acted on the mistake, memory included. The others keep working.** The courier never gets the order.
 
-This is **Undo for AI agents**: an agent that never waits for approval, and never does harm without it.
+A virtax host service holds external actions such as payments and shipments for approval. On configured routes it saves the VM and gives the program a predicted answer so work can continue. If reality differs, the same process hears the actual answer after rollback.
 
-An agent that can do real work can also do real damage: charge a card twice, send the wrong e-mail, lose data. You can put a machine back to how it was. You cannot take back what it told the world.
-
-| Today, an agent that may spend money has two choices | Here, it has a third |
-|---|---|
-| Ask a person at every step, and wait | It hears "done" at once, and goes on |
-| Act alone, and hope nothing goes wrong | Nothing leaves until a person says yes |
-
-So the agent works in a small virtual machine that can reach only our gateway. The gateway **holds** everything the agent sends: payments, orders, messages. You look at it and say yes, or you undo. After an undo the machine is back as it was, with everything in its memory, and what it wanted to send never left.
+**What crosses the boundary?** Group members exchange messages through the gateway while they work. Explicitly allowed requests such as model calls go out immediately and can expose data or trigger tools. Undo cannot retract them or any action already sent. [Security and limits](docs/18-security.md#the-hole-for-an-agents-model)
 
 ![The demo with four machines, at the moment when the bank refuses the helmet. The shop has gone back, the warehouse and the workshop are going back, and the buyer, who could not have heard of it, keeps running.](docs/spread.jpg)
 
-It runs on [virtax](https://virtax.dev), which can save and copy a running virtual machine in a fraction of a second. We made it for virtax's holiday hackathon, December 2026.
+It runs on [virtax](https://virtax.dev), which captures the memory and disks of running machines. We made it for virtax's holiday hackathon, December 2026.
 
 **Contents:** [What it can do](#what-it-can-do) · [See it](#see-it) · [Try it](#try-it) · [Numbers](#numbers) · [How it works](#how-it-works) · [How it is built](#how-it-is-built) · [What it promises](#what-it-promises) · [What is new](#what-is-new) · [Read more](#read-more)
 
@@ -36,6 +29,8 @@ The same mistake, handled in three ways, [ten runs](docs/19-a-belief-that-spread
 | Parcels sent for the refused order | **1** | 0 | 0 |
 | Good work lost in the fourth machine | none | **15.2 seconds** | none |
 | Time for three orders | 0.8 seconds | not measured | **5.0 seconds**, for 9 saves |
+
+These historical runs measure the cost of saving and the work preserved by selective rollback. They do not establish an end-to-end speedup over waiting for approval.
 
 If every program had repair code of its own, and what left could be called off, the error would do better. The warehouse and the bookkeeper here have none. [How it works](docs/19-a-belief-that-spread.md).
 
@@ -88,7 +83,7 @@ Haiku repaired its shop, and then killed it with a check of its own: "The shop p
 
 ![The screen of the other demo. On the left, what the AI believes: it goes back, and what it did after the moment of the no is gone. On the right, what the bank and the mail company have written down.](docs/screen.jpg)
 
-`demo/job.sh` shows an AI agent that never waits for approval, and never does harm without it. A shop charged eight customers twice, and the agent pays them back and writes to them. On the left is what the AI believes: it is told "done" each time, and goes on. On the right is what the bank and the mail company have written down themselves. When a person or the bank says no, the machine goes back to that moment, the AI's memory with it, and the left side empties down to there. The right side never has to. The picture is the same page in a replay of the job without a machine.
+`demo/job.sh` shows an agent preparing payments and emails while approval is pending. A shop charged eight customers twice, and the agent pays them back and writes to them. On the left is what the AI believes: it is told "done" each time, and goes on. On the right is what the bank and the mail company have written down themselves. When a person or the bank says no, the machine goes back to that moment, the AI's memory with it, and the left side empties down to there. The right side never has to. The picture is the same page in a replay of the job without a machine.
 
 ## Try it
 
@@ -127,6 +122,8 @@ undo refuse EFFECT "reason"  # say no to one request that got a guess: its machi
                              # with --always the very same request gets the same no from then on, whatever was undone
 undo back MACHINE CHECKPOINT # or put the machine back, and forget what it asked for since
 ```
+
+**Use an idle, dedicated server for benchmarking.** Cleanup removes all machines, points, disks and networks created during the run, including those created by other users.
 
 **All kill-tests again**, and the 100,000 random histories: `infra/up.sh && ./bench.sh`. It measures each number once on your server, and removes every machine that was made while it ran. If you cut it short, [remove what it left](docs/16-numbers.md#when-a-run-is-cut-short) first. The ten runs in a row were [a workflow](.github/workflows/ten-times.yml) with ten servers. There is no website to visit: it is a system that you run. The proof is [the workflow](.github/workflows/virtax.yml) that installs virtax from nothing and runs it all on every pull request.
 
@@ -213,7 +210,7 @@ The hard part is that the machine and the outside world must always agree, also 
 | The gateway | A virtax host service, and the only thing an agent's machine can reach. It answers in the websites' names, over HTTPS, and holds what was asked for a person to review. | [`src/gateway.ts`](src/gateway.ts) | Two doors: machines reach the service's address; the operator's door is a Unix socket that only root and the gateway may open. |
 | The controller | Moves machines and the ledger together: start, checkpoint, undo, fork. | [`src/controller.ts`](src/controller.ts) | The ledger always goes first and every step can be done again: killed anywhere, run again with the same words and it finishes the work. |
 | The watcher | A service that saves a machine while a program in it waits for a guess, and puts it back when the guess was wrong. | [`src/watcher.ts`](src/watcher.ts) | It keeps no notes: killed anywhere, it is started again, asks the ledger what is left to do, and finishes it. |
-| The relay | Inside the machine, between the programs and the gateway. Only for routes that name a guess. | [`guest/relay.py`](guest/relay.py) | A program's connection to it stays inside the machine, so it lives on in a copy, and the program notices nothing of a rewind. |
+| The relay | Inside the machine, between the programs and the gateway. For guessed routes and group messages. | [`guest/relay.py`](guest/relay.py) | A program's connection to it stays inside the machine, so it lives on in a copy, and the program notices nothing of a rewind. |
 | Ordinary programs' connections | `curl`, `wget`, Python and Node send no key, so a checkpoint must never fall between a request and its answer. | [`src/lines.ts`](src/lines.ts) | While a machine's gate is closed, new requests wait; the gate counts as closed only once every request taken has its answer read. |
 | Asking at once | An agent's question to its model can be neither held nor guessed. Where a person's route says so, it goes out and the answer streams back. | [`src/at-once.ts`](src/at-once.ts) | It is counted on disk before its first byte leaves, and the model's key is added outside the machine. |
 | The sender | Releases committed effects to the outside, one at a time, in order. | [`src/sender.ts`](src/sender.ts) | An effect is on disk as `sending` before the first byte leaves. |
@@ -232,19 +229,21 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 4. The effects before a checkpoint are exactly those the machine remembers there.
 5. All of this holds after a crash at any step. An effect whose fate cannot be known is called `unknown`, not guessed.
 6. A program gets a guess only where a route says so. A person wrote the guess, never a model, and the reviewer sees it as one.
-7. When a guess was wrong, nothing that was asked for after it leaves. The machine goes back to the moment it asked, and gets the true answer.
+7. When a guess was wrong, dependent held actions stay inside the gateway. The machine goes back to the moment it asked, and gets the true answer.
 8. A person can say no to one request that got a guess, until it is committed. It never leaves, and the program that asked hears why. Of a no and a commit, exactly one counts.
-9. Machines that talk to each other: no request leaves while it depends on a guess that is not confirmed, whichever machine got that guess.
+9. In a group, no held action leaves while it depends on a guess that is not confirmed, whichever machine got that guess.
 10. When a guess was wrong, every machine that could have heard of it goes back to just before it first could. The others keep running.
 
 **And what it does not:**
 
+- A guessed HTTP 200 must match the real status and body, subject to [reviewed exceptions](docs/15-guess-and-rewind.md). Use this only where response headers do not affect decisions.
+- A restarted group relay can return a saved reply. An interrupted call with an uncertain result gets a 502. Check before retrying. [Recovery limits](docs/19-a-belief-that-spread.md)
 - What was sent stays sent. If the third of five fails, two have left and the rest wait for you.
 - **A receiver's "no" blocks everything behind it** until you say `undo pass`, unless the program has already heard it.
 - "Could have heard" is more than "heard". We follow machines, not thoughts: whoever a mistaken machine has answered since goes back too, also if it was about something else. And machines hear each other only over HTTPS through the gateway.
 - What an agent writes to its own model has left, also from a history that is undone. The model's company can read it, and [can act on it](docs/18-security.md#the-hole-for-an-agents-model).
 - Only what goes through the gateway is held. That is HTTP and HTTPS, not a mail server or a database outside the machine.
-- Each guess is a save, and our storage pool of 60 GiB has room for about 150. Longer work needs a larger one. `undo clean` gives back only what undone histories and lost copies took.
+- Each guess is a save, and our storage pool of 60 GiB has room for about 150. Longer work needs a larger one. `undo clean` reclaims obsolete histories and abandoned captures with expired tickets. Active histories still need storage.
 - Real AI models have done three jobs only, all ours: this shop, in five runs, [three refunds](docs/16-numbers.md#the-memory-of-an-ai-agent-goes-back), in twelve, and [a job with traps](docs/16-numbers.md#a-job-with-traps), in thirteen. That says little of how they do elsewhere.
 - The person who says no in our tests is a script that knows the truth. What a careless person lets through leaves.
 
@@ -254,7 +253,7 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 
 Everything here was made during the hackathon, from 22 December 2026.
 
-The parts are older ideas. Holding a machine's output until it is saved is from [Remus](https://www.usenix.org/legacy/event/nsdi08/tech/full_papers/cully/cully_html/index.html) (2008), and running ahead on a guess from [Speculator](https://web.eecs.umich.edu/~pmchen/papers/nightingale05.pdf) (2005). [Cordon](https://arxiv.org/abs/2606.17573) and [AaOS](https://arxiv.org/abs/2612.14107) give agents an outbox, and [Atomix](https://arxiv.org/abs/2602.14849) releases only the effects of the branch that won. Our part is to join these at the edge of a whole running machine, memory included, and to attack the join until it holds.
+See the [comparison with prior work on distributed recovery](docs/19-a-belief-that-spread.md#prior-art). The parts are older ideas. Holding a machine's output until it is saved is from [Remus](https://www.usenix.org/legacy/event/nsdi08/tech/full_papers/cully/cully_html/index.html) (2008), and running ahead on a guess from [Speculator](https://web.eecs.umich.edu/~pmchen/papers/nightingale05.pdf) (2005). [Cordon](https://arxiv.org/abs/2606.17573) and [AaOS](https://arxiv.org/abs/2612.14107) give agents an outbox, and [Atomix](https://arxiv.org/abs/2602.14849) releases only the effects of the branch that won. Our part is to join these at the edge of a whole running machine, memory included, and to attack the join until it holds.
 
 ## Read more
 
