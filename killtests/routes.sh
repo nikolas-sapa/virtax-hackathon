@@ -39,4 +39,13 @@ case "$1" in
         export SITES="api.payments.example api.shipping.example late.payments.example now.shipping.example"
         export ROUTES='{ "api.payments.example" = { url = "http://127.0.0.1:9200", idempotent = true, guess = "{\"status\":\"paid\",\"id\":\"@id\"}" }, "api.shipping.example" = { url = "http://127.0.0.1:9200", idempotent = true }, "late.payments.example" = { url = "http://127.0.0.1:9200", atOnce = ["POST /late/v1/charges"] }, "now.shipping.example" = { url = "http://127.0.0.1:9200", atOnce = ["POST /v1/parcels"] } }'
         export GROUP="{ ${group#, } }" ;;
+    15-a-person-picks)
+        # Three groups of four, one for each payment that can be refused. In the shop is an AI: its model is asked at once, as in 10.
+        run=$(date +%s) group=
+        for way in one two three; do for name in shop warehouse buyer workshop; do group+=", \"$name-$way-$run.internal\" = 8080"; done; done
+        export SITES="api.payments.example api.shipping.example api.factory.example api.mail.example api.anthropic.com"
+        export VARIABLES=${MODEL_VARIABLES:-'{ MODEL_KEY = "the-key-of-the-stand-in" }'}
+        there='{ url = "http://127.0.0.1:9500", idempotent = true'
+        export ROUTES='{ "api.payments.example" = '"$there"', guess = "{\"status\":\"paid\",\"id\":\"@id\"}" }, "api.shipping.example" = '"$there"' }, "api.factory.example" = '"$there"' }, "api.mail.example" = '"$there"' }, "api.anthropic.com" = { url = "'"${MODEL:-http://127.0.0.1:9510}"'", token = "MODEL_KEY", header = "x-api-key", atOnce = ["POST /v1/messages"] } }'
+        export GROUP="{ ${group#, } }" ;;
 esac

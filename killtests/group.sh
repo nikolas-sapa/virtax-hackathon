@@ -1,10 +1,13 @@
-# What kill-tests 13 and 14 share: four machines that talk to each other, and in each one ordinary program (killtests/group).
+# What kill-tests 13, 14 and 15 share: four machines that talk to each other, and in each one ordinary program (killtests/group).
 # Source it after lib.sh; do not run it.
 # shellcheck shell=bash
 ORDERS='[{"order":1,"card":"4242424242424242"},{"order":2,"card":"4000000000000002"},{"order":3,"card":"4242424242424242"}]'
 names=(shop warehouse books counter)
 # By name: the machine of now, the one it began with, what the others call it, and the id that its program drew at its start.
 declare -A now first host born
+# What a machine is started from, and how large, when it is not a plain one with Python.
+declare -A made_of
+programs=killtests/group
 plain=$RESULTS/plain.jsonl
 running=()
 trap 'kill "${running[@]}" 2>/dev/null || true' EXIT
@@ -105,20 +108,26 @@ waiting_for_the_truth() { # runs the shop, the warehouse and the bookkeeper on t
     companies "$plain" >"$RESULTS/companies.plain.states"
     cat "$RESULTS"/*.plain.states
 }
-start() { undo start "$1" docker.io/library/python:3.13 --as "${host[$1]}" -- sleep infinity >"$RESULTS/$1.machine"; }
+start() {
+    local from; read -ra from <<<"${made_of[$1]:-docker.io/library/python:3.13}"
+    undo start "$1" "${from[@]}" --as "${host[$1]}" -- sleep infinity >"$RESULTS/$1.machine"
+}
 start_all() {
     local name each starts=()
-    start shop # it fetches the image, which the others then have
-    for name in warehouse books counter; do start "$name" & starts+=($!); done
+    start "${names[-1]}" # it fetches the image, which the others then have
+    for name in "${names[@]:0:${#names[@]}-1}"; do start "$name" & starts+=($!); done
     for each in "${starts[@]}"; do wait "$each"; done
     for name in "${names[@]}"; do now[$name]=$(cat "$RESULTS/$name.machine") first[$name]=$(cat "$RESULTS/$name.machine"); done
 }
-BANK=https://api.payments.example COURIER=https://api.shipping.example WATCHES=
+BANK=https://api.payments.example COURIER=https://api.shipping.example WATCHES= OTHERS=
 run() { # NAME [ARGUMENT]
     inside "${now[$1]}" 'mkdir -p /work'
-    for file in common "$1"; do vx machine fs write "${now[$1]}" "/work/$file.py" <"killtests/group/$file.py" >/dev/null; done
+    vx machine fs write "${now[$1]}" /work/common.py <killtests/group/common.py >/dev/null
+    vx machine fs write "${now[$1]}" "/work/$1.py" <"$programs/$1.py" >/dev/null
     [ -z "${2:-}" ] || vx machine fs write "${now[$1]}" /work/given <<<"$2" >/dev/null
-    inside "${now[$1]}" "touch /work/given; cd /work; BANK=$BANK COURIER=$COURIER WATCHES=$WATCHES WAREHOUSE=https://${host[warehouse]} BOOKS=https://${host[books]} \
+    local name where="BANK=$BANK COURIER=$COURIER WATCHES=$WATCHES $OTHERS"
+    for name in "${names[@]}"; do where+=" ${name^^}=https://${host[$name]}"; done
+    inside "${now[$1]}" "touch /work/given; cd /work; $where \
         nohup python $1.py 8080 \"\$(cat given)\" >said 2>&1 &"
     until_state "$1" .born >/dev/null || stop "$1 did not start"
 }
