@@ -70,6 +70,13 @@ jobs:
         run: |
           RESULTS=$PWD/.results/demo demo/job.sh
           ! curl -s -m 2 http://127.0.0.1:8090/ >/dev/null || { echo "the screen is still running"; exit 1; }
+      # Nobody knows which payment it will be, and the screen must be right each time.
+      - name: The demo with four machines with one command, on a server that has been used
+        if: matrix.test == '15-a-person-picks'
+        timeout-minutes: 6
+        run: |
+          RESULTS=$PWD/.results/demo PICK=$((RANDOM % 3 + 1)) demo/spread.sh
+          ! curl -s -m 2 http://127.0.0.1:8090/ >/dev/null || { echo "the screen is still running"; exit 1; }
       - name: The first demo with one command, on a server that has been used
         if: matrix.test == '09-declined'
         timeout-minutes: 6

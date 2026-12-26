@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       models:
-        description: "haiku: a cheap trial with one copy. all: the whole demo, with Opus, Sonnet and Haiku. agent: Claude Code inside the machine (kill-test 10), agent-five-times: the same on five servers, agent-told-no: a person says no to it (kill-test 11), job: a job with traps (kill-test 12), job-ten-times: the same on ten servers, job-waiting: one job twice, the second time waiting for approval, demo: the demo of the video with its screen, demo/job.sh"
+        description: "haiku: a cheap trial with one copy. all: the whole demo, with Opus, Sonnet and Haiku. agent: Claude Code inside the machine (kill-test 10), agent-five-times: the same on five servers, agent-told-no: a person says no to it (kill-test 11), job: a job with traps (kill-test 12), job-ten-times: the same on ten servers, job-waiting: one job twice, the second time waiting for approval, demo: the demo with eight customers and its screen, demo/job.sh, spread: the demo with four machines and its screen, demo/spread.sh, where the bank refuses the helmet"
         type: choice
-        options: [haiku, all, agent, agent-five-times, agent-told-no, job, job-ten-times, job-waiting, demo]
+        options: [haiku, all, agent, agent-five-times, agent-told-no, job, job-ten-times, job-waiting, demo, spread]
         default: haiku
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts
-      - if: ${{ !startsWith(inputs.models, 'agent') && !startsWith(inputs.models, 'job') && inputs.models != 'demo' }}
+      - if: ${{ !startsWith(inputs.models, 'agent') && !startsWith(inputs.models, 'job') && inputs.models != 'demo' && inputs.models != 'spread' }}
         run: infra/up.sh
       # Here the gateway itself has the key, from virtax's secret store, and the agent's machine never does.
       - if: startsWith(inputs.models, 'agent') || startsWith(inputs.models, 'job')
@@ -70,8 +70,14 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: AGENT=yes demo/job.sh
+      - name: The demo with four machines
+        if: inputs.models == 'spread'
+        timeout-minutes: 30
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: PICK=2 AGENT=yes demo/spread.sh
       - name: Real models repair the shop
-        if: ${{ !startsWith(inputs.models, 'agent') && !startsWith(inputs.models, 'job') && inputs.models != 'demo' }}
+        if: ${{ !startsWith(inputs.models, 'agent') && !startsWith(inputs.models, 'job') && inputs.models != 'demo' && inputs.models != 'spread' }}
         timeout-minutes: 15
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

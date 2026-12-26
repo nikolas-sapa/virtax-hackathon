@@ -14,17 +14,7 @@ cd "$(dirname "$0")/.."
 source demo/stage.sh
 export SEED=${SEED:-1181} AGENT=${AGENT:-}
 
-if [ -n "$AGENT" ]; then
-    [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "demo: ANTHROPIC_API_KEY is not set" >&2; exit 1; }
-    # Only when virtax is not here yet: it would take away the gateway of one that is.
-    [ -f "${VIRTAX_DIR:-$PWD/.virtax}/env" ] || env -u ANTHROPIC_API_KEY infra/virtax-up.sh
-    # shellcheck disable=SC1091
-    source "${VIRTAX_DIR:-$PWD/.virtax}/env"
-    # From here on only the gateway has the key.
-    MODEL_VARIABLES=$(infra/model-key.sh)
-    export MODEL_VARIABLES MODEL=https://api.anthropic.com
-    unset ANTHROPIC_API_KEY
-fi
+key_for_the_gateway
 gateway_for 12-real-job
 # The screen must not begin with what an earlier run left here.
 rm -rf "$RESULTS/job" "$RESULTS/bank.jsonl"
