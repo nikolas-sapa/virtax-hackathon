@@ -109,7 +109,7 @@ waiting_for_the_truth() { # runs the shop, the warehouse and the bookkeeper on t
     cat "$RESULTS"/*.plain.states
 }
 start() {
-    local from; read -ra from <<<"${made_of[$1]:-docker.io/library/python:3.13}"
+    local from; read -ra from <<<"${made_of[$1]:-$(infra/image.sh library/python:3.13)}"
     undo start "$1" "${from[@]}" --as "${host[$1]}" -- sleep infinity >"$RESULTS/$1.machine"
 }
 start_all() {

@@ -43,7 +43,8 @@ docker inspect undo-registry >/dev/null 2>&1 ||
     docker run -d --restart=always --name undo-registry -p "127.0.0.1:5000:5000" -p "$registry:5000" registry:2 >/dev/null
 # Without the record of when it was built: the same files must give the same image, or virtax changes its worker, which it
 # refuses while machines run.
-docker build -q --provenance=false -t 127.0.0.1:5000/undo-gateway -f infra/Dockerfile.gateway . >/dev/null
+docker build -q --provenance=false --build-arg "NODE=$(infra/image.sh --build library/node:24-slim)" --build-arg "ALPINE=$(infra/image.sh --build library/alpine:3.22)" \
+    -t 127.0.0.1:5000/undo-gateway -f infra/Dockerfile.gateway . >/dev/null
 docker push -q 127.0.0.1:5000/undo-gateway >/dev/null
 # By digest: the worker runs this very image, and starts the gateway again when it changes.
 digest=$(docker inspect 127.0.0.1:5000/undo-gateway --format '{{index .RepoDigests 0}}' | sed 's/.*@//')
@@ -89,7 +90,7 @@ echo "up: the gateway listens on $GATEWAY"
 # when a kill-test failed. A small machine asks here, so that we hear of it at once.
 echo "up: a small machine asks the gateway"
 reach="reach-$$"
-machine=$(sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY "$(command -v node)" src/cli.ts start "$reach" docker.io/library/busybox:1.37 -- sleep infinity)
+machine=$(sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY "$(command -v node)" src/cli.ts start "$reach" "$(infra/image.sh library/busybox:1.37)" -- sleep infinity)
 vx machine exec --no-terminal "$machine" -- sh -c "wget -q -O /tmp/said http://$GATEWAY/effects; echo \$? >/tmp/wget.exit" >/dev/null
 got=$(vx machine exec --no-terminal "$machine" -- cat /tmp/wget.exit)
 answer=$(vx machine exec --no-terminal "$machine" -- cat /tmp/said 2>/dev/null || true)

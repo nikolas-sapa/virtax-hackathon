@@ -22,8 +22,8 @@ save() { # MACHINE LABEL: a checkpoint, asked for until it is there
 }
 
 say "programs exactly as they come"
-machine=$(undo start python docker.io/library/python:3.13 -- sleep infinity)
-node=$(undo start node docker.io/library/node:24-alpine -- sleep infinity)
+machine=$(undo start python "$(infra/image.sh library/python:3.13)" -- sleep infinity)
+node=$(undo start node "$(infra/image.sh library/node:24-alpine)" -- sleep infinity)
 try() { check "$1 is told that it is held" held "$(inside "$2" "$3" 2>&1 | grep -o '{.*}' | jq -r .status 2>/dev/null || true)"; }
 try curl "$machine" "curl -sS -d euros=1 $SITE/v1/charges"
 try wget "$machine" "wget -q -O - --post-data euros=2 $SITE/v1/charges"

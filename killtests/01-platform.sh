@@ -5,7 +5,7 @@ source "$(dirname "$0")/lib.sh"
 
 say "one machine from an image"
 net=$(vx network create --name kt1 --json | id)
-boot=$(disk_from docker.io/library/busybox:1.37 kt1-boot)
+boot=$(disk_from "$(infra/image.sh library/busybox:1.37)" kt1-boot)
 t0=$(now_ms)
 machine=$(vx machine create "$boot" --name kt1 --memory 512M --net "eth0=$net" --wait --json -- httpd -f -p 8080 | id)
 check "a machine answers exec" kt1 "$(inside "$machine" hostname)"

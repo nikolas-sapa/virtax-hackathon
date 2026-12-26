@@ -9,7 +9,7 @@ SAVES=${SAVES:-80}
 
 say "a machine with tmux and an agent stand-in"
 net=$(vx network create --name kt2 --json | id)
-boot=$(disk_from docker.io/library/debian:13-slim kt2-boot)
+boot=$(disk_from "$(infra/image.sh library/debian:13-slim)" kt2-boot)
 machine=$(vx machine create "$boot" --name kt2 --cpus 2 --memory 1G --net "eth0=$net" --wait --json -- sleep infinity | id)
 inside "$machine" 'apt-get -qq update && apt-get -qq install -y tmux procps >/dev/null 2>&1 && mkdir -p /srv/app && echo v1 > /srv/app/version'
 thought="thought-$RANDOM$RANDOM"

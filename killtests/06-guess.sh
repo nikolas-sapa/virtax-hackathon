@@ -57,7 +57,7 @@ answer_of() { echo "$1" | grep -o '{.*}' | tail -1; }
 relay_log() { inside "$1" 'cat /tmp/undo-relay.log 2>/dev/null || echo nothing'; }
 
 say "the wrong guess: saved while it waits, told 'paid', rewound, then told the truth"
-a=$(undo start python docker.io/library/python:3.13 -- sleep infinity)
+a=$(undo start python "$(infra/image.sh library/python:3.13)" -- sleep infinity)
 sleep 2
 check "the machine has the relay in it" yes "$(inside "$a" 'test -f /etc/undo/relay.py && echo yes || echo no')"
 charge "$a" "$BAD" /tmp/wrong.said
@@ -90,7 +90,7 @@ relay_ms=$(relay_log "$back" | sed -n 's/.*the program went on \([0-9.]*\) ms.*/
 check "the relay measured the wait for the true answer" yes "$([ -n "$relay_ms" ] && echo yes || echo no)"
 
 say "the right guess: saved, told 'paid', committed, and never rewound"
-b=$(undo start python docker.io/library/python:3.13 -- sleep infinity)
+b=$(undo start python "$(infra/image.sh library/python:3.13)" -- sleep infinity)
 sleep 2
 charge "$b" "$GOOD" /tmp/right.said
 wait_held 2 || { echo "-- the program said:"; said_of "$b" /tmp/right.said; echo "-- the relay said:"; relay_log "$b"; check "the second request was taken while the program waited" yes no; }
