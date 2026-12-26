@@ -24,7 +24,7 @@ It runs on [virtax](https://virtax.dev), which can save and copy a running virtu
 
 ## What it can do
 
-**1. Undo a mistake that has spread.** Machines talk to each other. A shop is told "paid", which is our guess, and tells the warehouse. The warehouse books a courier and tells the bookkeeper. Then the bank says no, and three machines believe something false.
+**1. Undo a mistake that has spread.** Machines talk to each other. A shop charges a card. The gateway saves its machine and answers "paid" at once, which is a guess, and the shop tells the warehouse. The warehouse books a courier and tells the bookkeeper. Then the bank says no, and three machines believe something false.
 
 **Every machine that could have heard of it goes back to just before it first could, by itself. The others keep running.** The programs are ordinary ones and know nothing of us. On a real virtax three of four machines went back, and their programs answered again 1.1 seconds after the no, the median of ten runs (4.3 in the one in which we killed our gateway twice), the courier never heard of the refused order, and the fourth machine, which had asked the warehouse something earlier, kept running. In the end the three remember what they would have remembered if everybody had waited for the bank, but for the ids that we made up for the charges.
 
@@ -39,7 +39,7 @@ The same mistake, handled in three ways, [ten runs](docs/19-a-belief-that-spread
 
 If every program had repair code of its own, and what left could be called off, the error would do better. The warehouse and the bookkeeper here have none. [How it works](docs/19-a-belief-that-spread.md).
 
-**2. Guess the answer, and go back if the guess was wrong.** A program that charges a card wants an answer now, not when a person has looked. So the gateway saves the machine and answers "paid" at once. That is a guess, and the program goes on. Later one card is really declined:
+**2. Guess the answer, and go back if the guess was wrong.** A program that charges a card wants an answer now, not when a person has looked. So the gateway saves the machine and answers "paid" at once. That is a guess, and the program goes on. Later one card is really declined. Here a shop with 16 orders in its memory says how it stands after that, and that it heard "declined" for order 12:
 
 ```
 {"pid":11,"orders":16,"waiting":0,"jammed":"","declined":[12]}
@@ -58,9 +58,11 @@ eff_7  held  api.payments.example
   | euros=5
 ```
 
-**4. Try risky fixes on copies.** A shop is stuck. Its 16 orders are only in its memory, so a restart would lose them. We copy the running machine three times and try another fix in each. This is [a real run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51361101346):
+**4. Try risky fixes on copies.** A shop is stuck. Its 16 orders are only in its memory, so a restart would lose them. We copy the running machine three times and try another fix in each.
 
 ![A stuck shop is copied three times while it runs. One copy loses the orders, one would charge people twice, one is right. Only the right one's payments reach the payment company.](docs/picture.svg)
+
+This is [a real run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51361101346):
 
 ```
 restart           it holds  0 orders and would charge  4 times: 12 missed
