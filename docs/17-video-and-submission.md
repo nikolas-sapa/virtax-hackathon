@@ -18,7 +18,7 @@ presentation, so we show the real system running and say what is hard about it. 
 
 ## What to show and say
 
-With a real AI this demo was not run yet, so we do not know its times. With the stand-in they are in [doc 19](19-a-belief-that-spread.md#a-person-picks). If the whole is longer than three minutes, play the AI's work faster and write "4x" on the picture. Never cut a part out.
+With a real AI this took about 49 seconds from the AI's start to the end, with nobody talking, in [one run on a GitHub server](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51982633624). Our own server is slower, and there it was not run yet. If the whole is longer than three minutes, play the AI's work faster and write "4x" on the picture. Never cut a part out.
 
 | On the screen | Say |
 |---|---|

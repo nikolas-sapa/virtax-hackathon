@@ -105,7 +105,7 @@ demo/job.sh                           # the eight customers, with a stand-in tha
 demo/rehearse.sh                      # the stuck shop and its three copies
 ```
 
-With `REHEARSE_PAUSE=1` they wait for Enter between their parts. Claude Code itself runs in the first two either way. With `AGENT=yes` and an `ANTHROPIC_API_KEY` it asks a real model, which costs money: 20 to 81 cents each time for the eight customers, as it counts itself. The four machines were not run with a real one yet.
+With `REHEARSE_PAUSE=1` they wait for Enter between their parts. Claude Code itself runs in the first two either way. With `AGENT=yes` and an `ANTHROPIC_API_KEY` it asks a real model, which costs money: 20 to 81 cents each time for the eight customers, as it counts itself. The four machines cost 10 cents at most, in the one run that there was.
 
 **By hand**, once one of them has run:
 

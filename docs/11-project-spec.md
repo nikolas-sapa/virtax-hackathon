@@ -124,7 +124,9 @@ courier, the factory and the mail company have written down themselves.
 Who goes back depends on the pick: four machines for the bicycle, three for the helmet, two for the repair. What the screen marks as false comes from the same rule that puts the machines back. It only
 reads, and it knows who spoke to whom but not what was said. A stand-in that costs nothing plays the AI on every pull request. What to say is in [doc 17](17-video-and-submission.md).
 
-**Still to do:** one run with a real AI, the rehearsals on our own server, and the video.
+A real AI, Claude Opus 5.6, [has done it once](19-a-belief-that-spread.md#a-person-picks), and every check passed.
+
+**Still to do:** the rehearsals on our own server, and the video.
 
 ## The demo with one machine
 
