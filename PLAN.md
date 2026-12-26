@@ -46,7 +46,7 @@ In this order. The gates are hard: one missed means that we stop, and submit wha
 | #97 | Several machines go back together | 🟦 Fanis | **Done on 25 December,** on one computer without virtax. Also with the watcher killed at each step |
 | #98 | On a real virtax | 🟦 Fanis | **Done on 25 December,** two days before its gate. Three machines go back, a fourth keeps counting, also with the gateway killed twice |
 | #99 | Ten times, and the same mistake handled three ways | 🟦 Fanis | **Done on 26 December.** Ten of ten, [with the numbers](docs/19-a-belief-that-spread.md#the-same-mistake-in-three-ways) |
-| #100 | The demo, where the person picks live | open | Ready by the freeze, or the video shows `demo/job.sh` |
+| #100 | The demo, where the person picks live | 🟦 Fanis | **Built on 26 December,** three days before the freeze: `demo/spread.sh`. Left: one run with a real AI, and somebody who does not program watches it and says what happened |
 | #104 | Read the four closest papers | open | Before the video |
 
 Now that #98 passes: #101 faster saves (the first one is made early since 26 December: 5.0 s for three orders, not 6.7), #70 one command to install it, #102 a list for the people who make virtax. What is not ready by the freeze on 29 December, 18:00, is left out.

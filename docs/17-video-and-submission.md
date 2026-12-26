@@ -1,21 +1,48 @@
 # 17 — The video and the submission
 
-Written on 25 December 2026 for the demo that the three of us chose, `demo/job.sh`. If [the group of machines](19-a-belief-that-spread.md) is ready by the freeze, its demo
-([#100](https://github.com/nikolas-sapa/virtax-hackathon/issues/100)) needs a script of its own, and this one is what we fall back on. The video may last three minutes. The judges look at the engineering, not at the
+The video shows `demo/spread.sh`, since 26 December 2026: [four machines](19-a-belief-that-spread.md), a false belief that spreads through them, and a person who picks which one it is
+([#100](https://github.com/nikolas-sapa/virtax-hackathon/issues/100)). `demo/job.sh`, with one machine and eight customers, is what we fall back on, and its script is
+[further down](#the-script-for-one-machine). The video may last three minutes. The judges look at the engineering, not at the
 presentation, so we show the real system running and say what is hard about it. A screen recording is fine: [the rules](../sources/hackathon-page.md) say so.
 
 ## Before you record
 
 1. On the server, with the key in a file outside the repository that only you can read:
-   `ANTHROPIC_API_KEY=$(cat ~/KEY_FILE) AGENT=yes REHEARSE_PAUSE=1 demo/job.sh`. The setup comes first. None of it is worth watching, and it can show a key.
+   `ANTHROPIC_API_KEY=$(cat ~/KEY_FILE) AGENT=yes REHEARSE_PAUSE=1 demo/spread.sh`. The setup comes first. None of it is worth watching, and it can show a key.
    **Start recording at the first `Press Enter`.**
-2. From your own computer: `ssh -L 8090:127.0.0.1:8090 SERVER`, then open `http://127.0.0.1:8090`. Make the window wider than 1100 pixels, or the two halves go
+2. From your own computer: `ssh -L 8090:127.0.0.1:8090 SERVER`, then open `http://127.0.0.1:8090`. Make the window wider than 1100 pixels, or the columns go
    below each other.
-3. The screen fills the picture. The terminal can stay out of it: it only waits for Enter. Close everything else, and turn notifications off.
+3. The screen fills the picture. The terminal can stay out of it, but for the moment of the pick: show there that you type the number. Close everything else, and turn notifications off.
 4. Do one whole run without recording. Then record. If a run fails, find out why: do not cut around it.
 5. Before you upload, watch it once only for secrets: no key, no token, no `.virtax/env`, no e-mail address of a real person.
 
 ## What to show and say
+
+With a real AI this demo was not run yet, so we do not know its times. With the stand-in they are in [doc 19](19-a-belief-that-spread.md#a-person-picks). If the whole is longer than three minutes, play the AI's work faster and write "4x" on the picture. Never cut a part out.
+
+| On the screen | Say |
+|---|---|
+| "Waiting for the four machines", then four names, three orders, and nothing in them | "This is a small bicycle shop, in four virtax machines. In the first works Claude Code. We did not write it. In the others are three ordinary programs: a warehouse, a buyer, a workshop. None of them knows about us. On the right is what the bank and the others outside have really written down." |
+| Press Enter. The boxes come, from left to right. "Is being saved, and waits" shows now and then | "The AI charges a card and hears 'paid' at once. That is a guess: we have not asked the bank. It tells the warehouse, the warehouse packs. It was the last bicycle, so the buyer orders a new one. The news travels, and before a machine hears of a guess, we save it as it runs. That is the short wait you see. And nothing has left." |
+| "Every machine believes that all is paid" | "Now everything has happened, and all four believe it. Let's make one of these payments false. Which one? I pick now, and I tell only the bank." |
+| Type the number in the terminal. That row turns yellow, and what came after it gets a yellow line | "The helmet. Yellow is what is false: the shop believes it, and the warehouse has packed it. The repair is true, but it came from an AI that believed something false, so it counts too. The buyer never could have heard. We ask nobody: this follows from who spoke to whom." |
+| Press Enter. Payments appear on the right, then the yellow band, and the yellow boxes go | "A person says yes to everything. The bicycle is paid, and its parcel leaves. Then the bank says no to the helmet. Every machine that could have heard goes back, by itself, to just before it did: its memory, its files, and the AI's memory of the talk. The buyer never stops." |
+| "Refused" in the shop. The repair comes again | "The same AI, in the same conversation, now hears the truth, as if it had never heard anything else. It tells nobody about the helmet, and does the repair again." |
+| Press Enter. "Done. Every machine believes what is true" | "No courier was called for the helmet, and nobody had to call anybody back. Pick another one, and other machines go back." |
+| The README: the table of the three ways, then the limits | "If you only send the shop an error, two machines still believe it, and a parcel has left. If you put everybody back, good work is lost. We tested ours with random crashes at every step. What it cannot do: take back what was sent." |
+
+**What must be true of what we say:**
+
+- **The three programs, the bank and the others outside are ours.** They are small. No real money moves, and no courier comes.
+- **The pick is real.** The test plays all three, and the command that shows the demo on GitHub picks one by chance. If you want to show it, run it twice.
+- **If no real model ran, say:** "A stand-in of ours plays the AI here." Never let it look like more.
+- Read the numbers from the screen, not from this page.
+
+If the AI is away on the day, the same command without `AGENT=yes` shows the same with the stand-in.
+
+## The script for one machine
+
+For `demo/job.sh`, if the four machines fail us. It says why an agent needs this at all: a job with traps, and an AI that never waits.
 
 The times are what we expect from [ten real runs of other jobs](16-numbers.md#a-job-with-traps): the AI needs 66 to 88 seconds for the whole job, and less for what it does
 again. Ten whole jobs took 110 to 246 seconds, with nobody talking. This one took 136 seconds with a real AI, in [one run on a GitHub server](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51806392378). Our own server is slower, and there it was not timed with one. If the whole is longer than three minutes, play the AI's work faster and write "4x" on the picture. Never cut a part out.
@@ -30,7 +57,7 @@ again. Ten whole jobs took 110 to 246 seconds, with nobody talking. This one too
 | **2:35** | Press Enter. "Done. Both sides say the same" | "Both sides say the same. A processor does this when it guesses wrong: it throws away what it did too early. We do it with a whole machine, and with the outside world." |
 | **2:45** | The README: the numbers, then the limits | "The hard part is that the machine and the world must agree, whatever dies. We tested it with a hundred thousand random histories and half a million crashes. What it cannot do: take back what was sent. And the person in this demo is a script of ours." |
 
-**What must be true of what we say:**
+**What must be true of what we say then:**
 
 - **The person is a script.** Say it. It knows the truth, so it stands for a careful person.
 - **The bank and the mail company are ours too.** They are small programs that keep a log. No real money moves.
@@ -49,7 +76,7 @@ The form is at `virtax.dev/hackathon/submit`. We have not seen its fields yet. T
 **Name:** Undo for AI agents
 
 **In one sentence:** An AI agent that never waits for approval, and never does harm without it: it runs ahead on guessed answers, and when one was wrong
-its whole virtax machine goes back, memory included.
+its whole virtax machine goes back, memory included, and so does every other machine that could have heard of it.
 
 **In short:**
 
@@ -60,8 +87,12 @@ its whole virtax machine goes back, memory included.
 > moment it asked, by itself, and the same process hears the truth. What it had asked for since then never leaves. The agent is Claude Code, unchanged. Ordinary
 > programs work the same way.
 >
+> Machines talk to each other, so a wrong guess spreads. The gateway writes down who heard from whom. When a guess was wrong, every machine that could have
+> heard of it goes back to just before it first could, all by themselves, and the others keep running. The programs in them are ordinary ones and know nothing of it.
+>
 > The hard part is to keep a machine's saves and the outside world in agreement while things crash. We kill the gateway and the undo at
-> every step, on a real virtax, and check 100,000 random histories. One command shows the demo: `demo/job.sh`. Another runs all
+> every step, on a real virtax, and check 100,000 random histories. One command shows the demo: `demo/spread.sh`. You pick which payment
+> the bank refuses, after everything has happened, and who goes back depends on it. Another runs all
 > of our tests on virtax again: `./bench.sh`. You can also copy a running machine, let another fix run in each copy, and keep the one that is right.
 
 **What was made during the hackathon:** all of it, from 22 December 2026.

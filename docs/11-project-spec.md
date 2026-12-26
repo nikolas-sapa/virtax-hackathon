@@ -112,7 +112,24 @@ Holding anything but HTTP, such as SQL or SMTP; several servers; several machine
 
 ## The demo (three minutes)
 
-On 24 December the three of us decided what the video shows ([#76](https://github.com/nikolas-sapa/virtax-hackathon/issues/76)): **an AI agent that never waits for approval, and never does harm without
+Since 26 December the video shows **a false belief that spreads through four machines, and is undone in each that could have heard of it** ([#100](https://github.com/nikolas-sapa/virtax-hackathon/issues/100)).
+
+`demo/spread.sh`, run live: kill-test 15, with [its screen](../demo/spread.ts) beside it. For each order there is a row, and for each machine a column with what it believes. Next to them is what the bank, the
+courier, the factory and the mail company have written down themselves.
+
+1. An AI, Claude Code, runs a small shop in the first machine. It charges three cards and is told "paid" at once. It tells the warehouse or the workshop, and the warehouse tells the buyer.
+2. All four have acted, and nothing has left. **Now a person picks which payment the bank will refuse.** Nobody could prepare for it: everything it can touch has happened already.
+3. The person says yes to everything. What is true leaves. The bank refuses the one, and every machine that could have heard of it goes back by itself. The others keep running.
+4. The AI hears the truth and does the rest again. In the end every machine believes what the companies have written down.
+
+Who goes back depends on the pick: four machines for the bicycle, three for the helmet, two for the repair. What the screen marks as false comes from the same rule that puts the machines back. It only
+reads, and it knows who spoke to whom but not what was said. A stand-in that costs nothing plays the AI on every pull request. What to say is in [doc 17](17-video-and-submission.md).
+
+**Still to do:** one run with a real AI, the rehearsals on our own server, and the video.
+
+## The demo with one machine
+
+It still runs, and is what we fall back on. On 24 December the three of us decided what the video shows ([#76](https://github.com/nikolas-sapa/virtax-hackathon/issues/76)): **an AI agent that never waits for approval, and never does harm without
 it.** We did not write the agent. It is Claude Code, and it runs *inside* the machine. What to say and to show is in [doc 17](17-video-and-submission.md).
 
 `demo/job.sh`, run live: kill-test 12, with [the screen](../demo/job.ts) beside it. `REHEARSE_PAUSE=1` waits for Enter between the parts. The left half of the screen
@@ -130,8 +147,6 @@ AI and falls into every trap: this runs on every pull request. The screen only r
 
 **Done:** Claude Code goes back with its memory and goes on differently ([kill-test 10](16-numbers.md#the-memory-of-an-ai-agent-goes-back)); a person can say no to one request
 ([kill-test 11](15-guess-and-rewind.md#a-person-says-no)); a real AI has done [such a job](16-numbers.md#a-job-with-traps) ten times and nothing wrong left; the screen and the one command (#75).
-**Still to do:** the rehearsals on our own server, and the video.
-
 ## The first demo
 
 It still runs, and shows the other half: risky fixes on copies.

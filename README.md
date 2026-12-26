@@ -78,7 +78,11 @@ If every program had repair code of its own, and what left could be called off, 
 
 ## See it
 
-![The screen of the demo. On the left, what the AI believes: it goes back, and what it did after the moment of the no is gone. On the right, what the bank and the mail company have written down.](docs/screen.jpg)
+![The demo with four machines, at the moment when the bank refuses the helmet. The shop has gone back, the warehouse and the workshop are going back, and the buyer, who could not have heard of it, keeps running.](docs/spread.jpg)
+
+`demo/spread.sh` shows [a mistake that has spread](#what-it-can-do), and lets you pick which one. An AI runs a small bicycle shop and charges three cards. It hears "paid" at once and tells the others, and they act on it. **When all of that has happened, you pick the payment that the bank will refuse.** The screen marks everything that is false now, in every machine. Then the bank says no, and those machines go back by themselves: all four if you picked the bicycle, three for the helmet, two for the repair. The picture is the same page in a replay without machines.
+
+![The screen of the other demo. On the left, what the AI believes: it goes back, and what it did after the moment of the no is gone. On the right, what the bank and the mail company have written down.](docs/screen.jpg)
 
 `demo/job.sh` shows an AI agent that never waits for approval, and never does harm without it. A shop charged eight customers twice, and the agent pays them back and writes to them. On the left is what the AI believes: it is told "done" each time, and goes on. On the right is what the bank and the mail company have written down themselves. When a person or the bank says no, the machine goes back to that moment, the AI's memory with it, and the left side empties down to there. The right side never has to. The picture is the same page in a replay of the job without a machine.
 
@@ -97,11 +101,12 @@ The tests also use `openssl`, `curl`, `python3`, and `gcc` with a C toolchain (`
 
 ```sh
 npm ci --ignore-scripts
-demo/job.sh                           # the job above, done by a free stand-in for the AI that falls into every trap
+demo/spread.sh                        # the four machines, with a free stand-in for the AI. It asks which payment the bank shall refuse
+demo/job.sh                           # the eight customers, with a stand-in that falls into every trap
 demo/rehearse.sh                      # the stuck shop and its three copies
 ```
 
-With `REHEARSE_PAUSE=1` both wait for Enter between their parts. With `AGENT=yes` and an `ANTHROPIC_API_KEY`, the first one runs Claude Code itself. That costs money: 20 to 81 cents each time, as it counts itself.
+With `REHEARSE_PAUSE=1` they wait for Enter between their parts. Claude Code itself runs in the first two either way. With `AGENT=yes` and an `ANTHROPIC_API_KEY` it asks a real model, which costs money: 20 to 81 cents each time for the eight customers, as it counts itself. The four machines were not run with a real one yet.
 
 **By hand**, once one of them has run:
 

@@ -81,7 +81,7 @@ Since kill-test 13 passed they are in [the spec](11-project-spec.md#the-promise)
 | Going back | Three machines, with the watcher killed at each step that a kill can fall on, for each machine in turn, and with a gateway that is not there for a step, or whose answer is lost. **Done on 25 December,** against virtax's own in-memory control plane, which keeps no memory of a program ([`test/together.test.ts`](../test/together.test.ts)) | [#97](https://github.com/nikolas-sapa/virtax-hackathon/issues/97) |
 | A real virtax | Three go back and a fourth keeps counting. The end is one that a run could have had in which everybody waited. **Done on 25 December** ([below](#on-a-real-virtax)) | [#98](https://github.com/nikolas-sapa/virtax-hackathon/issues/98) |
 | Ten times | The same mistake handled three ways: an error, the whole group put back, and ours. **Done on 26 December,** ten of ten ([below](#the-same-mistake-in-three-ways)) | [#99](https://github.com/nikolas-sapa/virtax-hackathon/issues/99) |
-| The demo | A person picks live which payment to refuse | [#100](https://github.com/nikolas-sapa/virtax-hackathon/issues/100) |
+| The demo | A person picks live which payment to refuse. **Done on 26 December** ([below](#a-person-picks)) | [#100](https://github.com/nikolas-sapa/virtax-hackathon/issues/100) |
 
 Now that it works on a real virtax, we can go further: [faster saves](https://github.com/nikolas-sapa/virtax-hackathon/issues/101),
 [one command to install it](https://github.com/nikolas-sapa/virtax-hackathon/issues/70), and [a short list for the people who make virtax](https://github.com/nikolas-sapa/virtax-hackathon/issues/102).
