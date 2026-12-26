@@ -294,7 +294,13 @@ test("the true answer is compared field by field, with the route's ignored list 
   assert.equal(verdict(route, served('{"status":"paid"}'), "sent", '200 {"status":"declined","time":"now","request_number":"req_9"}'), "wrong", "the status differs");
   assert.equal(verdict(route, served('{"status":"paid"}'), "sent", '200 {"status":"paid","card":"stolen"}'), "wrong", "a field the guess does not know of counts");
   assert.equal(verdict(route, served('{"status":"paid"}'), "unknown", "500 whatever"), undefined, "in doubt: a person decides");
-  assert.equal(verdict(route, served('{"status":"paid"}'), "sent", '201 {"status":"paid"}'), "right", "it went through, and any 2xx says so");
+  assert.equal(verdict(route, served('{"status":"paid"}'), "sent", '201 {"status":"paid"}'), "wrong", "created is distinct unless explicitly allowed");
+  const paid = served('{"status":"paid"}');
+  const accepted = '202 {"status":"paid"}';
+  assert.equal(verdict(route, paid, "sent", accepted), "wrong", "accepted need not mean completed");
+  assert.equal(verdict(route, { ...paid, equivalentStatuses: [201] }, "sent", '201 {"status":"paid"}'), "right");
+  assert.equal(verdict(route, { ...paid, equivalentStatuses: [201] }, "sent", accepted), "wrong");
+  assert.equal(verdict({ ...route, equivalentStatuses: [202] }, { ...paid, equivalentStatuses: [] }, "sent", accepted), "wrong", "changing a route cannot broaden a reviewed guess");
   assert.equal(verdict(route, served('{"status":"paid"}'), "sent", "204 "), "wrong", "an empty answer is not what was guessed");
   assert.equal(verdict(route, served("plain"), "sent", "200 plain"), "right", "a body that is not JSON is compared as it came");
   assert.equal(verdict({ url: "http://x/" }, served(undefined), "sent", "200 anything"), undefined, "an effect served no guess has no verdict");

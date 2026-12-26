@@ -20,6 +20,8 @@ export interface Route {
   readonly guess?: string;
   /** Fields of the true answer that no guess can match, such as a time or a request number. The reviewer sees
    *  the list, and the comparison leaves them out. */
+  /** Other successful statuses explicitly equivalent to the guessed HTTP 200. */
+  readonly equivalentStatuses?: readonly number[];
   readonly ignore?: readonly string[];
   /** For a website whose answer can be neither held nor guessed, such as an AI model: exactly these requests, such as
    *  "POST /v1/ask", go out at once and get their true answer. A hole in "nothing leaves", so only whoever sets up the
@@ -154,13 +156,15 @@ export function verdict(route: Route | undefined, effect: Effect, as: Outcome["a
   // The program was told that it went through, so a refusal is never what was guessed, whatever it says.
   if (as === "rejected") return "wrong";
   const where = answer.indexOf(" ");
+  const status = answer.slice(0, where);
+  if (status !== "200" && (!/^2[0-9]{2}$/.test(status) || !effect.equivalentStatuses?.includes(Number(status)))) return "wrong";
   const body = answer.slice(where + 1).trim();
   const came = asTheMachineSees(body, effect.made ?? [], trueIds(effect.guess, body));
   const gave = filled(effect.guess, effect);
   const fields = (text: string): unknown => {
     const json = JSON.parse(text) as unknown;
     if (!json || typeof json !== "object" || Array.isArray(json)) return json;
-    return Object.fromEntries(Object.entries(json).filter(([name]) => !route?.ignore?.includes(name)));
+    return Object.fromEntries(Object.entries(json).filter(([name]) => !(effect.ignored ?? route?.ignore)?.includes(name)));
   };
   try {
     // Spaces and the order of the fields mean nothing in JSON.

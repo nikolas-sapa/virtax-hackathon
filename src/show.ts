@@ -10,7 +10,7 @@ export const shown = (text: string): string =>
     .replace(/ {4,}/g, (spaces) => `<${spaces.length} spaces>`);
 /** Rows that no terminal of 80 columns wraps: a row it wrapped would go on without its mark. */
 export const rows = (text: string): string[] => text.match(/[\u1100-\u{10ffff}]/u.test(text) ? /.{1,35}/gu : /.{1,70}/gu) ?? [];
-export const line = ({ id, state, passed, refused, route, repeats, like, always, no, guess, ignored, verdict, made, truth, web, body }: Effect): string =>
+export const line = ({ id, state, passed, refused, route, repeats, like, always, no, guess, ignored, equivalentStatuses, verdict, made, truth, web, body }: Effect): string =>
   [
     `  ${id}  ${state}${passed ? ", passed over" : ""}  ${route}`,
     ...(repeats ? [`    REPEATS ${repeats}, which already left`] : []),
@@ -18,6 +18,7 @@ export const line = ({ id, state, passed, refused, route, repeats, like, always,
     ...(no === undefined ? [] : [refused === undefined ? `    A PERSON SAID NO TO THE SAME REQUEST BEFORE: ${no}` : `    THE SAME AS ${no}, and answered with the same no`]),
     ...(refused !== undefined ? rows(shown(`A PERSON SAID NO${always ? ", ALWAYS," : ","} and it is never sent: ${refused}`)).map((row) => `    ${row}`) : verdict !== undefined ? [`    THE GUESS WAS ${verdict.toUpperCase()}: the true answer ${verdict === "right" ? "was what was guessed" : "was not what was guessed"}`] : []),
     ...(guess !== undefined ? [...rows(shown(`the program was given this guess while it waited: ${guess}`)).map((row) => `    = ${row}`)] : []),
+    ...(equivalentStatuses?.length ? [`    ALSO COUNTS AS HTTP 200: ${equivalentStatuses.join(", ")}`] : []),
     ...(ignored?.length ? [`    THESE FIELDS OF THE TRUE ANSWER DO NOT MATTER, and are left out of the comparison: ${ignored.join(", ")}`] : []),
     ...(made?.length ? [
       `    THESE IDS WE MADE UP, and what is sent carries the true one in their place:`,
