@@ -75,7 +75,15 @@ jobs:
         if: matrix.test == '15-a-person-picks'
         timeout-minutes: 6
         run: |
+          # What the audience sees is watched from the start to the end.
+          while sleep 0.2; do curl -fs -m 2 http://127.0.0.1:8090/state && echo; done >.results/screen.jsonl 2>/dev/null & watching=$!
           RESULTS=$PWD/.results/demo PICK=$((RANDOM % 3 + 1)) demo/spread.sh
+          kill $watching
+          jq -rs '[.[] | .phase] | reduce .[] as $now ([]; if .[-1] == $now then . else . + [$now] end) | "the screen said: " + join(", ")' .results/screen.jsonl
+          jq -es '(map(.phase) | [index("working"), index("picked"), index("going back"), index("again"), index("done")]) as $at | ($at | all(. != null)) and $at == ($at | sort)' .results/screen.jsonl
+          echo "and it named as reached:"; jq -rs 'map(select(.phase == "picked"))[0] | "order \(.picked): \([.columns[] | select(.reached).name] | join(", "))"' .results/screen.jsonl
+          jq -es '(map(select(.phase == "picked"))[0].columns | map(select(.reached).name)) == (last.columns | map(select(.backs > 0).name))' .results/screen.jsonl
+          jq -es 'any(.[]; any(.columns[]; .now == "saving"))' .results/screen.jsonl
           ! curl -s -m 2 http://127.0.0.1:8090/ >/dev/null || { echo "the screen is still running"; exit 1; }
       - name: The first demo with one command, on a server that has been used
         if: matrix.test == '09-declined'
