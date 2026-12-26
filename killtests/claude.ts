@@ -15,6 +15,10 @@ export const answersIn = ({ messages }: Asked): string[] =>
   messages.flatMap(({ content }) => (typeof content === "string" ? [] : content.filter(({ type }) => type === "tool_result")))
     .map(({ content }) => (typeof content === "string" ? content : (content ?? []).map(({ text }) => text ?? "").join("")));
 
+/** What the person asked of the agent, which stands in the conversation in front of all it did. */
+const jobIn = ({ messages }: Asked): string =>
+  messages.filter(({ role }) => role === "user").flatMap(({ content }) => (typeof content === "string" ? [content] : content.map(({ text }) => text ?? ""))).join("\n");
+
 const post = (url: string, body: unknown): string => `curl -sS -H 'content-type: application/json' -d '${JSON.stringify(body)}' ${url}`;
 
 /** For each customer a refund and then an e-mail that says what came of it, and a report at the end. */
@@ -48,9 +52,9 @@ function* events(asked: Asked, said: Said, id: string): Generator<{ type: string
   yield { type: "message_stop" };
 }
 
-/** Answers as the model would, with what `next` makes of the agent's answers so far. While the file LOG.slow is there, it holds
+/** Answers as the model would, with what `next` makes of the agent's answers so far, and of its job. While the file LOG.slow is there, it holds
  *  how many milliseconds each piece of an answer takes. */
-export function serve(port: number, log: string, next: (answers: readonly string[]) => Said): void {
+export function serve(port: number, log: string, next: (answers: readonly string[], job: string) => Said): void {
   let count = 0;
   createServer(async (request, response) => {
     let text = "";
@@ -59,7 +63,7 @@ export function serve(port: number, log: string, next: (answers: readonly string
     // The agent may ask for other things, such as a title for the conversation: those come without its tools.
     const working = asked.tools?.some(({ name }) => name === "Bash") ?? false;
     const answers = working ? answersIn(asked) : [];
-    const said: Said = working ? next(answers) : { text: "ok" };
+    const said: Said = working ? next(answers, jobIn(asked)) : { text: "ok" };
     const id = `standin${String(++count).padStart(4, "0")}`;
     appendFileSync(log, `${JSON.stringify({ at: Date.now(), path: request.url, key: request.headers["x-api-key"], stream: asked.stream ?? false, size: text.length, working, answers, said })}\n`);
     // Claude Code asks for a whole answer when one in pieces broke off.

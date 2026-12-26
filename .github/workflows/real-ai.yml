@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       models:
-        description: "haiku: a cheap trial with one copy. all: the whole demo, with Opus, Sonnet and Haiku. agent: Claude Code inside the machine (kill-test 10), agent-five-times: the same on five servers, agent-told-no: a person says no to it (kill-test 11), job: a job with traps (kill-test 12), job-ten-times: the same on ten servers, job-waiting: one job twice, the second time waiting for approval, demo: the demo of the video with its screen, demo/job.sh"
+        description: "haiku: a cheap trial with one copy. all: the whole demo, with Opus, Sonnet and Haiku. agent: Claude Code inside the machine (kill-test 10), agent-five-times: the same on five servers, agent-told-no: a person says no to it (kill-test 11), job: a job with traps (kill-test 12), job-ten-times: the same on ten servers, job-waiting: one job twice, the second time waiting for approval, demo: the demo with eight customers and its screen, demo/job.sh, spread: the demo with four machines and its screen, demo/spread.sh, where the bank refuses the helmet"
         type: choice
-        options: [haiku, all, agent, agent-five-times, agent-told-no, job, job-ten-times, job-waiting, demo]
+        options: [haiku, all, agent, agent-five-times, agent-told-no, job, job-ten-times, job-waiting, demo, spread]
         default: haiku
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts
-      - if: ${{ !startsWith(inputs.models, 'agent') && !startsWith(inputs.models, 'job') && inputs.models != 'demo' }}
+      - if: ${{ !startsWith(inputs.models, 'agent') && !startsWith(inputs.models, 'job') && inputs.models != 'demo' && inputs.models != 'spread' }}
         run: infra/up.sh
       # Here the gateway itself has the key, from virtax's secret store, and the agent's machine never does.
       - if: startsWith(inputs.models, 'agent') || startsWith(inputs.models, 'job')
@@ -70,8 +70,14 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: AGENT=yes demo/job.sh
+      - name: The demo with four machines
+        if: inputs.models == 'spread'
+        timeout-minutes: 30
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: PICK=2 AGENT=yes demo/spread.sh
       - name: Real models repair the shop
-        if: ${{ !startsWith(inputs.models, 'agent') && !startsWith(inputs.models, 'job') && inputs.models != 'demo' }}
+        if: ${{ !startsWith(inputs.models, 'agent') && !startsWith(inputs.models, 'job') && inputs.models != 'demo' && inputs.models != 'spread' }}
         timeout-minutes: 15
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -87,7 +93,7 @@ jobs:
           set -o pipefail
           shopt -s nullglob
           # Claude Code counts for itself. The second number holds the first part of the conversation once more.
-          for result in .results/1[012]-*-real.json; do jq -r '"Claude Code says, in dollars: \(.numbers.cost_usd_by_claude_code | map(tostring) | join(" and "))"' "$result" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; done
+          for result in .results/1[0125]-*-real.json; do jq -r '"Claude Code says, in dollars: \(.numbers.cost_usd_by_claude_code | map(tostring) | join(" and "))"' "$result" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; done
           steps=(.results/claude-*.steps)
           [ ${#steps[@]} -gt 0 ] || { echo "no model was asked"; exit 0; }
           node demo/cost.ts "${steps[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -108,7 +114,7 @@ jobs:
         with:
           name: real-ai-${{ inputs.models }}-${{ matrix.time }}
           path: |
-            .results/1[012]-*-real.json
+            .results/1[0125]-*-real.json
             .results/job
             .results/bank.jsonl.nos
             .results/*.report

@@ -1,6 +1,7 @@
 # A machine with an AI agent in it that we did not write: Claude Code, as its makers publish it. It runs as an ordinary
 # user, so it cannot touch our relay, which is root's.
-FROM node:24-slim
+ARG NODE=node:24-slim
+FROM ${NODE}
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl procps python3 && rm -rf /var/lib/apt/lists/*
 RUN npm install -g @anthropic-ai/claude-code@2.1.358 && claude --version
 RUN mkdir /work && chown node /work

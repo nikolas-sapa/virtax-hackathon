@@ -21,7 +21,7 @@ start_agent "$machine"
 finished "$machine" 240 || stop "without an agent that ends there is nothing to see"
 said "$machine" >"$RESULTS/before.jsonl"
 check "it believes that all three have their money" "Ada refunded,Bruno refunded,Chiara refunded" "$(report "$machine")"
-was=$(agent "$machine")
+was=$(agent_ended "$machine")
 check "it has ended" ended "${was#* }"
 hold
 

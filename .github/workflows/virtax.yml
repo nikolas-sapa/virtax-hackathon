@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only) || '["01-platform", "02-session", "03-outbox", "04-three-copies", "05-normal-programs", "06-guess", "09-declined", "10-agent-memory", "11-a-person-says-no", "12-real-job", "13-a-group", "14-three-ways"]') }}
+        test: ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only) || '["01-platform", "02-session", "03-outbox", "04-three-copies", "05-normal-programs", "06-guess", "09-declined", "10-agent-memory", "11-a-person-says-no", "12-real-job", "13-a-group", "14-three-ways", "15-a-person-picks"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,7 +41,7 @@ jobs:
       - name: Install virtax and the gateway
         run: df -h / && source killtests/routes.sh ${{ matrix.test }} && infra/up.sh
       - name: ${{ matrix.test }}
-        timeout-minutes: ${{ (matrix.test == '10-agent-memory' || matrix.test == '11-a-person-says-no' || matrix.test == '12-real-job' || matrix.test == '13-a-group' || matrix.test == '14-three-ways') && 12 || 5 }}
+        timeout-minutes: ${{ (matrix.test == '10-agent-memory' || matrix.test == '11-a-person-says-no' || matrix.test == '12-real-job' || matrix.test == '13-a-group' || matrix.test == '14-three-ways' || matrix.test == '15-a-person-picks') && 12 || 5 }}
         env:
           # The job in which a copy got the address its machine had when it was saved, and a program waited in vain.
           SEED: ${{ matrix.test == '12-real-job' && '356302919' || '' }}
@@ -69,6 +69,21 @@ jobs:
         timeout-minutes: 12
         run: |
           RESULTS=$PWD/.results/demo demo/job.sh
+          ! curl -s -m 2 http://127.0.0.1:8090/ >/dev/null || { echo "the screen is still running"; exit 1; }
+      # Nobody knows which payment it will be, and the screen must be right each time.
+      - name: The demo with four machines with one command, on a server that has been used
+        if: matrix.test == '15-a-person-picks'
+        timeout-minutes: 6
+        run: |
+          # What the audience sees is watched from the start to the end.
+          while sleep 0.2; do curl -fs -m 2 http://127.0.0.1:8090/state && echo; done >.results/screen.jsonl 2>/dev/null & watching=$!
+          RESULTS=$PWD/.results/demo PICK=$((RANDOM % 3 + 1)) demo/spread.sh
+          kill $watching
+          jq -rs '[.[] | .phase] | reduce .[] as $now ([]; if .[-1] == $now then . else . + [$now] end) | "the screen said: " + join(", ")' .results/screen.jsonl
+          jq -es '(map(.phase) | [index("working"), index("picked"), index("going back"), index("again"), index("done")]) as $at | ($at | all(. != null)) and $at == ($at | sort)' .results/screen.jsonl
+          echo "and it named as reached:"; jq -rs 'map(select(.phase == "picked"))[0] | "order \(.picked): \([.columns[] | select(.reached).name] | join(", "))"' .results/screen.jsonl
+          jq -es '(map(select(.phase == "picked"))[0].columns | map(select(.reached).name)) == (last.columns | map(select(.backs > 0).name))' .results/screen.jsonl
+          jq -es 'any(.[]; any(.columns[]; .now == "saving"))' .results/screen.jsonl
           ! curl -s -m 2 http://127.0.0.1:8090/ >/dev/null || { echo "the screen is still running"; exit 1; }
       - name: The first demo with one command, on a server that has been used
         if: matrix.test == '09-declined'

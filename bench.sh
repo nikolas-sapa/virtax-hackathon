@@ -23,7 +23,7 @@ source "${VIRTAX_DIR:-$PWD/.virtax}/env"
 
 # The kill-tests' own settings, whatever this shell has set: a number means nothing if its settings can differ.
 # AGENT would put a real model, which costs money, in the place of the demo's fixes.
-unset ROUNDS SAVES HISTORIES SEED TEST AGENT AGENT_MODEL WAIT PERSON_S MODEL MODEL_VARIABLES CALM GROUP
+unset ROUNDS SAVES HISTORIES SEED TEST AGENT AGENT_MODEL WAIT PERSON_S MODEL MODEL_VARIABLES CALM GROUP PICKS SLOW_MS
 export RESULTS=$PWD/.results/bench
 rm -rf "$RESULTS"
 mkdir -p "$RESULTS"
@@ -50,12 +50,32 @@ histories() (
 )
 
 # Sets the gateway up again when a test needs other routes, or other machines in a group, than the one before it.
+# It takes half a minute. Once it said nothing for 14, and nobody could see at what: then it is stopped, and this says so.
 routes=unknown
+all_under() { local each; for each in $(pgrep -P "$1"); do all_under "$each"; echo "$each"; done; } # PID: whatever it started
+set_up() { # TEST SECONDS
+    local up left=$2 status=0
+    (source killtests/routes.sh "$1"; exec infra/up.sh >"$RESULTS/up.said" 2>&1) & up=$!
+    while kill -0 "$up" 2>/dev/null; do
+        if [ $((left -= 1)) -lt 0 ]; then
+            echo "bench: setting up the gateway for $1 is not done after $2 s. What runs now:" >&2
+            ps -eo pid,ppid,etimes,stat,wchan:20,args --forest | grep -vE '\[[a-z]' | cut -c1-200 >&2
+            for unit in undo-watcher virtax-worker virtax-control; do sudo journalctl -u "$unit*" -n 40 --no-pager >&2; done
+            # shellcheck disable=SC2046  # one word for each process. Some are root's
+            sudo kill $(all_under "$up") "$up" 2>/dev/null || true
+            wait "$up" || true
+            return 1
+        fi
+        sleep 1
+    done
+    wait "$up" || status=$?
+    return "$status"
+}
 gateway_for() { # TEST
     local wanted
     wanted=$(source killtests/routes.sh "$1"; echo "${ROUTES:-} ${GROUP:-}")
     [ "$wanted" != "$routes" ] || return 0
-    (source killtests/routes.sh "$1"; infra/up.sh >"$RESULTS/up.said" 2>&1) || { cat "$RESULTS/up.said" >&2; stop "the gateway could not be set up for $1"; }
+    set_up "$1" 300 || { cat "$RESULTS/up.said" >&2; stop "the gateway could not be set up for $1"; }
     routes=$wanted
 }
 

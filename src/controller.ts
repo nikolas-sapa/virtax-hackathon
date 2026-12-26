@@ -3,7 +3,7 @@
 // virtax and the ledger cannot change in one step, so the ledger always goes first and every step can be done
 // again: a controller killed anywhere is run again with the same words and finishes the work.
 import { setTimeout as sleep } from "node:timers/promises";
-import { type Client, type Device, type Machine, MiB, type OciPoint, type PointId } from "virtax";
+import { type Client, type Device, type Machine, MiB, type OciImage, type OciPoint, type PointId, VirtaxError } from "virtax";
 import type { Guest } from "./gateway.ts";
 import type { Effect, Segment } from "./ledger.ts";
 import type { Operator } from "./operator.ts";
@@ -27,6 +27,10 @@ const PATIENCE_MS = 20_000;
 /** While a slow disk is busy a save can need longer than that, and is not done sooner for being begun again. A person's
  *  is waited for this many times as long, and the watcher's twice as long at each new try, up to the same. */
 const SAVE_PATIENCE = 4;
+/** An image may be large, and come from far away: half an hour. */
+const IMAGE_PATIENCE = 90;
+/** An image did not come. Not a fault of ours. */
+export class NoImage extends Error {}
 /** Longer than any save is waited for: one that still runs must not lose its gate. */
 export const TAKE_OVER_MS = PATIENCE_MS * SAVE_PATIENCE + 10_000;
 /** What a save books of the storage pool. When the pool is full, a save never ends, and virtax says nothing: we look first. */
@@ -54,27 +58,53 @@ export class Controller {
   readonly #gateway: Operator;
   readonly #takeOver: number;
   readonly #patience: number;
+  readonly #glance: number;
   readonly #at: (step: string) => void | Promise<void>;
   #saving = 0;
   /** `at`: told of each step that a kill could fall on. A test stops it there. */
-  constructor(client: Client, gateway: Operator, { takeOver = TAKE_OVER_MS, patience = PATIENCE_MS, at = crashPoint as (step: string) => void | Promise<void> } = {}) {
+  constructor(client: Client, gateway: Operator, { takeOver = TAKE_OVER_MS, patience = PATIENCE_MS, glance = 5_000, at = crashPoint as (step: string) => void | Promise<void> } = {}) {
     this.#client = client;
     this.#gateway = gateway;
     this.#takeOver = takeOver;
     this.#patience = patience;
+    this.#glance = glance;
     this.#at = at;
+  }
+
+  /** The image, fetched if it is not here. When its registry refuses, virtax asks again for ever and says so on the disk only. */
+  async #image(reference: string): Promise<OciImage> {
+    const { disk: disks, image } = this.#client;
+    const disk = await disks.fromImage(reference);
+    let why: string | undefined;
+    const looking = setInterval(() => {
+      void disks.get(disk).then(({ waiting }) => {
+        if (waiting === undefined || waiting === why) return;
+        why = waiting;
+        console.error(`${reference} is not here yet: ${why}`);
+      }, () => undefined); // only a look: the wait itself says what is wrong
+    }, this.#glance);
+    try {
+      return await this.#soon(`fetching ${reference}`, (signal) => image.oci(disk, { signal }), this.#patience * IMAGE_PATIENCE);
+    } catch (error) {
+      await this.#soon("removing its disk", () => disks.remove(disk)).catch((left: unknown) => console.error(`the disk ${disk.id} may still be there: ${(left as Error).message}`));
+      if (error instanceof VirtaxError) throw error;
+      throw new NoImage(`${(error as Error).message}${why === undefined ? "" : `. The last that it said: ${why}`}`, { cause: error });
+    } finally {
+      clearInterval(looking);
+    }
   }
 
   /** An agent's machine: on a network of its own, with nothing let out. Only host services can be reached.
    *  `as`: what the other machines of its group call it, such as warehouse.internal. */
   async start(options: { name: string; image: string; as?: string; cpus?: number; memory?: number; args?: string[] }): Promise<Machine> {
-    const { image, machine } = this.#client;
+    const { machine } = this.#client;
     const { guest } = await this.#gateway.guest();
     if (options.as !== undefined && !guest.group?.includes(options.as)) throw new Error(`the gateway was not set up with a machine called ${options.as}`);
+    const from = await this.#image(options.image);
     const made = await machine.create({
       name: options.name,
       labels: { [LABEL]: "machine" },
-      from: await image.oci(options.image),
+      from,
       devices: [await this.#net(options.name, "eth0")],
       ...(options.cpus ? { cpus: options.cpus } : {}),
       ...(options.memory ? { memory: options.memory } : {}),

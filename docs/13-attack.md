@@ -30,6 +30,7 @@ checkpoint it depends on. Undo rewinds the machine and discards what was held si
 | "Exactly once" | A crash between sending and hearing back cannot be decided without the receiver's help | Such an effect is `unknown`; tried again only if the receiver honours idempotency keys |
 | Undo, then the agent pays again | It has forgotten that it paid | The gateway remembers, and refuses the same request unless the agent insists and a person commits it |
 | Unlimited checkpoints | A full storage pool: the next save never ends, and virtax says nothing ([doc 15](15-guess-and-rewind.md#saves-cost-something)). Up to 0.1.19 a machine's 64th save did not end either | We look at the room before each save, refuse one that has none, and say so |
+| An image that is on the server already is there for the next start | virtax asks the image's registry at every start. When Docker Hub has had enough of that (`TOOMANYREQUESTS`), virtax asks again and again, and the start waits without a word. On a GitHub server it came after 45 set-ups in a row | `infra/image.sh` copies each image to the server's own registry once, and the demo and the kill-tests start from there. Cut off from Docker Hub, 11 of them [passed](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51947400210) (one job there is red for a last check of ours, which expected another error than virtax gives). `undo start` says what it waits for, and gives up after half an hour |
 
 ### And the code, attacked in turn
 

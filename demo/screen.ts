@@ -59,9 +59,9 @@ export interface Books { segments: Segment[]; effects: Effect[] }
 export const linesOf = (file: string): string[] | null => (existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : null);
 
 /** Serves a page, and at /state what `state` makes of the ledger as it was when the gateway last answered. */
-export function served(page: URL, ledger: () => Promise<Books>, state: (books: Books | null) => object): RequestListener {
+export function served<Read>(page: URL, ledger: () => Promise<Read>, state: (books: Read | null) => object): RequestListener {
   const html = readFileSync(page);
-  let books: Books | null = null, at = "";
+  let books: Read | null = null, at = "";
   return async (request, response) => {
     // Another website whose name leads here must not read what customers owe.
     const named = /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(request.headers.host ?? "");
