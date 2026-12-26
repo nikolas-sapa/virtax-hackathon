@@ -204,7 +204,7 @@ test("a machine of another image has the relay in it before its first checkpoint
   assert.equal(text("/etc/undo/relay.py"), "the relay");
   assert.equal(text("/etc/undo/site.pem"), "THE CERT");
   assert.equal(files(agent.id).get("/etc/undo/site.key")!.mode! & 0o777, 0o600);
-  assert.ok(ran.some((line) => /python3 --version root$/.test(line)), "the image was asked whether it can run it");
+  assert.ok(ran.some((line) => /python3 -c import http.client, http.server, ssl root$/.test(line)), "the image was asked whether it can run it");
   assert.ok(ran.some((line) => line.includes("nohup python3 /etc/undo/relay.py 10.64.255.200")), "and the relay was started");
   // The checkpoint of such a machine saves it with the relay inside: on a real virtax a copy of it runs the
   // relay again, which kill-test 6 does.
@@ -225,6 +225,7 @@ test("a machine of a group finds the others by name, and its relay takes what th
   const front = await controller.start({ name: "one", image, as: "front.internal" });
   assert.match(hosts(front.id), /^127\.0\.0\.2 a\.example b\.example front\.internal warehouse\.internal$/m);
   assert.ok(ran.some((line) => line.startsWith(front.id) && line.includes("relay.py 10.64.255.200 --group=front.internal,warehouse.internal ")));
+  assert.ok(ran.some((line) => line.startsWith(front.id) && line.includes("import http.client, http.server, ssl, sqlite3")), "its relay also needs sqlite3");
   assert.equal(store.ledger.segments.get(store.ledger.open.get(front.id)!)!.name, "front.internal");
 
   assert.doesNotMatch(hosts(agent.id), /internal/, "a machine that is in no group knows none of them");
@@ -743,6 +744,18 @@ test("clean waits for a capture's ticket to expire and then collects only the un
   await controller.clean();
   assert.equal((await client.point.list()).length, 2, "a live capture could still seal");
   store.run({ do: "open-gate", machine: agent.id, ticket: store.ledger.gated.get(agent.id)! });
-  await controller.clean();
+  const orphan = (await client.point.list()).map(({ id }): string => id).find((id) => id !== kept);
+  assert.deepEqual(await controller.clean(), { machines: [], checkpoints: [orphan] }, "and it says what it removed");
+  assert.deepEqual((await client.point.list()).map(({ id }) => id), [kept]);
+});
+
+test("a save whose machine is undone meanwhile leaves nothing in the pool", async (t) => {
+  const { client, controller, gateway, store, agent } = await setUp(t);
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  const kept = store.ledger.segments.get(checkpoint)!.point;
+  const slow = new Controller(client, gateway, { at(step) {
+    if (step === "checkpoint-captured") store.run({ do: "undo", machine: agent.id, checkpoint });
+  } });
+  await assert.rejects(slow.checkpoint(agent.id), /the gateway refused/);
   assert.deepEqual((await client.point.list()).map(({ id }) => id), [kept]);
 });

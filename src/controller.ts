@@ -168,11 +168,12 @@ export class Controller {
       await add("/etc/hosts", `${address} ${sites.join(" ")}\n`);
       return;
     }
-    // The relay is installed for every image, but it needs python3 to run. An image that has none is not
+    // The relay is installed for every image, but it needs python3 to run, with the modules that some images leave out.
+    // Without them it would end as it starts, and nobody would see that. An image that has none is not
     // guessed into: its programs are held the ordinary way, and the operator sees so here, at the start.
-    if (!(await this.#ran(id, ["python3", "--version"]))) {
-      if (inGroup) throw new Error(`machine ${id} has no python3, so it cannot run the relay, and no other machine of its group could reach it. Its image needs python3`);
-      console.error(`machine ${id} has no python3, so it cannot run the relay: its programs are held the ordinary way, and none of them is given a guess`);
+    if (!(await this.#ran(id, ["python3", "-c", `import http.client, http.server, ssl${inGroup ? ", sqlite3" : ""}`], 30_000))) {
+      if (inGroup) throw new Error(`machine ${id} has no python3 with http, ssl and sqlite3, so it cannot run the relay, and no other machine of its group could reach it. Its image needs them`);
+      console.error(`machine ${id} has no python3 with http and ssl, so it cannot run the relay: its programs are held the ordinary way, and none of them is given a guess`);
       for (const path of bundles) await add(path, ca);
       await add("/etc/hosts", `${address} ${sites.join(" ")}\n`);
       return;
@@ -380,8 +381,9 @@ export class Controller {
       const ticket = point.labels?.[TICKET];
       if (!ticket || !owner || !owners.has(owner) || recorded.has(point.id) ||
         gated.some((gate) => gate.ticket === ticket && gate.machine === owner)) continue;
+      // The ledger has no name for it, so it is said by virtax's own.
       await this.#soon(`removing orphan ${point.id}`, () => this.#client.point.remove(point))
-        .catch((error: unknown) => console.error(`${point.id} was not removed: ${(error as Error).message}`));
+        .then(() => void checkpoints.push(point.id), (error: unknown) => console.error(`${point.id} was not removed: ${(error as Error).message}`));
     }
     // Of a start that was cut short. One that is under way may lose its own, and is only slower then.
     for (const left of await this.#client.point.list({ labels: { [LABEL]: FIRST } })) {
@@ -488,9 +490,9 @@ export class Controller {
     if (!(await this.#ran(id, [CUT, ...addresses]))) console.error(`Connections from before the checkpoint may still be open in ${id}: the program that closes them did not succeed`);
   }
 
-  /** Runs `command` in the machine as root, and says whether it succeeded, in a few seconds at most. */
-  async #ran(id: Machine["id"], command: readonly string[]): Promise<boolean> {
-    const signal = AbortSignal.timeout(5_000);
+  /** Runs `command` in the machine as root, and says whether it succeeded, in a few seconds at most. What reads much from a new disk needs longer. */
+  async #ran(id: Machine["id"], command: readonly string[], patience = 5_000): Promise<boolean> {
+    const signal = AbortSignal.timeout(patience);
     const drop = async (stream: AsyncIterable<unknown>): Promise<void> => {
       for await (const _ of stream);
     };
