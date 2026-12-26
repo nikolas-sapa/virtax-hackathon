@@ -96,7 +96,7 @@ Now that it works on a real virtax, we can go further: [faster saves](https://gi
 - **A counter** asked the warehouse something before all this, and counts in its memory.
 
 A person says yes to all of it with one line. We kill the gateway when the first payment has arrived, and again after the bank has said no. Nobody runs a command. The shop, the warehouse and
-the bookkeeper go back, and the same processes go on with the truth. The counter is never touched: its longest pause was 59 ms.
+the bookkeeper go back, and the same processes go on with the truth. The counter keeps running: its longest pause was 59 ms.
 
 **How it is judged:** the shop, the warehouse and the bookkeeper also run without us, where everybody waits for the true answers. In the end the three must remember the same in both, and the
 bank and the courier must have written down the same. They do. Only the ids of the charges differ in the memories: a program keeps the one that we made up for a guess, all three the same one, and
@@ -149,10 +149,20 @@ stored, and removes it. The machine keeps what it shares with it. Nobody can go 
 | **Three orders on guesses, 9 saves** | 6.7 s (3.6 to 7.4) | **5.0 s** (4.6 to 5.9) |
 | The first save for a guess in each machine | 1.09 s | 0.43 s |
 | Each one after it | 0.17 s | 0.17 s |
-| The same three orders without a save for a guess | 0.5 s (0.4 to 0.7) | 0.8 s (0.7 to 0.9) |
 
-The last row is what we pay: the same work took a little longer in machines that had been saved once. We did not look into why. `undo start` also takes longer, by about the time of that first save, which we did not measure by
-itself. The two times ten runs were made on the same day, on other servers of the same kind, and those differ: the fastest run of all was one without it.
+On the same processors: with an EPYC 9V74 6.9 to 7.1 s became 4.9 to 5.4, with a Xeon 8573C 6.8 and 7.4 s became 5.5 to 5.9, and with an EPYC 9V45 6.1 and 6.2 s became 4.8. With an EPYC 7763, 4.8 s
+became 4.6 and 4.7, which is hardly a gain. The fastest run of all, 3.6 s, was one without it, on the only server of another cloud.
+
+**What we pay for it,** in medians of the same runs:
+
+| | Without it | With it |
+|---|---|---|
+| Room in virtax's pool, for the 12 machines of a run and their saves | 9.9 GiB | 12.0 GiB: about 180 MiB more for each machine, also for one that never gets a guess |
+| The same three orders without a save for a guess | 0.5 s (0.4 to 0.7) | 0.8 s (0.7 to 0.9) |
+| From the bank's no until all three programs answer again | 0.9 s (0.7 to 1.3) | 1.1 s (0.9 to 1.4) |
+| The same when all four go back | 1.2 s (0.9 to 1.6) | 1.3 s (1.1 to 1.6) |
+
+`undo start` also takes longer, by about the time of that first save. We did not measure that by itself, and did not look into why a machine that was saved once is a little slower.
 
 ## What it will not do
 

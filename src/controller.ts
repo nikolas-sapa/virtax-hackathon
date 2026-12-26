@@ -35,6 +35,8 @@ const SAVE_BYTES = 200 * 2 ** 20;
 const RESERVE_BYTES = 64 * 2 ** 30;
 /** The watcher leaves the last saves to the person, who needs one for each review. */
 const FOR_THE_PERSON = 3;
+/** Labels the save that is made at the start of a machine and removed at once. */
+const FIRST = "first-save";
 /** The label of a save that the watcher makes. */
 export const GUESS = "guess";
 
@@ -158,12 +160,13 @@ export class Controller {
 
   /** The first save of a machine stores all of its memory, and takes several times as long as each one after it, which stores
    *  what has changed. So we make one before any program waits for it, and remove it: the machine keeps what it shares with
-   *  it. Nobody can go back to this save, and the ledger does not know it. Without it all works, only slower. */
+   *  it. Nobody can go back to this save, and the ledger does not know it: a start that is killed here leaves it to `clean`.
+   *  Without it all works, only slower. */
   async #storeOnce(id: Machine["id"]): Promise<void> {
     const room = this.#room(await this.#pool());
     if (room !== undefined && room < 1 + FOR_THE_PERSON) return;
     this.#saving += 1;
-    const taken = this.#client.machine.capture(id, { labels: { [LABEL]: "point" } });
+    const taken = this.#client.machine.capture(id, { labels: { [LABEL]: FIRST } });
     try {
       await this.#soon(`saving ${id} for the first time`, async (signal) => this.#client.waitForReady(await taken, { signal }));
     } catch (error) {
@@ -172,7 +175,7 @@ export class Controller {
     await this.#soon("removing a save", async () => {
       const point = await taken.catch(() => undefined);
       if (point) await this.#client.point.remove(point);
-    }).catch((error: unknown) => console.error(`a save of ${id} that nobody needs may still be there: ${(error as Error).message}`));
+    }).catch((error: unknown) => console.error(`a save of ${id} that nobody needs may still be there: ${(error as Error).message}. \`undo clean\` removes it`));
     this.#saving -= 1;
   }
 
@@ -333,6 +336,10 @@ export class Controller {
       } catch (error) {
         console.error(`the save of ${id} was not removed: ${(error as Error).message}`);
       }
+    }
+    // Of a start that was cut short. One that is under way may lose its own, and is only slower then.
+    for (const left of await this.#client.point.list({ labels: { [LABEL]: FIRST } })) {
+      await this.#soon(`removing ${left.id}`, () => this.#client.point.remove(left)).catch((error: unknown) => console.error(`${left.id} was not removed: ${(error as Error).message}`));
     }
     return { machines: gone, checkpoints };
   }
