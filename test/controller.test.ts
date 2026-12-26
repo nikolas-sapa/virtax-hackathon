@@ -10,7 +10,7 @@ import { type TestContext, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { type MachineId, connect } from "virtax";
 import { control } from "virtax/testing";
-import { Controller, INSTEAD_OF } from "../src/controller.ts";
+import { Controller, INSTEAD_OF, NoImage } from "../src/controller.ts";
 import { operatorsDoor } from "../src/gateway.ts";
 import { operator } from "../src/operator.ts";
 import { Sender } from "../src/sender.ts";
@@ -672,7 +672,7 @@ test("an image that its registry does not give is not waited for in silence, and
   t.mock.method(client.disk, "get", async (disk: Parameters<typeof get>[0]) => ({ ...(await get(disk)), ready: false, waiting: "TOOMANYREQUESTS: You have reached your pull rate limit" }));
   t.mock.method(client.image, "oci", async (_: unknown, { signal }: { signal: AbortSignal }) => new Promise((_done, no) => signal.addEventListener("abort", () => no(signal.reason as Error))));
   const start = new Controller(client, gateway, { patience: 20, glance: 50 }).start({ name: "late", image: "docker.io/library/python:3.13" });
-  await assert.rejects(start, /virtax was not done with fetching docker\.io\/library\/python:3\.13 after 0\.6 s.*TOOMANYREQUESTS/);
+  await assert.rejects(start, (error: Error) => error instanceof NoImage && /virtax was not done with fetching docker\.io\/library\/python:3\.13 after 1\.8 s.*TOOMANYREQUESTS/.test(error.message));
   assert.equal(said.filter((line) => line === "docker.io/library/python:3.13 is not here yet: TOOMANYREQUESTS: You have reached your pull rate limit").length, 1, "it is said once, while one waits");
   assert.deepEqual({ disks: (await client.disk.list()).length, networks: (await client.network.list()).length, machines: (await client.machine.list()).length }, before);
 });

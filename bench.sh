@@ -52,6 +52,7 @@ histories() (
 # Sets the gateway up again when a test needs other routes, or other machines in a group, than the one before it.
 # It takes half a minute. Once it said nothing for 14, and nobody could see at what: then it is stopped, and this says so.
 routes=unknown
+all_under() { local each; for each in $(pgrep -P "$1"); do all_under "$each"; echo "$each"; done; } # PID: whatever it started
 set_up() { # TEST SECONDS
     local up left=$2 status=0
     (source killtests/routes.sh "$1"; exec infra/up.sh >"$RESULTS/up.said" 2>&1) & up=$!
@@ -60,8 +61,8 @@ set_up() { # TEST SECONDS
             echo "bench: setting up the gateway for $1 is not done after $2 s. What runs now:" >&2
             ps -eo pid,ppid,etimes,stat,wchan:20,args --forest | grep -vE '\[[a-z]' | cut -c1-200 >&2
             for unit in undo-watcher virtax-worker virtax-control; do sudo journalctl -u "$unit*" -n 40 --no-pager >&2; done
-            pkill -P "$up" || true
-            kill "$up" 2>/dev/null || true
+            # shellcheck disable=SC2046  # one word for each process. Some are root's
+            sudo kill $(all_under "$up") "$up" 2>/dev/null || true
             wait "$up" || true
             return 1
         fi

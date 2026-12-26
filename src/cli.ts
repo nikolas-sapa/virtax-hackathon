@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The operator's command line. Runs on the server, as a user who may open the gateway's socket.
 import { GiB, VirtaxError, connect } from "virtax";
-import { Controller } from "./controller.ts";
+import { Controller, NoImage } from "./controller.ts";
 import { operator } from "./operator.ts";
 import { atOnceAccount, leftAccount, line, shown, waitsAccount, word } from "./show.ts";
 
@@ -39,7 +39,7 @@ undo clean                           remove the machines and the saves whose his
 // What the gateway or virtax refuses is said in one line. Anything else is a fault of ours, and keeps its trace.
 process.once("uncaughtException", (error: Error & { code?: string; syscall?: string }) => {
   if (error.syscall === "connect") console.error(`undo: the gateway does not answer (${error.code}). Is it set up, and are you root? See infra/up.sh.`);
-  else console.error(error instanceof VirtaxError || error.message.startsWith("the gateway refused") ? `undo: ${error.message}` : error);
+  else console.error(error instanceof VirtaxError || error instanceof NoImage || error.message.startsWith("the gateway refused") ? `undo: ${error.message}` : error);
   process.exit(1);
 });
 

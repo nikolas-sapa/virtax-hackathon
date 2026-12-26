@@ -3,7 +3,7 @@
 // virtax and the ledger cannot change in one step, so the ledger always goes first and every step can be done
 // again: a controller killed anywhere is run again with the same words and finishes the work.
 import { setTimeout as sleep } from "node:timers/promises";
-import { type Client, type Device, type Machine, MiB, type OciImage, type OciPoint, type PointId } from "virtax";
+import { type Client, type Device, type Machine, MiB, type OciImage, type OciPoint, type PointId, VirtaxError } from "virtax";
 import type { Guest } from "./gateway.ts";
 import type { Effect, Segment } from "./ledger.ts";
 import type { Operator } from "./operator.ts";
@@ -27,8 +27,10 @@ const PATIENCE_MS = 20_000;
 /** While a slow disk is busy a save can need longer than that, and is not done sooner for being begun again. A person's
  *  is waited for this many times as long, and the watcher's twice as long at each new try, up to the same. */
 const SAVE_PATIENCE = 4;
-/** An image may be large, and come from far away: ten minutes. */
-const IMAGE_PATIENCE = 30;
+/** An image may be large, and come from far away: half an hour. */
+const IMAGE_PATIENCE = 90;
+/** An image did not come. Not a fault of ours. */
+export class NoImage extends Error {}
 /** Longer than any save is waited for: one that still runs must not lose its gate. */
 export const TAKE_OVER_MS = PATIENCE_MS * SAVE_PATIENCE + 10_000;
 /** What a save books of the storage pool. When the pool is full, a save never ends, and virtax says nothing: we look first. */
@@ -85,7 +87,8 @@ export class Controller {
       return await this.#soon(`fetching ${reference}`, (signal) => image.oci(disk, { signal }), this.#patience * IMAGE_PATIENCE);
     } catch (error) {
       await this.#soon("removing its disk", () => disks.remove(disk)).catch((left: unknown) => console.error(`the disk ${disk.id} may still be there: ${(left as Error).message}`));
-      throw why === undefined ? error : new Error(`${(error as Error).message}. The last that it said: ${why}`, { cause: error });
+      if (error instanceof VirtaxError) throw error;
+      throw new NoImage(`${(error as Error).message}${why === undefined ? "" : `. The last that it said: ${why}`}`, { cause: error });
     } finally {
       clearInterval(looking);
     }
