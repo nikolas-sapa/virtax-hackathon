@@ -119,5 +119,5 @@ export function spread(pick: number, results: string) {
   });
   /** How often each was put back. */
   const backs = (): number[] => MACHINES.map((name) => path(ledger, ledger.open.get(now[name])!).filter(({ insteadOf }) => insteadOf).length);
-  return { play, books, log, backs };
+  return { play, books, log, backs, ledger };
 }

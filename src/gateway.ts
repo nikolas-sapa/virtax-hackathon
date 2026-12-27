@@ -19,7 +19,7 @@ import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
 import { askAtOnce } from "./at-once.ts";
 import { type Group, HUB, groupDoor } from "./group.ts";
-import { type Code, type Command, type Effect, Refused, type Web, askedAtOnce, canStandIn, effectsOn, forTheMachine, groupNow, leftBehind, manifestOf, path, refusedAgain, toFinish, toRelease, toRewind, toSave, truthOf, waitsOn } from "./ledger.ts";
+import { type Code, type Command, type Effect, type Ledger, Refused, type Web, askedAtOnce, canStandIn, effectsOn, forTheMachine, groupNow, leftBehind, manifestOf, path, refusedAgain, toFinish, toRelease, toRewind, toSave, truthOf, waitsOn } from "./ledger.ts";
 import { Lines, hungUp } from "./lines.ts";
 import { type Routes, Sender, crashPoint, filled, idPlaces, matchesStatus, trueIds, verdict } from "./sender.ts";
 import { Store } from "./store.ts";
@@ -279,6 +279,13 @@ export interface Guest {
 const OPERATORS: ReadonlySet<string> = new Set(["begin", "close-gate", "open-gate", "seal", "bind", "restored", "undo", "commit", "settle", "pass", "refuse", "allow", "told"]);
 
 export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines = new Lines()): RequestListener {
+  // The watcher asks this 20 times a second, and it follows from the ledger alone: nothing new is there until an event is.
+  let guesses: { at: number; answer: object } | undefined;
+  const guessesNow = (ledger: Ledger): object => {
+    if (guesses?.at !== ledger.count)
+      guesses = { at: ledger.count, answer: { save: toSave(ledger), rewind: toRewind(ledger), finish: toFinish(ledger), gated: [...ledger.gated].map(([machine, ticket]) => ({ machine, ticket })) } };
+    return guesses.answer;
+  };
   return async (request, response) => {
     try {
       const body = (await read(request)).toString("utf8");
@@ -287,7 +294,7 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       if (request.method === "GET" && request.url === "/ledger") {
         return reply(response, 200, { segments: [...ledger.segments.values()], effects: [...ledger.effects.values()], messages: [...ledger.messages.values()].map(({ id, segment, to, web }) => ({ id, segment, to, method: web?.method, path: web?.path.replace(/\?.*/s, "") })), replies: [...ledger.replies.values()].map(({ id, segment, message }) => ({ id, segment, message })) });
       }
-      if (request.method === "GET" && request.url === "/guesses") return reply(response, 200, { save: toSave(ledger), rewind: toRewind(ledger), finish: toFinish(ledger), gated: [...ledger.gated].map(([machine, ticket]) => ({ machine, ticket })) });
+      if (request.method === "GET" && request.url === "/guesses") return reply(response, 200, guessesNow(ledger));
       if (request.method === "GET" && request.url === "/group") return reply(response, 200, { machines: groupNow(ledger), back: toRewind(ledger).filter(({ name }) => name !== undefined).length });
       const checkpoint = /^\/checkpoints\/(\w+)$/.exec(request.url ?? "")?.[1];
       if (request.method === "GET" && checkpoint) {
