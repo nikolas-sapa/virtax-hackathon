@@ -102,7 +102,7 @@ export function groupDoor(store: Store, group: Group, lines: Lines, { read, repl
     /** By key, its calls to a machine that was removed since. Said anew at each question: nothing of it is written down, for it
      *  follows from the ledger, also after this machine was put back. */
     const mute = (): { key: string; name: string }[] =>
-      waiting.size ? unanswerable(ledger, machine).filter(({ key }) => waiting.has(key)).map(({ key, to }) => ({ key, name: ledger.segments.get(to)!.name! })) : [];
+      waiting.size ? unanswerable(ledger, machine, waiting).map(({ key, to }) => ({ key, name: ledger.segments.get(to)!.name! })) : [];
     const now = (): string[] => (free(machine) ? toGive(ledger, machine).now.filter(wanted) : []);
     // Meanwhile a program may have called that this question does not name. Then the relay asks again, and names it.
     const old = (): boolean => (lacking.get(machine) ?? 0) >= poll;

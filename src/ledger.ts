@@ -538,12 +538,12 @@ export function toGive(ledger: Ledger, machine: string, all = overall(ledger)): 
  *  it: put back, it lacks what the ledger says it heard. So it says what it has, and is given the rest again. */
 export const heardOn = (ledger: Ledger, machine: string): string[] => path(ledger, openOf(ledger, machine).id).flatMap(({ heard }) => heard ?? []);
 
-/** What `machine` said to one that was removed since, and that nobody will ever answer. A reply from before that is given as any other. */
-export function unanswerable(ledger: Ledger, machine: string): Message[] {
+/** What `machine` said to one that was removed since, and that nobody will ever answer: all of it, or only what has one of these `keys`. A reply from before that is given as any other. */
+export function unanswerable(ledger: Ledger, machine: string, keys?: ReadonlySet<string>): Message[] {
   const latest = allLatest(ledger);
   if (![...latest.values()].some(({ state }) => state === "gone")) return [];
   const on = new Set(path(ledger, openOf(ledger, machine).id).map(({ id }) => id));
-  const mute = [...ledger.messages.values()].filter(({ segment, to }) => on.has(segment) && latest.get(to)!.state === "gone");
+  const mute = [...ledger.messages.values()].filter(({ key, segment, to }) => (keys === undefined || keys.has(key)) && on.has(segment) && latest.get(to)!.state === "gone");
   if (!mute.length) return [];
   const undone = fallen(ledger);
   const answered = new Set([...ledger.replies.values()].filter(({ segment }) => !undone.has(segment)).map(({ message }) => message));
@@ -970,6 +970,14 @@ export function evolve(ledger: Ledger, event: Event): void {
     for (const effect of ledger.effects.values())
       if (gone.has(effect.segment) && (effect.state === "held" || effect.state === "approved")) effect.state = "discarded";
   };
+  /** A removed machine never goes back, so nothing else would give up what it had built on a wrong guess. */
+  const giveUpRemoved = (): void => {
+    const latest = allLatest(ledger);
+    if (![...latest.values()].some(({ state }) => state === "gone")) return;
+    const wrong = fallen(ledger);
+    for (const effect of ledger.effects.values())
+      if ((effect.state === "held" || effect.state === "approved") && wrong.has(effect.segment) && latest.get(path(ledger, effect.segment)[0]!.id)!.state === "gone") effect.state = "discarded";
+  };
   switch (event.is) {
     case "begun":
       return start(event.segment, null, event.machine, event.name === undefined ? {} : { name: event.name });
@@ -1033,7 +1041,7 @@ export function evolve(ledger: Ledger, event: Event): void {
       ledger.open.delete(event.machine);
       ledger.gated.delete(event.machine);
       for (const effect of ledger.effects.values()) if (effect.segment === segment.id && effect.state === "held") effect.state = "discarded";
-      return;
+      return giveUpRemoved();
     }
     case "committed":
       giveUp(event.void);
@@ -1049,7 +1057,7 @@ export function evolve(ledger: Ledger, event: Event): void {
       effect.answer = event.answer;
       if (event.verdict !== undefined) effect.verdict = event.verdict;
       if (event.truth !== undefined) effect.truth = event.truth;
-      return;
+      return event.verdict === "wrong" ? giveUpRemoved() : undefined;
     }
     case "passed":
       ledger.effects.get(event.effect)!.passed = true;
@@ -1064,7 +1072,7 @@ export function evolve(ledger: Ledger, event: Event): void {
         sayNo(same, event.reason);
         same.no = effect.id;
       }
-      return;
+      return giveUpRemoved();
     }
     case "allowed":
       for (const id of event.effects) delete ledger.effects.get(id)!.always;

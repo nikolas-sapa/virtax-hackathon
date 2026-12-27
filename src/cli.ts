@@ -161,11 +161,11 @@ switch (verb) {
       while (at && at !== wrong.segment) at = parents.get(at);
       return at === wrong.segment;
     });
-    if (wrong && removed) {
-      console.error(`${wrong.id} was guessed wrong. Its machine was removed, so it does not go back. Every other machine that could have heard of it does. What it had asked for before that waits until you say that nobody has to be told: \`undo told ${wrong.id}\`.`);
-      process.exitCode = 1;
-    } else if (wrong && segments.some(({ id, parent, insteadOf }) => parent === wrong.segment && insteadOf !== undefined && path.some((on) => on.id === id))) {
+    if (wrong && segments.some(({ id, parent, insteadOf }) => parent === wrong.segment && insteadOf !== undefined && path.some((on) => on.id === id))) {
       console.error(`NOT all of it was sent. The machine went back to ${wrong.id}, which was guessed wrong, but no program has taken the true answer. What comes after it waits until you have seen to that, and say so: \`undo told ${wrong.id}\`.`);
+      process.exitCode = 1;
+    } else if (wrong && removed) {
+      console.error(`${wrong.id} was guessed wrong. Its machine was removed, so nobody can tell it. Every other machine that could have heard of it goes back. What it had asked for before that waits until you say so: \`undo told ${wrong.id}\`.`);
       process.exitCode = 1;
     } else if (wrong) {
       console.error(`${wrong.id} was guessed wrong. The machine goes back to the moment it asked, and gets the true answer${path.some(({ name }) => name !== undefined) ? ". Every other machine that could have heard of it goes back too" : ""}. What it asks for then needs a new review: see \`undo ls\`.`);

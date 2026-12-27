@@ -491,7 +491,7 @@ function history(seed: number, steps: number, fault: Fault): Tally {
     if (!effect) continue;
     const wrong = [...couldKnow.get(effect.segment)!].some((guess) => outcome.get(guess) === "wrong" && !neverGiven.has(guess));
     if (effect.segment === way.at(-1)) assert.ok((effect.state === "discarded" || effect.refused !== undefined) && !arrivals.has(effect.id), `${effect.id} was not saved, and is ${effect.state}`);
-    else if (wrong) assert.ok(!arrivals.has(effect.id), `${effect.id} left, and a removed machine had built it on something wrong`);
+    else if (wrong) assert.ok((effect.state === "discarded" || effect.state === "rejected") && !arrivals.has(effect.id), `${effect.id} is ${effect.state}, and a removed machine had built it on something wrong`);
     else assert.ok(effect.state === "sent" ? arrivals.get(effect.id) === 1 : effect.state === "rejected" && !arrivals.has(effect.id), `${effect.id} of a removed machine is ${effect.state} in the end`);
   }
   // Whatever arrived was asked for by a program that still remembers it: nothing real came from a history that was undone.
@@ -631,6 +631,27 @@ test("a machine that was removed leaves its group: what it had not saved is give
   refused({ do: "forget", machine: "alone" }, "wrong-state");
 });
 
+test("what a removed machine had built on another's guess is given up when that was wrong, and the ledger says so", () => {
+  for (const wrongFirst of [false, true]) {
+    const { ledger, run, save, commit, post, ask } = two();
+    const pay = ask("a", "pay", GUESS);
+    commit(save("a"));
+    post("a", "it is paid", "warehouse");
+    save("b");
+    const [approved, held] = [ask("b", "ship"), (commit(save("b")), ask("b", "write"))];
+    save("b");
+    const no = (): void => {
+      run({ do: "send", effect: pay });
+      run({ do: "settle", effect: pay, as: "rejected", answer: "402 {}", verdict: "wrong" });
+    };
+    if (wrongFirst) no();
+    run({ do: "forget", machine: "b" });
+    if (!wrongFirst) no();
+    assert.deepEqual([approved, held].map((id) => ledger.effects.get(id)!.state), ["discarded", "discarded"]);
+    assert.deepEqual(toRewind(ledger).map(({ machines }) => machines), [["a"]]);
+  }
+});
+
 test("a removed machine's guess was wrong: whoever heard of it goes back, and it does not", () => {
   const { ledger, run, refused, save, commit, post, ask } = two();
   const before = ask("a", "before");
@@ -655,7 +676,7 @@ test("a removed machine's guess was wrong: whoever heard of it goes back, and it
   assert.deepEqual(toRewind(ledger).map(({ machines }) => machines), [["b"]], "but who heard of it still goes back");
   run({ do: "send", effect: beside });
   run({ do: "settle", effect: beside, as: "sent", answer: "200 {}" });
-  assert.equal(ledger.effects.get(after)!.state, "held");
+  assert.equal(ledger.effects.get(after)!.state, "discarded", "and the ledger says so");
   assert.ok(!groupNow(ledger).some(({ gone }) => gone), "what was built on it can never be sent, and is not shown");
 });
 

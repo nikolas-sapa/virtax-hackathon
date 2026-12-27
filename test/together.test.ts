@@ -507,7 +507,7 @@ test("the guess of a machine that was removed since was wrong: the others go bac
   const { segment } = ledger.effects.get(pay)!;
   const { status, err } = await typed(all.socket)("commit", segment, manifestOf(ledger, segment));
   assert.equal(status, 1);
-  assert.match(err, new RegExp(`^${pay} was guessed wrong\\. Its machine was removed, so it does not go back\\. .*undo told ${pay}`));
+  assert.match(err, new RegExp(`^${pay} was guessed wrong\\. Its machine was removed, so nobody can tell it\\. .*undo told ${pay}`));
   await watch();
   for (const name of [WAREHOUSE, BOOKS] as const) assert.notEqual(now(name), first[name], `${name} went back`);
   assert.equal(now(COUNTER), first[COUNTER]);
