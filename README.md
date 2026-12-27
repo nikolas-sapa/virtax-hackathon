@@ -13,7 +13,19 @@ A virtax host service holds external actions such as payments and shipments for 
 
 It runs on [virtax](https://virtax.dev), which captures the memory and disks of running machines. We made it for virtax's holiday hackathon, December 2026.
 
-**Contents:** [What it can do](#what-it-can-do) · [See it](#see-it) · [Try it](#try-it) · [Numbers](#numbers) · [How it works](#how-it-works) · [How it is built](#how-it-is-built) · [What it promises](#what-it-promises) · [What is new](#what-is-new) · [Read more](#read-more)
+**Contents:** [In one minute](#the-project-in-one-minute) · [What it can do](#what-it-can-do) · [See it](#see-it) · [Try it](#try-it) · [Numbers](#numbers) · [How it works](#how-it-works) · [How it is built](#how-it-is-built) · [What it promises](#what-it-promises) · [What is new](#what-is-new) · [Read more](#read-more)
+
+## The project in one minute
+
+**The problem.** You cannot fully trust an AI agent with real actions, because a payment or an e-mail cannot be taken back. If a person has to approve each one first, the agent stands still and waits.
+
+**What we built.** The agent works in a virtax machine whose only way out is our gateway. The gateway holds its payments and orders, saves the running machine, and answers with a guess, such as "paid". The agent goes on at once, and nothing has left yet.
+
+**When a guess was wrong.** The bank says no, and by then the agent has told other machines. The gateway knows who heard from whom. Every machine that could have heard of the mistake goes back to just before it did, with its files, its running programs and its memory, the AI's included. The others never stop. Then the agent hears the truth, and carries on.
+
+**Why it is hard.** The machines and the outside world must still agree when something crashes half-way. We checked 100,000 random histories with 525,454 simulated crashes, and no promise was broken. On a real virtax we also kill the gateway and the undo at every step that matters.
+
+**Who can use it.** Programs that call websites over HTTP or HTTPS, without changing them: Claude Code, `curl`, Python, Node. A person says once which requests may get a guess.
 
 ## What it can do
 
