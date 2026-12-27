@@ -27,6 +27,9 @@ export interface Route {
    *  "POST /v1/ask", go out at once and get their true answer. A hole in "nothing leaves", so only whoever sets up the
    *  gateway can make it, and whatever else is asked of that website is refused. */
   readonly atOnce?: readonly string[];
+  /** Lets an agent ask its model's company to act for it, such as to open a page. Nobody says yes to that, and no undo takes
+   *  it back. Left out, a question to `POST /v1/messages` that does is refused: see src/outside-tools.ts. */
+  readonly outsideTools?: boolean;
 }
 export type Routes = Readonly<Record<string, Route>>;
 /** The header with the route's token, which the agent's machine never has. */

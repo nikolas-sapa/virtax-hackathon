@@ -7,7 +7,7 @@ A shop hears “paid” and tells a warehouse to ship. Then the bank declines th
 
 A virtax host service holds external actions such as payments and shipments for approval. On configured routes it saves the VM and gives the program a predicted answer so work can continue. If reality differs, the same process hears the actual answer after rollback.
 
-**What crosses the boundary?** Group members exchange messages through the gateway while they work. Explicitly allowed requests such as model calls go out immediately and can expose data or trigger tools. Undo cannot retract them or any action already sent. [Security and limits](docs/18-security.md#the-hole-for-an-agents-model)
+**What crosses the boundary?** Group members exchange messages through the gateway while they work. Explicitly allowed requests such as model calls go out immediately and can expose data. A question to Claude (`POST /v1/messages`) that asks Anthropic itself to act, such as to open a page, is refused. Undo cannot retract what went out, nor any action already sent. [Security and limits](docs/18-security.md#the-hole-for-an-agents-model)
 
 ![The demo with four machines, at the moment when the bank refuses the helmet. The shop has gone back, the warehouse and the workshop are going back, and the buyer, who could not have heard of it, keeps running.](docs/spread.jpg)
 
@@ -254,7 +254,7 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 - What was sent stays sent. If the third of five fails, two have left and the rest wait for you.
 - **A receiver's "no" blocks everything behind it** until you say `undo pass`, unless the program has already heard it.
 - "Could have heard" is more than "heard". We follow machines, not thoughts: whoever a mistaken machine has answered since goes back too, also if it was about something else. And machines hear each other only over HTTPS through the gateway.
-- What an agent writes to its own model has left, also from a history that is undone. The model's company can read it, and [can act on it](docs/18-security.md#the-hole-for-an-agents-model).
+- What an agent writes to its own model has left, also from a history that is undone. The model's company can read it. We refuse a question to Claude, `POST /v1/messages`, that asks Anthropic to [act for the agent](docs/18-security.md#the-hole-for-an-agents-model), such as to open a page.
 - Only what goes through the gateway is held. That is HTTP and HTTPS, not a mail server or a database outside the machine.
 - Each guess is a save, and our storage pool of 60 GiB has room for about 150. Longer work needs a larger one. `undo clean` reclaims obsolete histories and abandoned captures with expired tickets. Active histories still need storage.
 - Real AI models have done four jobs only, all ours: this shop, in five runs, [three refunds](docs/16-numbers.md#the-memory-of-an-ai-agent-goes-back), in twelve, [a job with traps](docs/16-numbers.md#a-job-with-traps), in thirteen, and [the shop with four machines](docs/19-a-belief-that-spread.md#a-person-picks), in one. That says little of how they do elsewhere.

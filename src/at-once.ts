@@ -3,19 +3,24 @@
 //
 // This is a hole in "nothing leaves until a person commits". What is asked here has left, also when it was asked on a
 // history that is undone. So only the requests that the route names go out (`Route.atOnce`), each is written down
-// before its first byte does, and `undo review` says how many there were. The credential is added here: the machine
+// before its first byte does, and `undo review` says how many there were. A question to the Claude API that asks the company
+// itself to act, such as to open a page, is refused. The credential is added here: the machine
 // never has it.
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import https from "node:https";
 import { pipeline } from "node:stream/promises";
 import { Refused, type Web } from "./ledger.ts";
+import { leavesPastUs } from "./outside-tools.ts";
 import { type Route, credential, crashPoint } from "./sender.ts";
+import { shown } from "./show.ts";
 import type { Store } from "./store.ts";
 
 /** Longer than an agent's whole conversation. It is in our memory until it is answered, so a machine may have only so many
  *  under way. */
 const LARGEST = 8 * 1024 * 1024;
 export const UNDER_WAY = 16;
+/** Where the Claude API takes questions: those are read before they leave, see src/outside-tools.ts. */
+const QUESTIONS = "/v1/messages";
 const underWay = new Map<string, number>();
 /** A model can think for minutes before it says anything. */
 const SILENCE_MS = 15 * 60_000;
@@ -41,9 +46,20 @@ export async function askAtOnce(store: Store, site: string, route: Route, machin
     const body = await read(request, LARGEST);
     // It hung up already: nobody would hear the answer.
     if (request.socket.destroyed) return;
+    let headers = web.headers;
+    if (url.pathname === QUESTIONS && !route.outsideTools) {
+      const leaves = leavesPastUs(body);
+      if (leaves !== undefined) {
+        console.error(`${machine} asked ${site} for what would leave past us: ${shown(leaves)}. It was refused`);
+        return reply(response, 403, { error: "not-allowed", message: `${site} may only be asked for what stays between the two of you, and this has ${leaves}` });
+      }
+      // As we have read it, so that nobody reads it in another way.
+      const { "content-encoding": _, ...others } = headers;
+      headers = { ...others, "content-type": "application/json" };
+    }
     store.run({ do: "ask-at-once", machine, what: `${web.method} ${site}${url.pathname}` });
     crashPoint("after-asked-at-once");
-    await passOn(url, site, web.method, { ...web.headers, ...credential(route) }, body, response, reply);
+    await passOn(url, site, web.method, { ...headers, ...credential(route) }, body, response, reply);
   } finally {
     const left = underWay.get(machine)! - 1;
     if (left) underWay.set(machine, left);
