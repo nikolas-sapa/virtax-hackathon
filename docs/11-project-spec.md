@@ -37,6 +37,8 @@ Two more, for [machines that talk to each other](19-a-belief-that-spread.md):
 10. When a guess was wrong, every machine that could have heard of it goes back to just before it first could. The others
     keep running.
 
+A machine of a group that was removed is out of it once a person says so, with `undo forget`: [what that means](19-a-belief-that-spread.md#a-machine-that-was-removed). None of the ten changes with it.
+
 `test/histories.test.ts` checks these after every step of random histories, and `test/group.test.ts` does for groups.
 
 ## How it works

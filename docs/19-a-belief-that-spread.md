@@ -51,6 +51,20 @@ undo commit cp_4 eff_3 cp_12 eff_9
 That is one yes for all of it. It is written down in one step before anything is sent, and all of it is refused if any part would release anything but what was shown.
 The order does not matter: what is built on a guess leaves after that guess is confirmed. Something that a machine asked for after its last save is named, and has to be saved first.
 
+### A machine that was removed
+
+Somebody removes a machine of the group with `vx machine remove`. We still count it, for a machine that virtax does not show for a moment is not gone. So a person says it: `undo forget MACHINE`. It is refused
+while virtax still has the machine. It is one step in the ledger, and from then on:
+
+- **What it had not saved is given up.** Nobody could review it any more, so it is never sent.
+- **What it had saved can still be sent.** The review shows it as "removed since then" until a person has said yes to it.
+- **Its guesses still count.** If one was wrong, every other machine that could have heard of it goes back. What it had built on that guess itself never leaves.
+- **Whoever waits for its answer gets a 502** that says so. It may have done what it was asked, so check before asking again.
+- **Its name is free.** Another machine can be started under it, and hears nothing that was meant for the first one.
+- **Its saves go** with the next `undo clean`.
+
+The random histories remove machines at any moment, and [kill-test 13](../killtests/13-a-group.sh) does it once on a real virtax.
+
 ## Five ways it broke
 
 We attacked the first version of these rules before writing any code. It broke in five ways. Each fault is
@@ -207,7 +221,7 @@ The numbers are in [`15-a-person-picks.json`](bench/15-a-person-picks.json).
 - **One server.** The ledger is a file on it.
 - **Passwords between the machines are written down.** A program may ask another for a password or a cookie, as it would without us, so these are passed on, and kept in the
   ledger with the rest of the message, or it could not be given again after a crash. Only root on the server can read that file, and no command shows them.
-- **A machine that is lost is not replaced.** Its name belongs to it for good. Only a rewind puts another in its place.
+- **A machine that is lost is not replaced by itself.** Only a rewind puts another in its place. A person says [that it is gone](#a-machine-that-was-removed), and can then start another under its name.
 - **An answer can be lost, and then the one who waits is told so,** with a 502: when it is larger than 256 KiB, or the gateway keeps 16 MiB of what this machine said and asked.
   The program that gave it is not asked again.
 - **Relay restart.** Before invoking a local program, the relay commits a claim in `/etc/undo/inbox.sqlite` on the guest disk. A completed answer can be replayed until the gateway acknowledges it. Afterward the relay retains only the message ID. A crash between the claim and the stored answer returns HTTP 502 with an unknown outcome. Reconcile before retrying. If the disk refuses the claim, the program is not called, and the caller gets the same 502. If it refuses only the answer, the answer is given all the same. This covers the same message on the same guest history. A new request has its own ID, and a rewind restores the inbox with the application. Protect guest snapshots because pending answers may contain cookies or other credentials.
