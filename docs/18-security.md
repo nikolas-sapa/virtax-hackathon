@@ -45,17 +45,18 @@ other servers. That would leave past our gateway, and nobody would have said yes
 | A tool that the program does not run itself, in the list, added in the middle of a conversation, or kept from before a compaction | `web_fetch`, `web_search`, `code_execution`, `mcp_toolset` |
 | Somebody's server | `mcp_servers` |
 | A picture or a document that is an address, for Anthropic would open it | `"source": {"type": "url"}` |
+| A use of such a tool in the conversation so far, for Anthropic might go on with it | `server_tool_use` |
 | Anything that we do not know | a new field, a new kind of tool |
+| A field that is there twice, for it could mean one thing to us and another to Anthropic | `"tools": […], "tools": []` |
 
-It sends what it has read, and not what came: a question that names its tools twice cannot mean one thing to us and another to Anthropic. What Claude Code 2.1.358 sends, seen on a Mac, passes unchanged, byte
-for byte. Its own search of the web uses such a tool, so that is refused: the agent hears why, and goes on. `outsideTools = true` on the route lets all of it through. Every kind is tried in [a test](../test/outside-tools.test.ts), and four on a real virtax in
+What passes goes out as it came, byte for byte. What Claude Code 2.1.358 sends, seen on a Mac, passes. Its own search of the web uses such a tool, so that is refused: the agent hears why, and goes on. `outsideTools = true` on the route lets all of it through. Each row is tried in [a test](../test/outside-tools.test.ts), and four on a real virtax in
 [kill-test 10](../killtests/10-agent-memory.sh).
 
 **What does not hold there:**
 
 - What the agent writes to its model has left. No undo takes it back, and it can hold anything that the agent has read, the ids that
   we made up included.
-- **We read questions to the Claude API only**, `POST /v1/messages`. On a route to another company's model, or to another path, the company may act for the agent.
+- **We read questions to `POST /v1/messages` only**, where the Claude API takes them one by one. On a route to another company's model, or to another path, the company may act for the agent.
 - It costs money, and only the company's own spending limit stops that.
 
 ## Machines that talk to each other
