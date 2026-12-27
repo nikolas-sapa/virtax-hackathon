@@ -96,6 +96,19 @@ test("a run whose machines are not there yet shows nothing of an earlier one", (
   assert.deepEqual(cells(story), ["- | - | - | -", "- | - | - | -", "- | - | - | -"]);
 });
 
+test("a machine that was removed is called that, and the next one under its name shows nothing of it", (t) => {
+  const home = folder(t);
+  const { play, books } = spread(2, home);
+  for (const _ of play());
+  const at = books(), first = at.segments.find(({ name }) => name?.startsWith("buyer"))!;
+  const segments = at.segments.map((segment) => (segment.machine === first.machine && segment.state === "open" ? { ...segment, state: "gone" as const } : segment));
+  const removed = stateOf(home)({ ...at, segments });
+  assert.deepEqual([removed.columns[2]!.now, removed.columns[2]!.reached, removed.phase], ["removed", false, "done"]);
+  const next = stateOf(home)({ ...at, segments: [...segments, { id: "cp_999", parent: null, machine: "buyer-2", state: "open", name: first.name! }] });
+  assert.equal(next.columns[2]!.now, "running");
+  assert.ok(next.lines.every(({ cells }) => cells[2] === null));
+});
+
 test("the page is served with its state, and what an AI writes reaches it only as data", async (t) => {
   const home = folder(t);
   const { play, books } = spread(2, home);

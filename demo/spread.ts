@@ -27,8 +27,8 @@ export interface Belief {
 }
 export interface Column {
   name: Name;
-  /** `gone`: undone, and the one that takes its place does not run yet. */
-  now: "running" | "saving" | "going back" | "gone";
+  /** `gone`: undone, and the one that takes its place does not run yet. `removed`: by somebody, and none takes its place. */
+  now: "running" | "saving" | "going back" | "gone" | "removed";
   /** It could have heard of the payment that the bank will refuse. */
   reached: boolean;
   /** How often it went back, and ran again. */
@@ -79,7 +79,8 @@ export function story(books: Books, hosts: Partial<Record<Name, string>>, log: r
 
   const all = [...ledger.segments.values()];
   const lineOf = (name: Name): Segment[] => {
-    const first = all.find((segment) => hosts[name] !== undefined && segment.name === hosts[name]);
+    // One that was removed may have had the name before.
+    const first = all.findLast((segment) => hosts[name] !== undefined && segment.name === hosts[name]);
     const latest = first && all.findLast(({ id }) => path(ledger, id)[0] === first);
     return latest ? path(ledger, latest.id) : [];
   };
@@ -104,7 +105,7 @@ export function story(books: Books, hosts: Partial<Record<Name, string>>, log: r
     const gone = last?.state === "void" || put.some(({ restored }) => !restored);
     return {
       name,
-      now: gone ? "gone" : really.has(host) ? "going back" : last && books.save.includes(last.machine) ? "saving" : "running",
+      now: last?.state === "gone" ? "removed" : gone ? "gone" : really.has(host) ? "going back" : last && books.save.includes(last.machine) ? "saving" : "running",
       reached: owed.has(host) || gone,
       backs: put.filter(({ restored }) => restored).length,
     };
