@@ -39,7 +39,7 @@ const STATUS: Record<Code, number> = {
   // 503: ask again. A machine just started from a point runs for a moment before it is bound to its history.
   "unknown-machine": 503, "gate-closed": 503,
   "not-found": 404, "key-reused": 422, "already-left": 409,
-  "too-much": 429, "too-large": 413, "half-read": 409, "below-commit": 409, "gate-open": 409, "wrong-state": 409, "manifest-changed": 409, "not-an-ancestor": 409, "save-first": 409,
+  "too-much": 429, "too-large": 413, "half-read": 409, "below-commit": 409, "gate-open": 409, "wrong-state": 409, "manifest-changed": 409, gone: 502, "not-an-ancestor": 409, "save-first": 409,
 };
 
 const reply = (response: ServerResponse, status: number, body: unknown, more?: Readonly<Record<string, string>>): void => {
@@ -276,7 +276,7 @@ export interface Guest {
 
 /** What the operator may ask for. `ask`, `ask-at-once`, `send`, `retry` and `recover` are the gateway's own. `told` says the
  *  program has the truth in its hands: a person who has seen to that, or who accepts the loss, says so. */
-const OPERATORS: ReadonlySet<string> = new Set(["begin", "close-gate", "open-gate", "seal", "bind", "restored", "undo", "commit", "settle", "pass", "refuse", "allow", "told"]);
+const OPERATORS: ReadonlySet<string> = new Set(["begin", "close-gate", "open-gate", "seal", "bind", "restored", "undo", "forget", "commit", "settle", "pass", "refuse", "allow", "told"]);
 
 export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines = new Lines()): RequestListener {
   // The watcher asks this 20 times a second, and it follows from the ledger alone: nothing new is there until an event is.

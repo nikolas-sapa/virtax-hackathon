@@ -411,6 +411,33 @@ test("a machine that was put back is found under the same name, and is given aga
   assert.equal(arrived[WAREHOUSE].length, 3, "the ambiguous call was never repeated");
 });
 
+test("who waits for a machine that is removed hears so, and another one can take its name", { skip }, async (t) => {
+  let hangs = true;
+  const { call, operate, arrived, running, startRelay, become, die, ended, up } = await setUp(t, { [WAREHOUSE]: (_, response) => void (hangs || response.end("packed")) });
+  const answer = call(FRONT, WAREHOUSE, { body: "pack it" });
+  await until("the program is called", () => arrived[WAREHOUSE].length === 1);
+  running[WAREHOUSE]!.kill("SIGKILL");
+  await operate.run({ do: "forget", machine: "b" });
+  const lost = await answer;
+  assert.equal(lost.status, 502);
+  assert.deepEqual(JSON.parse(String(lost.body)), { error: "gone", message: `${WAREHOUSE} was removed: outcome unknown, check before retrying` });
+  const none = await call(FRONT, WAREHOUSE, { body: "and this" });
+  assert.deepEqual([none.status, JSON.parse(String(none.body))], [502, { error: "gone", message: `${WAREHOUSE} was removed` }]);
+  assert.equal((await operate.ledger()).messages.length, 1, "nobody was there to say it to");
+
+  // The gateway remembers it.
+  die();
+  await ended();
+  await up();
+  assert.equal((await call(FRONT, WAREHOUSE, { body: "still?" })).status, 502);
+  hangs = false;
+  await operate.run({ do: "begin", machine: "c", name: WAREHOUSE });
+  become(WAREHOUSE, "c");
+  await startRelay(WAREHOUSE);
+  assert.equal(String((await call(FRONT, WAREHOUSE, { body: "hello" })).body), "packed");
+  assert.deepEqual(arrived[WAREHOUSE].map(({ body }) => String(body)), ["pack it", "hello"], "the new one is asked nothing that was for the old one");
+});
+
 test("a program that hangs up is owed nothing, and what it said is still heard", { skip }, async (t) => {
   let answer: (() => void) | undefined;
   const { call, operate, arrived } = await setUp(t, { [WAREHOUSE]: (_, response) => void (answer = () => response.end("packed")) });

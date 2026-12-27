@@ -169,6 +169,7 @@
     }[phase];
   }
   function stateOf({ now, reached, backs }, someWent, phase) {
+    if (now === "removed") return ["Removed", ""];
     if (now === "gone" || now === "going back") return ["Goes back", "false"];
     if (reached) return ["Could have heard of it", "false"];
     if (now === "saving") return ["Is being saved, and waits", ""];

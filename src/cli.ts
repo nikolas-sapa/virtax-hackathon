@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The operator's command line. Runs on the server, as a user who may open the gateway's socket.
 import { GiB, VirtaxError, connect } from "virtax";
-import { Controller, NoImage } from "./controller.ts";
+import { Controller, NoImage, StillThere } from "./controller.ts";
 import { operator } from "./operator.ts";
 import { atOnceAccount, leftAccount, line, shown, waitsAccount, word } from "./show.ts";
 
@@ -33,13 +33,15 @@ undo settle EFFECT sent|rejected [TRUE_ID…|ANSWER]
 undo told EFFECT                      say the program that asked has the true answer in its hands, so the
                                       effects a wrong guess stopped may go on
 undo pass EFFECT                     let the effects after a rejected one go on without it
-undo clean                           remove the machines and the saves whose history is over: undone, or on a
-                                     branch that lost`;
+undo forget MACHINE                  say that a machine of the group was removed, and does not come back. What it
+                                     had not saved is given up, its name is free, and nobody waits for it
+undo clean                           remove the machines and the saves whose history is over: undone, on a branch
+                                     that lost, or of a machine that was forgotten`;
 
 // What the gateway or virtax refuses is said in one line. Anything else is a fault of ours, and keeps its trace.
 process.once("uncaughtException", (error: Error & { code?: string; syscall?: string }) => {
   if (error.syscall === "connect") console.error(`undo: the gateway does not answer (${error.code}). Is it set up, and are you root? See infra/up.sh.`);
-  else console.error(error instanceof VirtaxError || error instanceof NoImage || error.message.startsWith("the gateway refused") ? `undo: ${error.message}` : error);
+  else console.error(error instanceof VirtaxError || error instanceof NoImage || error instanceof StillThere || error.message.startsWith("the gateway refused") ? `undo: ${error.message}` : error);
   process.exit(1);
 });
 
@@ -103,8 +105,8 @@ switch (verb) {
         break;
       }
       if (!all.length) console.log("  no machine is in a group");
-      for (const { name, machine, checkpoint, releases, unsaved, atOnce, refusedAgain, waits } of all) {
-        console.log(`${name}  ${machine}  ${checkpoint ?? "not saved yet"}\n${releases.map(line).join("\n") || "  nothing"}`);
+      for (const { name, machine, checkpoint, releases, unsaved, atOnce, refusedAgain, waits, gone } of all) {
+        console.log(`${name}  ${machine}  ${checkpoint ?? "not saved yet"}${gone ? "  removed since then" : ""}\n${releases.map(line).join("\n") || "  nothing"}`);
         if (waits.length) console.log(waitsAccount(waits));
         if (Object.keys(atOnce).length) console.log(atOnceAccount(atOnce));
         if (refusedAgain.length) console.log(`  Refused by itself, because a person had said always to the same request:\n${refusedAgain.map(line).join("\n")}`);
@@ -152,8 +154,18 @@ switch (verb) {
     // What a person refused stops nothing here: a commit of what was built on it is not taken.
     const wrong = released.find((effect) => effect.refused === undefined && effect.verdict === "wrong" && !effect.told);
     // It went back to there once already, and what was asked since is what we have just committed.
+    // Its machine may have been removed since. That is where its history ends, so the way to there leads over this one.
+    const parents = new Map(segments.map(({ id, parent }) => [id, parent]));
+    const removed = wrong && segments.some(({ id, state }) => {
+      let at: string | null | undefined = state === "gone" ? id : null;
+      while (at && at !== wrong.segment) at = parents.get(at);
+      return at === wrong.segment;
+    });
     if (wrong && segments.some(({ id, parent, insteadOf }) => parent === wrong.segment && insteadOf !== undefined && path.some((on) => on.id === id))) {
       console.error(`NOT all of it was sent. The machine went back to ${wrong.id}, which was guessed wrong, but no program has taken the true answer. What comes after it waits until you have seen to that, and say so: \`undo told ${wrong.id}\`.`);
+      process.exitCode = 1;
+    } else if (wrong && removed) {
+      console.error(`${wrong.id} was guessed wrong. Its machine was removed, so nobody can tell it. Every other machine that could have heard of it goes back. What it had asked for before that waits until you say so: \`undo told ${wrong.id}\`.`);
       process.exitCode = 1;
     } else if (wrong) {
       console.error(`${wrong.id} was guessed wrong. The machine goes back to the moment it asked, and gets the true answer${path.some(({ name }) => name !== undefined) ? ". Every other machine that could have heard of it goes back too" : ""}. What it asks for then needs a new review: see \`undo ls\`.`);
@@ -212,6 +224,13 @@ switch (verb) {
   case "told":
     await gateway.run({ do: "told", effect: need(0) });
     break;
+  case "forget": {
+    const machine = need(0);
+    const { name, lost } = await withMachines((c) => c.forget(machine));
+    console.error(`${name} is out of the group, and another machine can be started under that name.${lost.length ? ` It had not saved ${lost.join(", ")}: given up, and never sent.` : ""}`);
+    if ((await gateway.group()).machines.some((each) => each.machine === machine)) console.error("What it had saved can still be sent: undo review --group");
+    break;
+  }
   case "clean": {
     const { machines, checkpoints } = await withMachines((c) => c.clean());
     for (const id of [...machines, ...checkpoints]) console.log(id);

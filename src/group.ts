@@ -11,7 +11,7 @@
 // brings a new guess waits for the save, so if the save waited for the reply, neither would ever come (src/lines.ts).
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { isUtf8 } from "node:buffer";
-import { type Command, type Event, type Ledger, Refused, heardOn, path, toGive } from "./ledger.ts";
+import { type Command, type Event, type Ledger, Refused, heardOn, path, toGive, unanswerable } from "./ledger.ts";
 import { type Lines, hungUp } from "./lines.ts";
 import { webOf } from "./gateway.ts";
 import type { Store } from "./store.ts";
@@ -99,15 +99,23 @@ export function groupDoor(store: Store, group: Group, lines: Lines, { read, repl
       const done = new Set([...ledger.replies.values()].filter(({ segment }) => on.has(segment)).map(({ message }) => message));
       return lacks.filter((what) => !done.has(what));
     };
+    /** By key, its calls to a machine that was removed since. Said anew at each question: nothing of it is written down, for it
+     *  follows from the ledger, also after this machine was put back. */
+    const mute = (): { key: string; name: string }[] =>
+      waiting.size ? unanswerable(ledger, machine, waiting).map(({ key, to }) => ({ key, name: ledger.segments.get(to)!.name! })) : [];
     const now = (): string[] => (free(machine) ? toGive(ledger, machine).now.filter(wanted) : []);
     // Meanwhile a program may have called that this question does not name. Then the relay asks again, and names it.
     const old = (): boolean => (lacking.get(machine) ?? 0) >= poll;
-    await lines.until(() => hungUp(request.socket) || !isOpen(machine) || old() || missing().length > 0 || now().length > 0, MS.wait);
+    await lines.until(() => hungUp(request.socket) || !isOpen(machine) || old() || missing().length > 0 || now().length > 0 || mute().length > 0, MS.wait);
     if (hungUp(request.socket)) return;
     if (!isOpen(machine)) throw new Refused("unknown-machine", "this machine has no open history");
     for (const what of now()) store.run({ do: "give", machine, what });
     crashPoint("after-given");
-    const messages: object[] = [], replies: object[] = [];
+    const messages: object[] = [];
+    const replies: object[] = mute().map(({ key, name }) => ({
+      key, status: 502, headers: [["Content-Type", "application/json"]], binary: false,
+      body: JSON.stringify({ error: "gone", message: `${name} was removed: outcome unknown, check before retrying` }),
+    }));
     let size = 0;
     for (const what of missing()) {
       const answer = ledger.replies.get(what);
