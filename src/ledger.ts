@@ -429,14 +429,32 @@ function past(ledger: Ledger, segment: string): Set<string> {
  *  went through as guessed, or when a person says that it needs no rewind. */
 const isOpen = ({ guess, heard, state, verdict }: Effect): boolean => guess !== undefined && !heard && !(state === "sent" && verdict !== "wrong");
 
+/** What follows from the whole ledger, each found out once and only when it is needed, for whoever looks at many machines. It is
+ *  right only until the next event. */
+interface Overall {
+  /** Every guess that is not confirmed and that its machine went on with, and the segment in which it did. */
+  open(): readonly (readonly [guess: string, line: string])[];
+  fallen(): ReadonlySet<string>;
+}
+function overall(ledger: Ledger): Overall {
+  let open: (readonly [string, string])[] | undefined, gone: Set<string> | undefined;
+  return {
+    open: () => {
+      if (open) return open;
+      const next = allWentOn(ledger);
+      return (open = [...ledger.effects.values()].flatMap((effect) => {
+        const line = isOpen(effect) ? next(effect) : undefined;
+        return line ? [[effect.id, line.id] as const] : [];
+      }));
+    },
+    fallen: () => (gone ??= fallen(ledger)),
+  };
+}
+
 /** The guesses that what happens in `segment` could be built on, and that are not confirmed, whichever machine got them. */
-export function dependsOn(ledger: Ledger, segment: string): Set<string> {
-  const before = past(ledger, segment), next = allWentOn(ledger);
-  const on = [...ledger.effects.values()].filter((effect) => {
-    const line = isOpen(effect) ? next(effect) : undefined;
-    return line !== undefined && before.has(line.id);
-  });
-  return new Set(on.map(({ id }) => id));
+export function dependsOn(ledger: Ledger, segment: string, { open } = overall(ledger)): Set<string> {
+  const before = past(ledger, segment);
+  return new Set(open().filter(([, line]) => before.has(line)).map(([guess]) => guess));
 }
 
 /** Every segment that is undone or must be: what went on from a wrong guess, what is below that, and whatever heard of one of these. */
@@ -458,9 +476,8 @@ function fallen(ledger: Ledger): Set<string> {
 
 /** What `machine` has yet to be given: every message for it, and every reply to one of its own, that it has not heard on the
  *  history it is on, and whose sender was not undone. Nobody has to ask for it again: it follows from the ledger.
- *  `now` can be given as it is. `withSave` brings a guess that the machine does not depend on yet, so it comes with a seal.
- *  `allFallen`: for whoever asks this of many machines, so that it is found out once. */
-export function toGive(ledger: Ledger, machine: string, allFallen = (): Set<string> => fallen(ledger)): { now: string[]; withSave: string[] } {
+ *  `now` can be given as it is. `withSave` brings a guess that the machine does not depend on yet, so it comes with a seal. */
+export function toGive(ledger: Ledger, machine: string, all = overall(ledger)): { now: string[]; withSave: string[] } {
   const none = { now: [], withSave: [] };
   const open = ledger.open.get(machine);
   const first = open === undefined ? undefined : memberOf(ledger, open);
@@ -473,13 +490,13 @@ export function toGive(ledger: Ledger, machine: string, allFallen = (): Set<stri
     ...[...ledger.replies.values()].filter(({ message }) => on.has(ledger.messages.get(message)!.segment)),
   ].filter(({ id }) => !heard.has(id));
   if (!unheard.length) return none;
-  const gone = allFallen();
+  const gone = all.fallen();
   // It is about to go back, and will be given this after that.
   if (gone.has(open)) return none;
   const owed = unheard.filter(({ segment }) => !gone.has(segment));
   if (!owed.length) return none;
-  const mine = dependsOn(ledger, open);
-  const isNew = ({ segment }: { segment: string }): boolean => [...dependsOn(ledger, segment)].some((guess) => !mine.has(guess));
+  const mine = dependsOn(ledger, open, all);
+  const isNew = ({ segment }: { segment: string }): boolean => [...dependsOn(ledger, segment, all)].some((guess) => !mine.has(guess));
   return { now: owed.filter((each) => !isNew(each)).map(({ id }) => id), withSave: owed.filter(isNew).map(({ id }) => id) };
 }
 
@@ -489,11 +506,10 @@ export const heardOn = (ledger: Ledger, machine: string): string[] => path(ledge
 
 /** Machines to save: a program in it waits for a guess, or it is to hear something that brings one. */
 export const toSave = (ledger: Ledger): string[] => {
-  let gone: Set<string> | undefined;
-  const allFallen = (): Set<string> => (gone ??= fallen(ledger));
+  const all = overall(ledger);
   return [...new Set([
     ...[...ledger.effects.values()].filter((effect) => effect.guess !== undefined && truthOf(effect) === undefined && ledger.segments.get(effect.segment)!.state === "open").map(({ machine }) => machine),
-    ...(ledger.messages.size ? [...ledger.open.keys()].filter((machine) => toGive(ledger, machine, allFallen).withSave.length > 0) : []),
+    ...(ledger.messages.size ? [...ledger.open.keys()].filter((machine) => toGive(ledger, machine, all).withSave.length > 0) : []),
   ])];
 };
 
@@ -509,8 +525,9 @@ export interface Waits { readonly effect: string; readonly for: readonly { effec
 export const waitsOn = (ledger: Ledger, checkpoint: string): Waits[] => {
   const mine = memberOf(ledger, checkpoint);
   if (!mine) return [];
+  const all = overall(ledger);
   return effectsOn(ledger, checkpoint).filter(({ state }) => state === "held" || state === "approved").flatMap(({ id, segment }) => {
-    const others = [...dependsOn(ledger, segment)].map((guess) => ledger.effects.get(guess)!).filter((guess) => memberOf(ledger, guess.segment) !== mine);
+    const others = [...dependsOn(ledger, segment, all)].map((guess) => ledger.effects.get(guess)!).filter((guess) => memberOf(ledger, guess.segment) !== mine);
     return others.length ? [{ effect: id, for: others.map((guess) => ({ effect: guess.id, name: memberOf(ledger, guess.segment)!.name!, machine: guess.machine, state: guess.state })) }] : [];
   });
 };
@@ -559,6 +576,7 @@ function groupToRewind(ledger: Ledger): Rewind[] {
   const group = members(ledger);
   if (!group.length) return [];
   const gone = fallen(ledger), latestOn = allLatest(ledger), next = allWentOn(ledger);
+  const wrong = [...ledger.effects.values()].filter(({ verdict }) => verdict === "wrong");
   return group.flatMap((first) => {
     const latest = latestOn.get(first.id)!;
     const from = path(ledger, latest.id).find(({ id, state }) => (latest.state === "void" ? state === "void" : gone.has(id)));
@@ -566,7 +584,7 @@ function groupToRewind(ledger: Ledger): Rewind[] {
     // A machine is saved before it hears of a guess, so there is always a save to go back to.
     if (from.parent === null) throw new Error(`${first.name} heard of a wrong guess before it was ever saved`);
     const before = past(ledger, from.id);
-    const why = [...ledger.effects.values()].find((effect) => effect.verdict === "wrong" && before.has(next(effect)?.id ?? ""))!;
+    const why = wrong.find((effect) => before.has(next(effect)?.id ?? ""))!;
     return [{ effect: why.id, checkpoint: from.parent, machines: [latest.machine], name: first.name!, ...(why.refused === undefined ? {} : { refused: true as const }) }];
   });
 }

@@ -46,16 +46,17 @@ function looks(ledger: Ledger, rule: () => unknown): number {
   for (const all of [ledger.effects, ledger.segments]) delete (all as { values?: unknown }).values;
   return times;
 }
-/** `old` demos that are over, and one in which a machine waits to be saved now. */
-const used = (old: number, into = empty()): Ledger => {
-  for (let run = 1; run <= old; run++) played(into, run);
+/** `old` demos that are over, or were cut off at `until`, and one in which a machine waits to be saved now. */
+const used = (old: number, into = empty(), until?: string): Ledger => {
+  for (let run = 1; run <= old; run++) played(into, run, until);
   played(into, old + 1, "shop waits for 1");
   return into;
 };
 
 for (const [name, rule] of Object.entries({ "who must be saved": toSave, "who must go back": toRewind, "where each machine stands": groupNow }))
-  test(`${name}: old machines do not make the gateway go through the whole history again for each of them`, () => {
-    const [few, many] = [used(3), used(30)];
+  // Over, cut off while one machine speaks to another, and cut off before those that heard of a wrong guess went back.
+  for (const until of [undefined, "shop speaks to warehouse", "warehouse speaks to buyer", "the bank said no"]) test(`${name}: old machines do not make the gateway go through the whole history again for each of them, ${until ? `cut off when ${until}` : "when their demo is over"}`, () => {
+    const [few, many] = [used(3, empty(), until), used(30, empty(), until)];
     assert.ok(looks(many, () => rule(many)) <= looks(few, () => rule(few)), `${looks(few, () => rule(few))} times with 3 old demos, ${looks(many, () => rule(many))} with 30`);
   });
 
