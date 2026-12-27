@@ -119,9 +119,10 @@ test("what would make the model's company act for the agent is refused, and a pe
   assert.equal(arrived.length, 0);
   assert.equal((await operate.ledger()).segments[0]!.atOnce, undefined, "it did not leave, so it is not counted as if it had");
 
-  // It says two things. What we read is what goes out, and nothing else.
-  assert.equal((await ask("a", `{"model":"m","tools":[{"type":"web_fetch_20260318"}],"tools":[ ]}`, { headers: { "content-type": "application/json; charset=utf-16" } })).statusCode, 200);
-  assert.deepEqual([arrived[0]!.body, arrived[0]!.headers["content-type"]], ['{"model":"m","tools":[]}', "application/json"]);
+  // What passes goes out as it came, and is said to be what we have read it as.
+  const plain = '{ "model": "m", "metadata": {"10": 1.0, "2": 1234567890123456789} }';
+  assert.equal((await ask("a", plain, { headers: { "content-type": "application/json; charset=utf-16" } })).statusCode, 200);
+  assert.deepEqual([arrived[0]!.body, arrived[0]!.headers["content-type"]], [plain, "application/json"]);
 
   const allowed = await setUp(t, undefined, false, { outsideTools: true });
   assert.equal((await allowed.ask("a", fetches)).statusCode, 200);

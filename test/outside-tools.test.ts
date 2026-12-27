@@ -2,13 +2,9 @@
 // what an agent asks every day goes out as it came.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readQuestion } from "../src/outside-tools.ts";
+import { leavesPastUs } from "../src/outside-tools.ts";
 
-const read = (question: unknown) => readQuestion(Buffer.from(typeof question === "string" ? question : JSON.stringify(question)));
-const leaves = (question: unknown): string => {
-  const answer = read(question);
-  return "leaves" in answer ? answer.leaves : "nothing";
-};
+const leaves = (question: unknown): string => leavesPastUs(Buffer.from(typeof question === "string" ? question : JSON.stringify(question))) ?? "nothing";
 const says = (...content: unknown[]) => ({ model: "m", messages: [{ role: "user", content }] });
 const adds = (definition: unknown) => ({ type: "tool_addition", tool: { type: "tool_definition", definition } });
 
@@ -35,6 +31,10 @@ test("each way to make the model's company act is refused", () => {
     assert.equal(leaves({ model: "m", system: [{ type, source }] }), "an address to open");
   }
   assert.equal(leaves(says({ type: "text", text: "", input: { type: "url" } })), "an address to open", "only what a tool was given is the program's own matter");
+  for (const use of [{ type: "server_tool_use", name: "web_fetch" }, { type: "mcp_tool_use", name: "x", server_name: "y" }, { type: "server_tool_use" }])
+    assert.match(leaves({ model: "m", messages: [{ role: "assistant", content: [{ ...use, id: "s", input: {} }] }] }), /^a use of the company's own tool/, "the end of a conversation that the company would go on with");
+  assert.match(leaves({ model: "m", billing_policy: { bill_to: "user_profile" } }), /"billing_policy"/);
+  assert.equal(leavesPastUs(Buffer.from([...Buffer.from('{"model":"'), 0xff, ...Buffer.from('"}')])), "something that is not JSON", "bytes that others may read in another way");
   assert.match(leaves({ model: "m", tools: { type: "web_fetch_20260318" } }), /not a list/);
   assert.match(leaves({ model: "m", tools: ["web_fetch_20260318"] }), /^a tool that is/);
   for (const nothing of ["", "hello", "[]", "null", '"text"', '\ufeff{"model":"m"}', '{"a":'.repeat(200_000)]) assert.notEqual(leaves(nothing), "nothing", nothing.slice(0, 20));
@@ -43,7 +43,7 @@ test("each way to make the model's company act is refused", () => {
   assert.notEqual(leaves(`{"messages":${"[".repeat(deep)}{"type":"url"}${"]".repeat(deep)}}`), "nothing");
 });
 
-test("what an agent asks every day goes out as it came", () => {
+test("what an agent asks every day passes", () => {
   const everyday = {
     model: "claude-opus-5-6", max_tokens: 64_000, stream: true, thinking: { type: "adaptive", display: "omitted" }, output_config: { effort: "medium" }, metadata: { user_id: "u" },
     context_management: { edits: [{ type: "clear_thinking_20251015", keep: "all" }] }, mcp_servers: [], container: null,
@@ -59,14 +59,16 @@ test("what an agent asks every day goes out as it came", () => {
       { role: "system", content: [adds({ name: "Later", input_schema: { type: "object" } }), { type: "tool_removal", tool: { type: "tool_reference", name: "Read" } }] },
     ],
   };
-  const answer = read(everyday);
-  assert.ok("body" in answer, JSON.stringify(answer));
-  assert.equal(String(answer.body), JSON.stringify(everyday));
+  assert.equal(leaves(everyday), "nothing");
+  assert.equal(leaves(JSON.stringify(everyday, null, 2)), "nothing", "however it is written");
+  assert.equal(leaves(says({ type: "server_tool_use", id: "s", name: "tool_search_tool_regex", input: { pattern: "x" } })), "nothing");
+  assert.equal(leaves(String.raw`{"model":"a \" : \\", "metadata":{"\":":1.0, "10":1e400, "2":1234567890123456789}}`), "nothing", "signs in a text are not names of fields");
+  for (const text of [String.raw`\":`, String.raw`\\`, String.raw`:\\\":`]) assert.equal(leaves(`{"model":"${text}"}`), "nothing", text);
 });
 
-test("of two that contradict each other, what we read is what goes out", () => {
-  const twice = read('{ "model": "m", "tools": [{"type":"web_fetch_20260318"}], "tools": [] }');
-  assert.ok("body" in twice);
-  assert.equal(String(twice.body), '{"model":"m","tools":[]}');
-  assert.match(leaves('{"tools":[],"tools":[{"type":"web_fetch_20260318"}]}'), /^the tool/);
+test("what says a thing twice is refused, wherever it does and however the name is written", () => {
+  for (const twice of [
+    '{"tools":[{"type":"web_fetch_20260318"}],"tools":[]}', '{"messages":[{"content":[{"type":"image","source":{"type":"url","url":"x","type":"base64"}}]}]}', '{"model":"m","\\u006dodel":"n"}',
+    '{"tools":[{"name":"x","input_schema":{"a":1,"a":2}}]}', '{"metadata":{"__proto__":1,"__proto__":2}}',
+  ]) assert.equal(leaves(twice), "a field that is there twice", twice);
 });

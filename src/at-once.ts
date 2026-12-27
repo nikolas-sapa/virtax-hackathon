@@ -10,7 +10,7 @@ import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import https from "node:https";
 import { pipeline } from "node:stream/promises";
 import { Refused, type Web } from "./ledger.ts";
-import { readQuestion } from "./outside-tools.ts";
+import { leavesPastUs } from "./outside-tools.ts";
 import { type Route, credential, crashPoint } from "./sender.ts";
 import { shown } from "./show.ts";
 import type { Store } from "./store.ts";
@@ -43,17 +43,16 @@ export async function askAtOnce(store: Store, site: string, route: Route, machin
   underWay.set(machine, now + 1);
   try {
     // All of it first, for we take a request for a few seconds only, and the website may read it slowly.
-    let body = await read(request, LARGEST);
+    const body = await read(request, LARGEST);
     // It hung up already: nobody would hear the answer.
     if (request.socket.destroyed) return;
     let headers = web.headers;
     if (url.pathname === QUESTIONS && !route.outsideTools) {
-      const question = readQuestion(body);
-      if ("leaves" in question) {
-        console.error(`${machine} asked ${site} for what would leave past us: ${shown(question.leaves)}. It was refused`);
-        return reply(response, 403, { error: "not-allowed", message: `${site} may only be asked for what stays between the two of you, and this has ${question.leaves}` });
+      const leaves = leavesPastUs(body);
+      if (leaves !== undefined) {
+        console.error(`${machine} asked ${site} for what would leave past us: ${shown(leaves)}. It was refused`);
+        return reply(response, 403, { error: "not-allowed", message: `${site} may only be asked for what stays between the two of you, and this has ${leaves}` });
       }
-      body = question.body;
       // As we have read it, so that nobody reads it in another way.
       const { "content-encoding": _, ...others } = headers;
       headers = { ...others, "content-type": "application/json" };
