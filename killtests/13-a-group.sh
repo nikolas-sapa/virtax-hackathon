@@ -14,6 +14,8 @@
 # In the end the three remember the same in both, and the bank and the courier have written down the same. Only the ids of the
 # charges differ: a program keeps the one that we made up for a guess, and the true one stands in all that leaves.
 #
+# At the end somebody removes the fourth machine by hand, and says so. Nobody waits for it, and another one takes its name.
+#
 # CALM=yes: nobody is killed. That is for the times that it takes.
 #
 # The gateway runs with the routes and the names that killtests/routes.sh gives this test.
@@ -108,6 +110,22 @@ settled
 machines=$(vx machine list --json | jq -r '.machines[].id')
 check "the three old machines are gone, and the four of now are there" "0 4" \
     "$(grep -cxF -e "${first[shop]}" -e "${first[warehouse]}" -e "${first[books]}" <<<"$machines" || true) $(grep -cxF -e "${now[shop]}" -e "${now[warehouse]}" -e "${now[books]}" -e "${now[counter]}" <<<"$machines" || true)"
+
+say "somebody removes the counter, and says that it is gone"
+counted() { undo review --group --json | jq --arg name "${host[counter]}" '[.machines[] | select(.name == $name)] | length'; }
+status=0; undo forget "${first[counter]}" 2>"$RESULTS/forget.said" || status=$?
+check "while it is there, it is not forgotten" "1 1" "$status $(counted)"
+vx machine stop "${first[counter]}" --force --wait >/dev/null
+vx machine remove "${first[counter]}" --disks all >/dev/null
+check "removed, it still counts, for nobody has said so" 1 "$(counted)"
+undo forget "${first[counter]}" || stop "it was not forgotten"
+check "now it does not" 0 "$(counted)"
+check "whoever calls it hears that it is gone" 502 "$(inside "${now[shop]}" "curl -s -m 20 -o /dev/null -w '%{http_code}' https://${host[counter]}/state")"
+start counter
+now[counter]=$(cat "$RESULTS/counter.machine")
+run counter
+check "another one has its name, and asks the warehouse as the first one did" "true" "$(until_state counter '.left != null' | jq '.left != null')"
+settled "after that"
 watched | sed -n 's/.*was guessed wrong: .* in \([0-9]*\) ms$/\1/p' >"$RESULTS/rewinds"
 watched | sed -n 's/.*while a program waited, in \([0-9]*\) ms$/\1/p' >"$RESULTS/saves"
 
