@@ -401,7 +401,8 @@ if (import.meta.main) {
   const text = (base64: string): string => Buffer.from(base64, "base64").toString("utf8");
   const sites = { names: config.sites.names, ca: text(config.sites.ca), cert: text(config.sites.cert), key: text(config.sites.key) };
   for (const [name, { token }] of Object.entries(routes)) if (token && !process.env[token]) throw new Error(`the route ${name} needs ${token}, which is not set`);
-  for (const [name, { atOnce, guess, equivalentStatuses }] of Object.entries(routes)) {
+  for (const [name, { atOnce, guess, equivalentStatuses, outsideTools }] of Object.entries(routes)) {
+    if (outsideTools !== undefined && (typeof outsideTools !== "boolean" || !atOnce)) throw new Error(`the route ${name} needs atOnce for outsideTools, which is true or false`);
     if (equivalentStatuses !== undefined && (guess === undefined || !Array.isArray(equivalentStatuses) ||
       equivalentStatuses.some((code) => !Number.isInteger(code) || code < 200 || code > 299)))
       throw new Error(`the route ${name} needs a guess and a list of HTTP success codes for equivalentStatuses`);

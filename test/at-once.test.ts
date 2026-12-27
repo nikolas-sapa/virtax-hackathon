@@ -16,21 +16,22 @@ import { operator } from "../src/operator.ts";
 const MODEL = "api.model.example";
 const BANK = "api.payments.example";
 const KEY = "sk-the-real-one";
-interface Arrived { method: string; path: string; headers: IncomingHttpHeaders; size: number }
+interface Arrived { method: string; path: string; headers: IncomingHttpHeaders; size: number; body: string }
 
-async function setUp(t: TestContext, answer: RequestListener = (_, response) => void response.end('{"ok":true}'), away = false) {
+async function setUp(t: TestContext, answer: RequestListener = (_, response) => void response.end('{"ok":true}'), away = false, more = {}) {
   const home = mkdtempSync(join(tmpdir(), "undo-at-once-"));
   execFileSync(join(import.meta.dirname, "../infra/certificates.sh"), [home, MODEL, BANK]);
   const arrived: Arrived[] = [];
   const model = createServer(async (asked, response) => {
-    let size = 0;
-    for await (const chunk of asked) size += (chunk as Buffer).length;
-    arrived.push({ method: asked.method!, path: asked.url!, headers: asked.headers, size });
+    const chunks: Buffer[] = [];
+    for await (const chunk of asked) chunks.push(chunk as Buffer);
+    const body = Buffer.concat(chunks).toString(), size = Buffer.byteLength(body);
+    arrived.push({ method: asked.method!, path: asked.url!, headers: asked.headers, size, body });
     answer(asked, response);
   });
   await new Promise<void>((done) => model.listen(0, "127.0.0.1", done));
   const url = `http://127.0.0.1:${away ? 1 : (model.address() as AddressInfo).port}`;
-  const routes = JSON.stringify({ [MODEL]: { url, token: "MODEL_KEY", header: "x-api-key", atOnce: ["POST /v1/messages"] }, [BANK]: { url } });
+  const routes = JSON.stringify({ [MODEL]: { url, token: "MODEL_KEY", header: "x-api-key", atOnce: ["POST /v1/messages"], ...more }, [BANK]: { url } });
   const running: ChildProcess[] = [];
   t.after(() => {
     for (const child of running) child.kill("SIGKILL");
@@ -79,7 +80,7 @@ test("the request goes out at once with our key, and the answer comes back in th
     response.write("data: one\n\n");
     second = () => void response.end("data: two\n\n");
   });
-  const long = Buffer.alloc(1_000_000, "x"); // a conversation is longer than anything that is held may be
+  const long = Buffer.from(JSON.stringify({ system: "x".repeat(1_000_000) })); // a conversation is longer than anything that is held may be
   const answer = await ask("a", long, { headers: { "x-api-key": "the program's own", authorization: "Bearer its own", "anthropic-version": "2023-06-01", "content-type": "application/json" } });
   assert.equal(answer.statusCode, 200);
   const pieces = answer[Symbol.asyncIterator]();
@@ -106,6 +107,25 @@ test("only what the route names goes out, and only for a machine that has a hist
   await operate.run({ do: "undo", machine: "a", checkpoint });
   assert.equal((await ask("a")).statusCode, 503, "an undone machine may run for a moment, and asks nobody");
   assert.equal(arrived.length, 0);
+});
+
+test("what would make the model's company act for the agent is refused, and a person can allow it", async (t) => {
+  const { ask, whole, arrived, operate } = await setUp(t);
+  const fetches = JSON.stringify({ model: "m", tools: [{ type: "web_fetch_20260318", name: "web_fetch" }], messages: [] });
+  const refused = await ask("a", fetches);
+  assert.equal(refused.statusCode, 403);
+  assert.match(await whole(refused), /this has the tool .*web_fetch_20260318/);
+  assert.equal((await ask("a", fetches, { path: "/v1/x/../messages" })).statusCode, 403, "whatever way the path is written");
+  assert.equal(arrived.length, 0);
+  assert.equal((await operate.ledger()).segments[0]!.atOnce, undefined, "it did not leave, so it is not counted as if it had");
+
+  // It says two things. What we read is what goes out, and nothing else.
+  assert.equal((await ask("a", `{"model":"m","tools":[{"type":"web_fetch_20260318"}],"tools":[ ]}`, { headers: { "content-type": "application/json; charset=utf-16" } })).statusCode, 200);
+  assert.deepEqual([arrived[0]!.body, arrived[0]!.headers["content-type"]], ['{"model":"m","tools":[]}', "application/json"]);
+
+  const allowed = await setUp(t, undefined, false, { outsideTools: true });
+  assert.equal((await allowed.ask("a", fetches)).statusCode, 200);
+  assert.equal(allowed.arrived[0]!.body, fetches);
 });
 
 test("every other website is held as before, and a person sees how often one was asked at once", async (t) => {
