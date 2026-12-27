@@ -22,7 +22,8 @@ key_for_the_gateway() { # with AGENT=yes: from here on only the gateway has the 
 }
 
 screen_of() { # PROGRAM WHAT_IT_READS: the screen at http://127.0.0.1:8090, until this script ends
-    sudo "$(command -v node)" "$1" "$2" 8090 &
+    # Away from the terminal: sudo listens to it, and would take some of the keys that a person presses for the demo.
+    setsid sudo "$(command -v node)" "$1" "$2" 8090 &
     screen=$!
     trap 'sudo kill $screen 2>/dev/null || true; wait $screen 2>/dev/null || true' EXIT
     # An older screen on this port would show another run.

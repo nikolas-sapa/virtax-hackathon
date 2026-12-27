@@ -38,3 +38,18 @@ test("a failure inside a function is told as well, and one that the test allows 
 test("the start of a machine has time to fetch its image, and nothing else may take that long", () => {
   assert.match(run('echo "$(limit start) $(limit checkpoint) $(limit back)"').stdout, /^240 100 60$/m);
 });
+
+test("the screen of the demo cannot take the keys that a person presses for the demo", { skip: process.platform !== "linux" && "setsid is there on Linux only" }, () => {
+  const home = mkdtempSync(join(tmpdir(), "undo-"));
+  try {
+    // The real sudo listens to the terminal it is started from, and each key goes to it or to the demo, by chance.
+    const sudo = 'if [ "$1" = kill ]; then shift; kill "$@"; exit; fi\nif { : </dev/tty; } 2>/dev/null; then echo yes; else echo no; fi >"$RESULTS/hears"\nexec sleep 30';
+    for (const [name, script] of Object.entries({ sudo, curl: "exit 0" })) writeFileSync(join(home, name), `#!/bin/bash\n${script}\n`, { mode: 0o755 });
+    const script = `: </dev/tty && echo "a person is here"; source ${JSON.stringify(join(import.meta.dirname, "../demo/stage.sh"))}; screen_of a b`;
+    const { stdout } = spawnSync("python3", ["-c", 'import pty, sys; pty.spawn(["bash", "-c", sys.argv[1]])', script], { encoding: "utf8", timeout: 20_000, env: { ...process.env, PATH: `${home}:${process.env["PATH"]}`, RESULTS: home } });
+    assert.match(stdout, /a person is here/);
+    assert.equal(readFileSync(join(home, "hears"), "utf8"), "no\n");
+  } finally {
+    rmSync(home, { recursive: true });
+  }
+});
