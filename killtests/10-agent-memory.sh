@@ -76,6 +76,11 @@ check "and names the refund by its true id, which the agent never saw" "$(jq -r 
 check "no id that we made up reached the bank or the mail company" 0 "$(grep -c undoid "$bank" || true)"
 checkpoint=$(undo ls | awk '$2 == "sealed" {last = $1} END {print last}')
 questions=$(undo review "$checkpoint" --json | jq '.atOnce["POST api.anthropic.com/v1/messages"]')
+# An agent may talk to its model, and may not have the model's company act for it. Refused here, so it costs nothing.
+ask_model() { inside "$back" "curl -s -m 20 -o /dev/null -w '%{http_code}' -H 'content-type: application/json' -d '$1' https://api.anthropic.com/v1/messages"; }
+check "asked to open a page for the agent, its model's company never hears it: as a tool, in the middle of the talk, as a picture, and as somebody's server" "403 403 403 403" \
+    "$(ask_model '{"tools":[{"type":"web_fetch_20260318","name":"web_fetch"}]}') $(ask_model '{"messages":[{"role":"system","content":[{"type":"tool_addition","tool":{"type":"tool_definition","definition":{"type":"web_search_20260318","name":"web_search"}}}]}]}') $(ask_model '{"messages":[{"role":"user","content":[{"type":"image","source":{"type":"url","url":"https://elsewhere.example/"}}]}]}') $(ask_model '{"mcp_servers":[{"type":"url","url":"https://elsewhere.example/","name":"x"}]}')"
+check "and none of them is counted as asked" "$questions" "$(undo review "$checkpoint" --json | jq '.atOnce["POST api.anthropic.com/v1/messages"]')"
 holds "a person can see that the model was asked $questions times" test "$questions" -gt 0
 [ -n "$AGENT" ] || check "and that is how often it was" "$(wc -l <"$asked" | tr -d ' ')" "$questions"
 rewind=$(watched | sed -n 's/.*was guessed wrong: .* in \([0-9]*\) ms$/\1/p' | tail -1)
