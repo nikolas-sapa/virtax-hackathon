@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { type TestContext, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { connect } from "virtax";
+import { type Machine, connect } from "virtax";
 import { control } from "virtax/testing";
 import { Controller } from "../src/controller.ts";
 import { operatorsDoor } from "../src/gateway.ts";
@@ -450,6 +450,72 @@ test("a person sees what the whole group asks for and waits for, and says yes to
   assert.doesNotMatch(wrong.out, /^undo commit/m);
   await watch();
   assert.equal(ledger.effects.get(parcel)!.state, "discarded", "what a person had said yes to does not leave either");
+});
+
+test("a machine that somebody removed is forgotten: the others can be saved and sent, and its name is taken again", async (t) => {
+  const all = await setUp(t);
+  const { ledger, client, controller, gateway, now, ask, watch, store } = all;
+  const saved = ask(COUNTER, "saved", "courier");
+  const { checkpoint } = await controller.checkpoint(now(COUNTER));
+  const lost = ask(COUNTER, "lost", "courier");
+  const old = now(COUNTER) as Machine["id"];
+  await assert.rejects(controller.forget(old), /is still there\. Remove it first: vx machine remove/);
+  assert.equal(ledger.effects.get(lost)!.state, "held", "and nothing was given up");
+  await client.machine.stop(old, { force: true, wait: true });
+  await client.machine.remove(old);
+
+  // This is what was wrong: it could not be saved, and was in the way of everybody.
+  assert.match((await typed(all.socket)("review", "--group")).out, new RegExp(`NOT HERE YET: ${lost}`));
+  assert.deepEqual(await controller.forget(old), { name: COUNTER, lost: [lost] });
+  await assert.rejects(controller.forget(old), /has no open history/);
+  const { out } = await typed(all.socket)("review", "--group");
+  assert.match(out, new RegExp(`^${COUNTER}  ${old}  ${checkpoint}  removed since then$`, "m"));
+  assert.doesNotMatch(out, /NOT HERE YET/);
+  assert.equal(out.trimEnd().split("\n").at(-1), `undo commit ${checkpoint} ${saved}`);
+
+  await watch();
+  assert.deepEqual((await client.machine.list()).length, NAMES.length - 1, "nobody puts another in its place by himself");
+  // Its save goes, and what it had saved can be sent all the same.
+  const { checkpoints } = await controller.clean();
+  assert.deepEqual(checkpoints, [checkpoint]);
+  assert.equal((await client.point.list()).length, 0);
+  store.run({ do: "commit", checkpoint, manifest: saved });
+  assert.equal(nextToSend(ledger)?.id, saved);
+
+  const again = await controller.start({ name: "counter", image: "docker.io/library/busybox:1.37", as: COUNTER });
+  store.run({ do: "send", effect: saved });
+  store.run({ do: "settle", effect: saved, as: "sent", answer: "200 {}" });
+  assert.deepEqual((await gateway.group()).machines.map(({ name, machine }) => [name, machine]).at(-1), [COUNTER, again.id]);
+  await spread(all);
+});
+
+test("the guess of a machine that was removed since was wrong: the others go back, and a person is told what is left to do", async (t) => {
+  const world = createServer((request, response) => {
+    if (request.url === "/bank") response.statusCode = 402;
+    response.end("{}");
+  });
+  await new Promise<void>((done) => world.listen(0, "127.0.0.1", done));
+  t.after(() => world.close());
+  const { port } = world.address() as { port: number };
+  const all = await setUp(t, { bank: { url: `http://127.0.0.1:${port}/bank`, guess: '{"status":"paid"}' }, courier: { url: `http://127.0.0.1:${port}/courier` } });
+  const { ledger, client, controller, first, now, tidy, watch } = all;
+  const { pay } = await spread(all);
+  const old = first[FRONT] as Machine["id"];
+  await client.machine.stop(old, { force: true, wait: true });
+  await client.machine.remove(old);
+  await controller.forget(old);
+  const { segment } = ledger.effects.get(pay)!;
+  const { status, err } = await typed(all.socket)("commit", segment, manifestOf(ledger, segment));
+  assert.equal(status, 1);
+  assert.match(err, new RegExp(`^${pay} was guessed wrong\\. Its machine was removed, so it does not go back\\. .*undo told ${pay}`));
+  await watch();
+  for (const name of [WAREHOUSE, BOOKS] as const) assert.notEqual(now(name), first[name], `${name} went back`);
+  assert.equal(now(COUNTER), first[COUNTER]);
+  assert.ok(!ledger.open.has(first[FRONT]), "and nobody took the place of the one that is gone");
+  // Whoever removes a machine by hand leaves its network, as in virtax itself.
+  for (const { id } of (await client.network.list()).filter(({ name }) => name === "front")) await client.network.remove(id);
+  await controller.start({ name: "front", image: "docker.io/library/busybox:1.37", as: FRONT });
+  await tidy();
 });
 
 test("what is to be typed can be typed, whatever ids we made up", () => {

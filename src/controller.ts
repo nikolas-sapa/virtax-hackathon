@@ -33,6 +33,8 @@ const SAVE_PATIENCE = 4;
 const IMAGE_PATIENCE = 90;
 /** An image did not come. Not a fault of ours. */
 export class NoImage extends Error {}
+/** Said to be removed, and it is not. Not a fault of ours either. */
+export class StillThere extends Error {}
 /** Longer than any save is waited for: one that still runs must not lose its gate. */
 export const TAKE_OVER_MS = PATIENCE_MS * SAVE_PATIENCE + 10_000;
 /** What a save books of the storage pool. When the pool is full, a save never ends, and virtax says nothing: we look first. */
@@ -120,7 +122,7 @@ export class Controller {
       await this.#storeOnce(made.id);
       return running;
     }
-    // A name belongs to one machine for good, so it is taken last, when nothing can go wrong with that machine any more.
+    // A name belongs to one machine until a person says that it was removed, so it is taken last, when nothing can go wrong with that machine any more.
     // Until then the gateway tells whoever asks in it to ask again.
     const begun = async (): Promise<boolean> => (await this.#gateway.ledger()).segments.some((segment) => segment.machine === made.id);
     let naming = false;
@@ -347,8 +349,18 @@ export class Controller {
     return (await this.#client.machine.list({ labels: { [INSTEAD_OF]: machine } })).length > 0;
   }
 
+  /** Takes a machine of a group that was removed out of it. A person says so, for virtax may not show a machine for a moment that is
+   *  not gone. Answers with what it had asked for and not saved: that is given up. */
+  async forget(id: string): Promise<{ name: string; lost: string[] }> {
+    if ((await this.#client.machine.list()).some((each) => each.id === id)) throw new StillThere(`${id} is still there. Remove it first: vx machine remove ${id}`);
+    const { machines } = await this.#gateway.group();
+    await this.#gateway.run({ do: "forget", machine: id });
+    const each = machines.find(({ machine }) => machine === id);
+    return { name: each?.name ?? id, lost: each?.unsaved ?? [] };
+  }
+
   /** Removes the machines whose history is over, undone or on a branch that lost, and then the saves of such
-   *  histories. The ledger never lets anyone start from those again. Machines and disks made from a removed point keep
+   *  histories, or of a machine that was removed. The ledger never lets anyone start from those again. Machines and disks made from a removed point keep
    *  all they share with it. Answers with what was removed; what could not be is said, and the next time gets it. */
   async clean(): Promise<{ machines: string[]; checkpoints: string[] }> {
     const { segments } = await this.#gateway.ledger();
@@ -359,9 +371,12 @@ export class Controller {
     for (const machine of gone) await this.#discard(machine);
 
     const points = new Map((await this.#client.point.list({ labels: { [LABEL]: "point" } })).map((point) => [point.id as string, point]));
+    // What such a machine had saved can still be sent: that is in the ledger, and needs no save.
+    const removed = new Set<string>(), parents = new Map(segments.map(({ id, parent }) => [id, parent]));
+    for (const { id, state } of segments) if (state === "gone") for (let at: string | null | undefined = id; at; at = parents.get(at)) removed.add(at);
     const checkpoints: string[] = [];
     for (const { id, state, point } of segments) {
-      const save = state === "void" && point !== undefined ? points.get(point) : undefined;
+      const save = (state === "void" || removed.has(id)) && point !== undefined ? points.get(point) : undefined;
       if (!save) continue;
       try {
         await this.#soon(`removing the save of ${id}`, () => this.#client.point.remove(save));

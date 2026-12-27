@@ -12,8 +12,8 @@ export interface Operator {
   /** Of messages and replies only who said them to whom, and never what. */
   ledger(): Promise<{ segments: Segment[]; effects: Effect[]; messages: { id: string; segment: string; to: string; method?: string; path?: string }[]; replies: { id: string; segment: string; message: string }[] }>;
   checkpoint(id: string): Promise<{ path: Segment[]; releases: Effect[]; manifest: string; atOnce: Record<string, number>; refusedAgain: Effect[]; waits: Waits[] }>;
-  /** The machines of the group. `back`: how many of them are to go back first. */
-  group(): Promise<{ machines: { name: string; machine: string; checkpoint?: string; unsaved: string[] }[]; back: number }>;
+  /** The machines of the group. `gone`: it was removed, and what it had saved can still be sent. `back`: how many of them are to go back first. */
+  group(): Promise<{ machines: { name: string; machine: string; checkpoint?: string; unsaved: string[]; gone?: true }[]; back: number }>;
   /** What the guesses ask of whoever moves machines: which to save, which to put back, and
    *  which were put back by an undo that did not finish. And whose gate is closed, by a save that runs or was cut short. */
   guesses(): Promise<{ save: string[]; rewind: Rewind[]; finish: { machine: string; insteadOf: string }[]; gated: { machine: string; ticket: string }[] }>;
