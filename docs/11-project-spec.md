@@ -103,7 +103,7 @@ Where a route names a guess, the program gets that instead of "held", and the tr
 
 **An agent that runs in the machine** asks its model through a route that names this: such a request can be neither held nor guessed, so it goes
 out at once and its answer streams back. Only the requests that the route names do, each is counted before it leaves, and
-[this is a hole that we say out loud](18-security.md#the-hole-for-an-agents-model).
+[this is a hole that we say out loud](18-security.md#the-hole-for-an-agents-model). A question to the Claude API that asks the company itself to act, such as to open a page, is refused.
 
 Credentials for receivers live in the gateway. The agent never has them.
 

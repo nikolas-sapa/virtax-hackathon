@@ -37,13 +37,25 @@ method of that website is refused. Every other website is held as before. The ke
 program sends is thrown away. Each question is written down before it leaves, `undo review` and `undo ls` say how many there were, undone histories
 included, and one agent may ask 10,000 times, each of its machines 16 at once.
 
+**The model's company may not act for the agent** ([#124](https://github.com/nikolas-sapa/virtax-hackathon/issues/124), 27 December, [`src/outside-tools.ts`](../src/outside-tools.ts)). Anthropic has tools of its own that open pages, search, run code or call
+other servers. That would leave past our gateway, and nobody would have said yes. So the gateway reads each question, and refuses it with a `403` that says why, if it has:
+
+| In the question | Such as |
+|---|---|
+| A tool that the program does not run itself, in the list, added in the middle of a conversation, or kept from before a compaction | `web_fetch`, `web_search`, `code_execution`, `mcp_toolset` |
+| Somebody's server | `mcp_servers` |
+| A picture or a document that is an address, for Anthropic would open it | `"source": {"type": "url"}` |
+| Anything that we do not know | a new field, a new kind of tool |
+
+It sends what it has read, and not what came: a question that names its tools twice cannot mean one thing to us and another to Anthropic. What Claude Code 2.1.358 sends, seen on a Mac, passes unchanged, byte
+for byte. Its own search of the web uses such a tool, so that is refused: the agent hears why, and goes on. `outsideTools = true` on the route lets all of it through. Every kind is tried in [a test](../test/outside-tools.test.ts), and four on a real virtax in
+[kill-test 10](../killtests/10-agent-memory.sh).
+
 **What does not hold there:**
 
 - What the agent writes to its model has left. No undo takes it back, and it can hold anything that the agent has read, the ids that
   we made up included.
-- **The model's company can act for the agent.** Some have tools of their own that open web pages or call other servers. An agent that writes its
-  requests itself could ask for such a tool, and that would not pass our gateway. We do not look inside the questions. Turn such tools off for the key,
-  where its owner can.
+- **We read questions to the Claude API only**, `POST /v1/messages`. On a route to another company's model, or to another path, the company may act for the agent.
 - It costs money, and only the company's own spending limit stops that.
 
 ## Machines that talk to each other
