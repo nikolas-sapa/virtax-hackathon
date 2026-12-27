@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { operatorsDoor } from "../src/gateway.ts";
-import { type Ledger, empty, groupNow, toRewind, toSave } from "../src/ledger.ts";
+import { type Command, type Event, type Ledger, decide, empty, evolve, groupNow, manifestOf, toRewind, toSave } from "../src/ledger.ts";
 import { operator } from "../src/operator.ts";
 import { Sender } from "../src/sender.ts";
 import { Store } from "../src/store.ts";
@@ -52,6 +52,37 @@ const used = (old: number, into = empty(), until?: string): Ledger => {
   played(into, old + 1, "shop waits for 1");
   return into;
 };
+
+/** `old` machines in no group that each went back after a wrong guess, long ago, and one that has yet to. */
+function alone(old: number): Ledger {
+  const ledger = empty();
+  const run = (command: Command): Event => {
+    const event = decide(ledger, command)!;
+    evolve(ledger, event);
+    return event;
+  };
+  for (let at = 0; at <= old; at++) {
+    const machine = `alone-${at}`;
+    const { segment } = run({ do: "begin", machine }) as Event & { is: "begun" };
+    const { effect } = run({ do: "ask", machine, route: "bank", body: "{}", guess: "{}" }) as Event & { is: "asked" };
+    const { ticket } = run({ do: "close-gate", machine }) as Event & { is: "gate-closed" };
+    run({ do: "seal", machine, ticket, point: `point-${at}` });
+    run({ do: "commit", checkpoint: segment, manifest: manifestOf(ledger, segment) });
+    run({ do: "send", effect });
+    run({ do: "settle", effect, as: "rejected", answer: "402 {}" });
+    if (at === old) break;
+    run({ do: "undo", machine, checkpoint: segment });
+    run({ do: "bind", checkpoint: segment, machine: `${machine}-again`, insteadOf: machine });
+    run({ do: "restored", machine: `${machine}-again` });
+    run({ do: "told", effect, to: `${machine}-again` });
+  }
+  return ledger;
+}
+test("who must go back: old wrong guesses do not make the gateway go through the whole history again for each of them", () => {
+  const [few, many] = [alone(3), alone(30)];
+  assert.deepEqual(toRewind(many).map(({ machines }) => machines), [["alone-30"]]);
+  assert.ok(looks(many, () => toRewind(many)) <= looks(few, () => toRewind(few)), `${looks(few, () => toRewind(few))} times with 3 old guesses, ${looks(many, () => toRewind(many))} with 30`);
+});
 
 for (const [name, rule] of Object.entries({ "who must be saved": toSave, "who must go back": toRewind, "where each machine stands": groupNow }))
   // Over, cut off while one machine speaks to another, and cut off before those that heard of a wrong guess went back.

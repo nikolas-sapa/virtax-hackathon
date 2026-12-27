@@ -241,6 +241,27 @@ function below(ledger: Ledger, roots: Iterable<string>): string[] {
   return [...found];
 }
 
+/** The same for whoever asks it of many: it goes through the segments once. In the order of `ledger.segments`, from the oldest on. */
+function allBelow(ledger: Ledger): { children(id: string): readonly Segment[]; below(root: Segment): Segment[] } {
+  const children = new Map<string, Segment[]>(), age = new Map<Segment, number>();
+  for (const segment of ledger.segments.values()) {
+    age.set(segment, age.size);
+    if (segment.parent === null) continue;
+    const others = children.get(segment.parent);
+    if (others) others.push(segment);
+    else children.set(segment.parent, [segment]);
+  }
+  const of = (id: string): readonly Segment[] => children.get(id) ?? [];
+  return {
+    children: of,
+    below: (root) => {
+      const found = [root];
+      for (const { id } of found) found.push(...of(id));
+      return found.sort((one, other) => age.get(one)! - age.get(other)!);
+    },
+  };
+}
+
 /** The true answer as the world gave it, with its status, once it is known. Not what we wrote down about a request in doubt. */
 export const truthOf = ({ state, answer }: Effect): string | undefined =>
   (state === "sent" || state === "rejected") && answer !== undefined && /^\d{3} /.test(answer) ? answer : undefined;
@@ -555,13 +576,15 @@ export interface Rewind { readonly effect: string; readonly checkpoint: string; 
 export function toRewind(ledger: Ledger): Rewind[] {
   const found = new Map<string, Rewind>();
   const lines = new Set<string>();
-  const next = allWentOn(ledger);
+  const next = allWentOn(ledger), tree = allBelow(ledger);
   for (const effect of ledger.effects.values()) {
     if (effect.verdict !== "wrong" || effect.heard || found.has(effect.segment) || ledger.segments.get(effect.segment)!.state !== "sealed") continue;
     const line = memberOf(ledger, effect.segment) ? undefined : next(effect);
     if (!line) continue;
-    const believers = below(ledger, [line.id]).map((id) => ledger.segments.get(id)!).reverse();
-    const owed = line.undone && !committedAfter(ledger, effect.segment) && ![...ledger.segments.values()].some(({ parent, insteadOf }) => parent === effect.segment && believers.some(({ machine }) => machine === insteadOf));
+    const believers = tree.below(line).reverse();
+    const from = ledger.segments.get(effect.segment)!;
+    const committed = (): boolean => tree.below(from).some((segment) => segment !== from && segment.committed && segment.state !== "void");
+    const owed = line.undone && !committed() && !tree.children(from.id).some(({ insteadOf }) => believers.some(({ machine }) => machine === insteadOf));
     const machines = [...new Set(believers.filter(({ state }) => state === "open" || owed).map(({ machine }) => machine))];
     if (!machines.length) continue;
     found.set(effect.segment, { effect: effect.id, checkpoint: effect.segment, machines, ...(effect.refused === undefined ? {} : { refused: true as const }) });
