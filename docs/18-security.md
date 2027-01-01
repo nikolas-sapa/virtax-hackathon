@@ -87,6 +87,14 @@ one says goes through the gateway, and only to a name that the gateway was set u
 - **An ordinary program in a machine cannot read what is meant for another one there, or answer in its place.** An automatic review of our code found that it could,
   through our own relay, before this was on `main`. The relay now refuses it, and so does the gateway, and a test tries it. Root in a machine can do it, for its own machine only.
 
+## Who is really asking
+
+The gateway never takes a machine's word for who it is. On every request it asks virtax `whoIs` with the address the
+connection came from, and holds the answer against the ledger: what a fork of the shop asks is the fork's, never the
+shop's. A fork's copied memory may still say it is the shop; the gateway does not read memory, it reads who owns the
+wire. So an undo of the one cannot take what the other asked, and a test forks a machine mid-session and checks it
+([`test/gateway.test.ts`](../test/gateway.test.ts), "a fork's copied memory cannot speak for the machine it was forked from").
+
 ## If the key to virtax leaks
 
 It is the key in `.virtax/.virtax-state/api-key`. Virtax has no smaller keys: its documentation says that
