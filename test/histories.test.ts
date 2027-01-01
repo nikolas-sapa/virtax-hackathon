@@ -37,7 +37,7 @@ interface Asked {
 interface Guest { readonly id: string; memory: Asked[] }
 /** A fault put in on purpose: the checks must notice each of them. */
 type Fault = "none" | "no-gate" | "send-before-write" | "undo-keeps-held" | "commit-keeps-branches" | "forget-what-left" | "half-read"
-  | "guess-unsaid" | "wrong-guess-kept" | "mapping-lost" | "made-up-sent" | "copy-keeps-guess" | "told-frees-all" | "no-unwritten" | "no-after-commit" | "always-forgotten" | "always-only-one";
+  | "guess-unsaid" | "guess-unsaved" | "wrong-guess-kept" | "mapping-lost" | "made-up-sent" | "copy-keeps-guess" | "told-frees-all" | "no-unwritten" | "no-after-commit" | "always-forgotten" | "always-only-one";
 
 /** The route that names a guess: a fixed answer, made by nobody, with a place for an id nobody can guess. The
  *  receiver declines what says bad. The true id is derived from the body, so it is the same on every look. */
@@ -340,8 +340,12 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
         assert.throws(() => run({ do: "seal", machine: guest.id, ticket, point: "too old" }), Refused);
         return opened(guest);
       }
-      run({ do: "seal", machine: guest.id, ticket, point: `pnt_${sealed}` });
-      memoryAt.set(sealed, memory);
+      // With the fault the guess is served before the save is in the pool: no checkpoint exists, so there is
+      // nothing to go back to when it turns out wrong. Everything else is as it is.
+      if (fault !== "guess-unsaved") {
+        run({ do: "seal", machine: guest.id, ticket, point: `pnt_${sealed}` });
+        memoryAt.set(sealed, memory);
+      }
       // The machine was saved while they waited: the programs are given the guess. Only those whose ask is on the
       // segment being sealed, for they are the ones that waited while it was open. A copy whose relay asks again
       // with the same key is held, and gets the true answer when it comes; it is never given the guess.
@@ -582,7 +586,7 @@ test(`${HISTORIES} random histories keep every promise`, () => {
   assert.ok(total.crashes > HISTORIES && total.delivered > HISTORIES && total.said_no > HISTORIES / 2 && total.remembered > HISTORIES / 4, "the histories must do enough to mean something");
 });
 
-for (const fault of ["no-gate", "send-before-write", "undo-keeps-held", "commit-keeps-branches", "forget-what-left", "half-read", "guess-unsaid", "wrong-guess-kept", "mapping-lost", "made-up-sent", "copy-keeps-guess", "told-frees-all", "no-unwritten", "no-after-commit", "always-forgotten", "always-only-one"] as const) {
+for (const fault of ["no-gate", "send-before-write", "undo-keeps-held", "commit-keeps-branches", "forget-what-left", "half-read", "guess-unsaid", "guess-unsaved", "wrong-guess-kept", "mapping-lost", "made-up-sent", "copy-keeps-guess", "told-frees-all", "no-unwritten", "no-after-commit", "always-forgotten", "always-only-one"] as const) {
   test(`the checks notice a ledger with the fault ${fault}`, () => {
     for (let seed = 1; seed <= 5000; seed++) {
       try {

@@ -324,3 +324,31 @@ vx machine stop ID --force --wait; vx machine remove ID --disks all
 
 A test that ends before its time says `STOPPED`, the line, and the command. The first test on a new server is slower, for the images of its machines
 are fetched from the internet: four minutes are allowed for that.
+
+## Can a program go on before the save is in the pool?
+
+Asked for [#101](https://github.com/nikolas-sapa/virtax-hackathon/issues/101). Today it cannot, and the save is the
+whole of what it waits for. A program asks, and the gateway holds the request. The watcher sees it within 50 ms
+([src/watcher.ts:15](../src/watcher.ts)) and saves the machine
+([src/watcher.ts:84](../src/watcher.ts)). The gateway serves the guess only once a checkpoint was sealed while the
+program waited; one that waited in vain is told so, and asks again
+([src/gateway.ts:285](../src/gateway.ts)). So a guess costs at least one save: the first one 0.43 s at the median
+with [the early save](19-a-belief-that-spread.md#the-first-save-is-made-early), 1.09 s without, each one after that
+0.17 s, and 301 to 364 ms at the median under load (kill-test 16, above).
+
+Could the program go on first, and the save be made after? The save is the place the undo goes back to. A guess
+served before it exists opens a window in which the program acts on a guess with nothing to go back to: if the
+truth says no in that window, what the program did on the wrong guess cannot be undone, and the promise that it is
+told the truth instead is kept by nobody. We measured what that costs in the model that
+[the fuzz](#random-histories-of-asking-checkpoint-undo-fork-commit-a-persons-no-and-crash-checked-after-every-step-against-books-the-ledger-cannot-read)
+runs: a fault that serves the guess without the seal
+([test/histories.test.ts:345](../test/histories.test.ts), `guess-unsaved`) is caught by the checks on the third
+history, with `eff_17 was guessed wrong, and its program still holds the guess` — the program was never told the
+truth, and nothing could put its machine back. The 0-broken-promises runs at the top of this page are evidence for
+the order as it is, not for the other one.
+
+What we did not measure: the window between a save that virtax has taken and one it has finished
+([src/controller.ts:260](../src/controller.ts)). Whether a point in that state can be gone back to is a question for
+a real virtax, and we have not asked it. Until it is answered, the save stays where it is, before the guess. The
+cheaper save, not the skipped one, is what we found: the first save made early, and a capture, at 73 to 224 ms
+under the same traffic (kill-test 16), as the number to aim at.
