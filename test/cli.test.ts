@@ -52,8 +52,11 @@ test("a mistake is answered in one line, and with an exit code that a script can
 
 test("a fork and a checkpoint of a machine that is not there are refused in one line", async (t) => {
   const home = mkdtempSync(join(tmpdir(), "undo-refuse-"));
-  t.after(() => rmSync(home, { recursive: true }));
   const gateway = spawn(process.execPath, [join(import.meta.dirname, "gateway-process.ts"), home, "{}"], { stdio: ["ignore", "pipe", "inherit"] });
+  t.after(() => {
+    gateway.kill("SIGKILL");
+    rmSync(home, { recursive: true });
+  });
   await new Promise((done) => gateway.stdout.once("data", done));
   const socket = join(home, "operator.sock");
   for (const words of [["fork", "nosuchmachine"], ["checkpoint", "nosuchmachine"]]) {
