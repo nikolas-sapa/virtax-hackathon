@@ -158,7 +158,8 @@ each time on a server of its own, and **passed ten times out of ten**. Nobody ra
 
 On our own server, on Google Cloud with virtax 0.1.19, both passed in the one run we measured there: 526 ms, 3062 ms, 428 ms and 2727 ms.
 
-In 100,000 random histories with 525,454 crashes, and 130,252 no's from a person, no promise was broken.
+In 100,000 random histories with 532,904 crashes, and 127,034 no's from a person, no promise was broken
+([the numbers, and how to get them again](bench/runs/2027-01-01/manifest.md)).
 
 ## The promises
 
