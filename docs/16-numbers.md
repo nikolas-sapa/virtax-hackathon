@@ -20,6 +20,7 @@ Raw results: [docs/bench](bench).
 |---|---|---|---|---|---|
 | Random histories of asking, checkpoint, undo, fork, commit, a person's no and crash, checked after every step against books the ledger cannot read | in four committed runs, one per seed, on [a Mac, on 1 January](bench/runs/2027-01-01/manifest.md): 0 broken promises in 100,000 histories with 532,904 crashes and 127,034 no's ([the result](bench/runs/2027-01-01/00-histories.json)) | 0 broken promises in 1 run, before a person could say no: 100,000 histories, 518,163 crashes ([the old run](bench/runs/2026-12-23/00-histories.json)) | fourteen faults put in on purpose, eight of them about guesses: each one noticed | [`test/histories.test.ts`](../test/histories.test.ts) | `HISTORIES=25000 SEED=1000000 node --test test/histories.test.ts` (also seeds 2, 3 and 4 million; [how ours was made](bench/runs/2027-01-01/manifest.md)) |
 | The same, for a group of machines that talk to each other, on [a Mac, on 1 January](bench/runs/2027-01-01/manifest.md) | in four committed runs, one per seed: 0 broken promises in 72,000 histories of three and four machines, with 129,048 machines put back and 116,365 crashes ([the result](bench/runs/2027-01-01/group-histories.json)) | not run there | five faults put in on purpose: each one noticed | [`test/group.test.ts`](../test/group.test.ts) | `HISTORIES=18000 SEED=1000000 node --test test/group.test.ts` (also seeds 2, 3 and 4 million; [how ours was made](bench/runs/2027-01-01/manifest.md)) |
+| Every call that the controller and the watcher make to virtax, broken in five ways: refused, answer lost, no answer, our process killed before it, our process killed after it. [How](#every-call-to-virtax-broken) | in 1 run on a Mac, on 1 January, against virtax's own in-memory control plane and **not a real virtax**: 1,000 breaks, at all 61 places in those two. Nothing was lost, and nothing left that nobody had approved. After 139 of them a machine or a disk was left, and `undo clean` names it ([the run](bench/every-call.jsonl)) | not run there | ten faults put in on purpose: nine noticed here, and one by [`test/controller.test.ts`](../test/controller.test.ts) | [`test/every-call.ts`](../test/every-call.ts) | `EVERY_CALL=run.jsonl node --test 'test/every-call*.test.ts'` |
 | The gateway killed with SIGKILL at each step that matters | nothing sent twice under two keys, nothing lost silently | not run there | — | [`test/gateway.test.ts`](../test/gateway.test.ts) | `npm test` |
 | The checker itself attacked: 17 named tampers of the journal and the manifests, each with an expected verdict, read back the way the store reads back | 16 caught, 1 honest miss, in every run of `npm test`: a commit marked twice reads back the same, and the store's own key on its rows is what stops that ([the miss](../test/tamper.test.ts)) | the same | — | [`test/tamper.test.ts`](../test/tamper.test.ts) | `npm test` |
 | An independent reader of [the committed results](bench/runs), built from the spec alone, sharing no code with what wrote them | both committed runs verify: every total is the sum of its raw lines, every seed named has its tap file, and every tap says it passed; it proves the files agree, not that the runs happened | the same | — | [`killtests/verify-evidence.ts`](../killtests/verify-evidence.ts) | `node killtests/verify-evidence.ts docs/bench/runs/2027-01-01 docs/bench/runs/2026-12-23` |
@@ -261,6 +262,35 @@ of the machine that the failed run before had left there, and waited for a gate 
 This is why we thought that the disk had made our own run fail, and [the server's log said so](https://github.com/nikolas-sapa/virtax-hackathon/issues/67): four saves had taken more
 than 20 seconds, while the storage was less than a tenth full. On the same day our server got a `pd-balanced` disk of the same size. **Then ten rehearsals of the
 first demo in a row passed on it**, in 56 to 89 seconds, and no save was given up.
+
+## Every call to virtax, broken
+
+Our kill-tests kill at steps that we chose. Here nobody chooses: the list of places comes from TypeScript, which knows each call in `src/` of something that the package
+`virtax` declares. A new call that no scene breaks fails [the test](../test/every-call.test.ts), until it is broken too or somebody writes down why not. Nine are written down: sums, and the
+connecting and closing at either end. The gateway makes one call while it works, to ask which machine is calling, and [a test of its own](../test/gateway.test.ts) breaks that one.
+
+There are 18 scenes, such as a start, an undo, a watcher that finishes somebody's undo, and a clean. In each, every place that it calls virtax from is broken the first time it is reached, in five ways:
+
+| What happens to the call | Breaks | Went on all the same | Ended and said why | Waited until the person stopped it | Killed |
+|---|---|---|---|---|---|
+| **Refused:** virtax says no, and has done nothing | 200 | 69 | 131 | 0 | 0 |
+| **Answer lost:** virtax does it, and we hear only that the connection broke | 200 | 74 | 126 | 0 | 0 |
+| **No answer:** virtax does it, and never says so | 200 | 33 | 30 | 137 | 0 |
+| **Killed before:** our process is killed just before it | 200 | 0 | 0 | 0 | 200 |
+| **Killed after:** virtax does it, and our process is killed before it hears so | 200 | 0 | 0 | 0 | 200 |
+| All | 1000 | 176 | 287 | 137 | 400 |
+
+Then the person says the same words again where a person would, the watcher looks, `undo clean` runs, and we check: each open history has its running machine, and each
+checkpoint its save; no gate is closed, and no undo unfinished; what the agent had asked for is held, given up or sent, as it should be; whatever is still there is in a history, or `undo clean` has
+named it; and every machine can be saved again. After an undo, the old machine must be gone before anybody cleans up.
+
+The committed run is of an Apple M5 with Node 26.14 and the `virtax` package 0.1.21, which brings that control plane. Its line numbers are those of the code it came with.
+
+**What it found.** When a start, an undo or a copy was cut short, a network, a disk or a machine could stay behind, and nobody was told: 132 of 705 breaks in the first version of this test. No promise was broken.
+Now `undo clean` removes such a network when it is an hour old, for it holds nothing. It names the machines and the disks and leaves them: they may hold somebody's work.
+
+**What it does not show.** virtax here is the one that its makers give for tests, in memory: it has no disks that are slow and no servers that fail. That a copy of a disk keeps our label, by which `undo clean` finds it, we have seen only there. Only one call is broken in each run, and only the first time it is made from its place.
+And most of our calls have no time limit: if virtax never answers one, the command waits until somebody stops it, and the watcher leaves that machine alone until it is started again. Said again after that, all came right.
 
 ## When a run is cut short
 

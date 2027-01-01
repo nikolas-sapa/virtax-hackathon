@@ -1,0 +1,1000 @@
+{"scene":"checkpoint","place":"src/controller.ts:523:61","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"checkpoint","place":"src/controller.ts:523:61","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"checkpoint","place":"src/controller.ts:523:61","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"checkpoint","place":"src/controller.ts:523:61","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint","place":"src/controller.ts:523:61","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint","place":"src/controller.ts:257:28","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"checkpoint","place":"src/controller.ts:257:28","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"checkpoint","place":"src/controller.ts:257:28","way":"no answer","then":"it said: virtax was not done with saving mch_… after 0.16 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"checkpoint","place":"src/controller.ts:257:28","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint","place":"src/controller.ts:257:28","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint","place":"src/controller.ts:260:91","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"checkpoint","place":"src/controller.ts:260:91","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"checkpoint","place":"src/controller.ts:260:91","way":"no answer","then":"it said: virtax was not done with saving mch_… after 0.16 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"checkpoint","place":"src/controller.ts:260:91","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint","place":"src/controller.ts:260:91","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher saves a machine for a guess","place":"src/controller.ts:523:61","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher saves a machine for a guess","place":"src/controller.ts:523:61","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher saves a machine for a guess","place":"src/controller.ts:523:61","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher saves a machine for a guess","place":"src/controller.ts:523:61","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher saves a machine for a guess","place":"src/controller.ts:523:61","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher saves a machine for a guess","place":"src/controller.ts:257:28","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher saves a machine for a guess","place":"src/controller.ts:257:28","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher saves a machine for a guess","place":"src/controller.ts:257:28","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher saves a machine for a guess","place":"src/controller.ts:257:28","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher saves a machine for a guess","place":"src/controller.ts:257:28","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher saves a machine for a guess","place":"src/controller.ts:260:91","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher saves a machine for a guess","place":"src/controller.ts:260:91","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher saves a machine for a guess","place":"src/controller.ts:260:91","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher saves a machine for a guess","place":"src/controller.ts:260:91","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher saves a machine for a guess","place":"src/controller.ts:260:91","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:523:61","way":"refused","then":"it said: not ready","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:523:61","way":"answer lost","then":"it said: not ready","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:523:61","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:523:61","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:523:61","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:257:28","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:257:28","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:257:28","way":"no answer","then":"it said: virtax was not done with saving mch_… after 0.16 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:257:28","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:257:28","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:260:91","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:260:91","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:260:91","way":"no answer","then":"it said: virtax was not done with saving mch_… after 0.16 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:260:91","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:260:91","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:266:64","way":"refused","then":"it said: not ready","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:266:64","way":"answer lost","then":"it said: not ready","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:266:64","way":"no answer","then":"it said: not ready","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:266:64","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and the save never gets ready","place":"src/controller.ts:266:64","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:523:61","way":"refused","then":"it said: the gateway refused: machine mch_… has no open history","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:523:61","way":"answer lost","then":"it said: the gateway refused: machine mch_… has no open history","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:523:61","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:523:61","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:523:61","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:257:28","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:257:28","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:257:28","way":"no answer","then":"it said: virtax was not done with saving mch_… after 0.16 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:257:28","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:257:28","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:260:91","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:260:91","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:260:91","way":"no answer","then":"it said: virtax was not done with saving mch_… after 0.16 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:260:91","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:260:91","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:281:64","way":"refused","then":"it said: the gateway refused: machine mch_… has no open history","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:281:64","way":"answer lost","then":"it said: the gateway refused: machine mch_… has no open history","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:281:64","way":"no answer","then":"it said: the gateway refused: machine mch_… has no open history","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:281:64","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"checkpoint, and somebody undoes the machine meanwhile","place":"src/controller.ts:281:64","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:465:33","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:465:33","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:465:33","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:465:33","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:465:33","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:486:54","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:486:54","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:486:54","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:486:54","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:486:54","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:458:48","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:458:48","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:458:48","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:458:48","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:458:48","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:478:68","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:478:68","way":"answer lost","then":"it said: broken here: the connection broke","named":1,"pass":true}
+{"scene":"undo","place":"src/controller.ts:478:68","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"undo","place":"src/controller.ts:478:68","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:478:68","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"undo","place":"src/controller.ts:478:22","way":"refused","then":"it said: broken here: refused","named":1,"pass":true}
+{"scene":"undo","place":"src/controller.ts:478:22","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:478:22","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:478:22","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"undo","place":"src/controller.ts:478:22","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:516:84","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:516:84","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:516:84","way":"no answer","then":"it said: virtax was not done with starting mch_… after 0.04 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:516:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:516:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:558:46","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:558:46","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:558:46","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:558:46","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:558:46","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:559:17","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:559:17","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:559:17","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:559:17","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:559:17","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:569:36","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:569:36","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:569:36","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:569:36","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:569:36","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:572:93","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:572:93","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:572:93","way":"no answer","then":"it said: virtax was not done with stopping mch_… after 0.04 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:572:93","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:572:93","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:573:21","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:573:21","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:573:21","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:573:21","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:573:21","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:574:84","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:574:84","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:574:84","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:574:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:574:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:342:32","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:342:32","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:342:32","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:342:32","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:342:32","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:344:41","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:344:41","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:344:41","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:344:41","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo","place":"src/controller.ts:344:41","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:465:33","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:465:33","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:465:33","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:465:33","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:465:33","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:486:54","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:486:54","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:486:54","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:486:54","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:486:54","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:458:48","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:458:48","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:458:48","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:458:48","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:458:48","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:478:68","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:478:68","way":"answer lost","then":"it said: broken here: the connection broke","named":1,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:478:68","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:478:68","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:478:68","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:478:22","way":"refused","then":"it said: broken here: refused","named":1,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:478:22","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:478:22","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:478:22","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:478:22","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:516:84","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:516:84","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:516:84","way":"no answer","then":"it said: virtax was not done with starting mch_… after 0.04 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:516:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:516:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:558:46","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:558:46","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:558:46","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:558:46","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:558:46","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:559:17","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:559:17","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:559:17","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:559:17","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:559:17","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:569:36","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:569:36","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:569:36","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:569:36","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:569:36","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:572:93","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:572:93","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:572:93","way":"no answer","then":"it said: virtax was not done with stopping mch_… after 0.04 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:572:93","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:572:93","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:573:21","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:573:21","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:573:21","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:573:21","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:573:21","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:574:84","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:574:84","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:574:84","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:574:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:574:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:342:32","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:342:32","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:342:32","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:342:32","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:342:32","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:344:41","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:344:41","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:344:41","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:344:41","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:344:41","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:347:21","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:347:21","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:347:21","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:347:21","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after one that was killed before it had a machine","place":"src/controller.ts:347:21","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:465:33","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:465:33","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:465:33","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:465:33","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:465:33","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:486:54","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:486:54","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:486:54","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:486:54","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:486:54","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:458:48","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:458:48","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:458:48","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:458:48","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:458:48","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:478:68","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:478:68","way":"answer lost","then":"it went on","named":1,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:478:68","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:478:68","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:478:68","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:478:22","way":"refused","then":"it went on","named":1,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:478:22","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:478:22","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:478:22","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:478:22","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:516:84","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:516:84","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:516:84","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:516:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:516:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:558:46","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:558:46","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:558:46","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:558:46","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:558:46","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:559:17","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:559:17","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:559:17","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:559:17","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:559:17","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:569:36","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:569:36","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:569:36","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:569:36","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:569:36","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:572:93","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:572:93","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:572:93","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:572:93","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:572:93","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:573:21","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:573:21","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:573:21","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:573:21","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:573:21","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:574:84","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:574:84","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:574:84","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:574:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:574:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:342:32","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:342:32","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:342:32","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:342:32","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:342:32","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:344:41","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:344:41","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:344:41","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:344:41","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back","place":"src/controller.ts:344:41","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:91:30","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:91:30","way":"answer lost","then":"it said: broken here: the connection broke","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:91:30","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:91:30","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:91:30","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:101:74","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:101:74","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:101:74","way":"no answer","then":"it said: virtax was not done with fetching docker.io/library/busybox:1.37 after 3.6 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:101:74","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:101:74","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:458:48","way":"refused","then":"it said: broken here: refused","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:458:48","way":"answer lost","then":"it said: broken here: the connection broke","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:458:48","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:458:48","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:458:48","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:118:32","way":"refused","then":"it said: broken here: refused","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:118:32","way":"answer lost","then":"it said: broken here: the connection broke","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:118:32","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:118:32","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:118:32","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:140:37","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:140:37","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:140:37","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:140:37","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:140:37","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:165:14","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:165:14","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:165:14","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:165:14","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:165:14","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:166:14","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:166:14","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:166:14","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:166:14","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:166:14","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:168:14","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:168:14","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:168:14","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:168:14","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:168:14","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:170:46","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:170:46","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:170:46","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:170:46","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:170:46","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:170:91","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:170:91","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:170:91","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:170:91","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:170:91","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:558:46","way":"refused","then":"it said: machine mch_… has no python3 with http, ssl and sqlite3, so it cannot run the relay, and no other machine of its group could reach it. Its image needs them","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:558:46","way":"answer lost","then":"it said: machine mch_… has no python3 with http, ssl and sqlite3, so it cannot run the relay, and no other machine of its group could reach it. Its image needs them","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:558:46","way":"no answer","then":"it said: machine mch_… has no python3 with http, ssl and sqlite3, so it cannot run the relay, and no other machine of its group could reach it. Its image needs them","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:558:46","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:558:46","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:559:17","way":"refused","then":"it said: machine mch_… has no python3 with http, ssl and sqlite3, so it cannot run the relay, and no other machine of its group could reach it. Its image needs them","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:559:17","way":"answer lost","then":"it said: machine mch_… has no python3 with http, ssl and sqlite3, so it cannot run the relay, and no other machine of its group could reach it. Its image needs them","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:559:17","way":"no answer","then":"it said: machine mch_… has no python3 with http, ssl and sqlite3, so it cannot run the relay, and no other machine of its group could reach it. Its image needs them","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:559:17","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:559:17","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:195:14","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:195:14","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:195:14","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:195:14","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:195:14","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:196:14","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:196:14","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:196:14","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:196:14","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:196:14","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:197:14","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:197:14","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:197:14","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:197:14","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:197:14","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:173:30","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:173:30","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:173:30","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:173:30","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:173:30","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:173:65","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:173:65","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:173:65","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:173:65","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:173:65","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:175:50","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:175:50","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:175:50","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:175:50","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:175:50","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:176:16","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:176:16","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:176:16","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:176:16","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:176:16","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:523:61","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:523:61","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:523:61","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:523:61","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:523:61","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:214:40","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:214:40","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:214:40","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:214:40","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:214:40","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:216:90","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:216:90","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:216:90","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:216:90","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:216:90","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:222:43","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:222:43","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:222:43","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:222:43","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start in a group","place":"src/controller.ts:222:43","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:465:33","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:465:33","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:465:33","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:465:33","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:465:33","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:486:54","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:486:54","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:486:54","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:486:54","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:486:54","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:458:48","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:458:48","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:458:48","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:458:48","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:458:48","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:473:36","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:473:36","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:473:36","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:473:36","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:473:36","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:474:75","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:474:75","way":"answer lost","then":"it said: broken here: the connection broke","named":1,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:474:75","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:474:75","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:474:75","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:478:68","way":"refused","then":"it said: broken here: refused","named":1,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:478:68","way":"answer lost","then":"it said: broken here: the connection broke","named":2,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:478:68","way":"no answer","then":"it waited, and the person stopped it","named":2,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:478:68","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:478:68","way":"killed after","then":"it was killed","named":2,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:478:22","way":"refused","then":"it said: broken here: refused","named":2,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:478:22","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:478:22","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:478:22","way":"killed before","then":"it was killed","named":2,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:478:22","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:516:84","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:516:84","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:516:84","way":"no answer","then":"it said: virtax was not done with starting mch_… after 0.04 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:516:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:516:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:558:46","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:558:46","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:558:46","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:558:46","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:558:46","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:559:17","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:559:17","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:559:17","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:559:17","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:559:17","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:569:36","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:569:36","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:569:36","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:569:36","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:569:36","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:572:93","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:572:93","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:572:93","way":"no answer","then":"it said: virtax was not done with stopping mch_… after 0.04 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:572:93","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:572:93","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:573:21","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:573:21","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:573:21","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:573:21","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:573:21","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:574:84","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:574:84","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:574:84","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:574:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:574:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:342:32","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:342:32","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:342:32","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:342:32","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:342:32","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:344:41","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:344:41","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:344:41","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:344:41","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo of a machine with a second disk","place":"src/controller.ts:344:41","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"forget a machine of a group that was removed","place":"src/controller.ts:367:37","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"forget a machine of a group that was removed","place":"src/controller.ts:367:37","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"forget a machine of a group that was removed","place":"src/controller.ts:367:37","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"forget a machine of a group that was removed","place":"src/controller.ts:367:37","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"forget a machine of a group that was removed","place":"src/controller.ts:367:37","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:91:30","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:91:30","way":"answer lost","then":"it said: broken here: the connection broke","named":1,"pass":true}
+{"scene":"start","place":"src/controller.ts:91:30","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start","place":"src/controller.ts:91:30","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:91:30","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start","place":"src/controller.ts:101:74","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:101:74","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:101:74","way":"no answer","then":"it said: virtax was not done with fetching docker.io/library/busybox:1.37 after 3.6 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:101:74","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start","place":"src/controller.ts:101:74","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start","place":"src/controller.ts:458:48","way":"refused","then":"it said: broken here: refused","named":1,"pass":true}
+{"scene":"start","place":"src/controller.ts:458:48","way":"answer lost","then":"it said: broken here: the connection broke","named":1,"pass":true}
+{"scene":"start","place":"src/controller.ts:458:48","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start","place":"src/controller.ts:458:48","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start","place":"src/controller.ts:458:48","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start","place":"src/controller.ts:118:32","way":"refused","then":"it said: broken here: refused","named":1,"pass":true}
+{"scene":"start","place":"src/controller.ts:118:32","way":"answer lost","then":"it said: broken here: the connection broke","named":1,"pass":true}
+{"scene":"start","place":"src/controller.ts:118:32","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start","place":"src/controller.ts:118:32","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start","place":"src/controller.ts:118:32","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start","place":"src/controller.ts:130:37","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:130:37","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:130:37","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:130:37","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:130:37","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:165:14","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:165:14","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:165:14","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:165:14","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:165:14","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:166:14","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:166:14","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:166:14","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:166:14","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:166:14","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:168:14","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:168:14","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:168:14","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:168:14","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:168:14","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:170:46","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:170:46","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:170:46","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:170:46","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:170:46","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:170:91","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:170:91","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:170:91","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:170:91","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:170:91","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:558:46","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:558:46","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:558:46","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:558:46","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:558:46","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:559:17","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:559:17","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:559:17","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:559:17","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:559:17","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:195:14","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:195:14","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:195:14","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:195:14","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:195:14","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:196:14","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:196:14","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:196:14","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:196:14","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:196:14","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:197:14","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:197:14","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:197:14","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:197:14","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:197:14","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:173:30","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:173:30","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:173:30","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:173:30","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:173:30","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:173:65","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:173:65","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:173:65","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:173:65","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:173:65","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:175:50","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:175:50","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:175:50","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:175:50","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:175:50","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:176:16","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:176:16","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:176:16","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:176:16","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:176:16","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:523:61","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:523:61","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:523:61","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:523:61","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:523:61","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:214:40","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:214:40","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:214:40","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:214:40","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:214:40","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:216:90","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:216:90","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:216:90","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:216:90","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:216:90","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:222:43","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:222:43","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:222:43","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:222:43","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start","place":"src/controller.ts:222:43","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:465:33","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:465:33","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:465:33","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:465:33","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:465:33","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:486:54","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:486:54","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:486:54","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:486:54","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:486:54","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:458:48","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:458:48","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:458:48","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:458:48","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:458:48","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:478:68","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:478:68","way":"answer lost","then":"it said: broken here: the connection broke","named":1,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:478:68","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:478:68","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:478:68","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:478:22","way":"refused","then":"it said: broken here: refused","named":1,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:478:22","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:478:22","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:478:22","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:478:22","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:516:84","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:516:84","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:516:84","way":"no answer","then":"it said: virtax was not done with starting mch_… after 0.04 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:516:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:516:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:558:46","way":"refused","then":"it said: not now","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:558:46","way":"answer lost","then":"it said: not now","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:558:46","way":"no answer","then":"it said: not now","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:558:46","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:558:46","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:559:17","way":"refused","then":"it said: not now","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:559:17","way":"answer lost","then":"it said: not now","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:559:17","way":"no answer","then":"it said: not now","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:559:17","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:559:17","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:569:36","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:569:36","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:569:36","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:569:36","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:569:36","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:572:93","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:572:93","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:572:93","way":"no answer","then":"it said: virtax was not done with stopping mch_… after 0.04 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:572:93","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:572:93","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:573:21","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:573:21","way":"answer lost","then":"it said: not now","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:573:21","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:573:21","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:573:21","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:574:84","way":"refused","then":"it said: not now","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:574:84","way":"answer lost","then":"it said: not now","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:574:84","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:574:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:574:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:577:26","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:577:26","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:577:26","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:577:26","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:577:26","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:342:32","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:342:32","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:342:32","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:342:32","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:342:32","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:344:41","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:344:41","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:344:41","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:344:41","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:344:41","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:347:21","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:347:21","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:347:21","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:347:21","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:347:21","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:349:28","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:349:28","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:349:28","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:349:28","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, after such a one, and its network does not go","place":"src/controller.ts:349:28","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:91:30","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:91:30","way":"answer lost","then":"it said: broken here: the connection broke","named":1,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:91:30","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:91:30","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:91:30","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:101:74","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:101:74","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:101:74","way":"no answer","then":"it said: virtax was not done with fetching docker.io/library/busybox:1.37 after 3.6 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:101:74","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:101:74","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:94:18","way":"refused","then":"it said: no such image","named":0,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:94:18","way":"answer lost","then":"it said: no such image","named":0,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:94:18","way":"no answer","then":"it said: no such image","named":0,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:94:18","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:94:18","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:103:57","way":"refused","then":"it said: no such image","named":1,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:103:57","way":"answer lost","then":"it said: no such image","named":0,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:103:57","way":"no answer","then":"it said: no such image","named":0,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:103:57","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"start, and the image does not come","place":"src/controller.ts:103:57","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:361:40","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:361:40","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:361:40","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:361:40","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:361:40","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:465:33","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:465:33","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:465:33","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:465:33","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:465:33","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:486:54","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:486:54","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:486:54","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:486:54","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:486:54","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:458:48","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:458:48","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:458:48","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:458:48","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:458:48","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:478:68","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:478:68","way":"answer lost","then":"it went on","named":1,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:478:68","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:478:68","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:478:68","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:478:22","way":"refused","then":"it went on","named":1,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:478:22","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:478:22","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:478:22","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:478:22","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:516:84","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:516:84","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:516:84","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:516:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:516:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:558:46","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:558:46","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:558:46","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:558:46","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:558:46","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:559:17","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:559:17","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:559:17","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:559:17","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:559:17","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:569:36","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:569:36","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:569:36","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:569:36","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:569:36","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:572:93","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:572:93","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:572:93","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:572:93","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:572:93","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:573:21","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:573:21","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:573:21","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:573:21","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:573:21","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:574:84","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:574:84","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:574:84","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:574:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:574:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:342:32","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:342:32","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:342:32","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:342:32","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:342:32","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:344:41","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:344:41","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:344:41","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:344:41","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher puts a machine back that was copied","place":"src/controller.ts:344:41","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:465:33","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:465:33","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:465:33","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:465:33","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:465:33","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:486:54","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:486:54","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:486:54","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:486:54","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:486:54","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:458:48","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:458:48","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:458:48","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:458:48","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:458:48","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:478:68","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:478:68","way":"answer lost","then":"it said: broken here: the connection broke","named":1,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:478:68","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:478:68","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:478:68","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:478:22","way":"refused","then":"it said: broken here: refused","named":1,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:478:22","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:478:22","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:478:22","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:478:22","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:516:84","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:516:84","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:516:84","way":"no answer","then":"it said: virtax was not done with starting mch_… after 0.04 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:516:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:516:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:558:46","way":"refused","then":"it said: not now","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:558:46","way":"answer lost","then":"it said: not now","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:558:46","way":"no answer","then":"it said: not now","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:558:46","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:558:46","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:559:17","way":"refused","then":"it said: not now","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:559:17","way":"answer lost","then":"it said: not now","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:559:17","way":"no answer","then":"it said: not now","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:559:17","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:559:17","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:569:36","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:569:36","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:569:36","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:569:36","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:569:36","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:572:93","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:572:93","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:572:93","way":"no answer","then":"it said: virtax was not done with stopping mch_… after 0.04 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:572:93","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:572:93","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:573:21","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:573:21","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:573:21","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:573:21","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:573:21","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:577:26","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:577:26","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:577:26","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:577:26","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"undo, and the old machine does not go","place":"src/controller.ts:577:26","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:322:55","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:322:55","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:322:55","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:322:55","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:322:55","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:516:84","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:516:84","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:516:84","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:516:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:516:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:569:36","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:569:36","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:569:36","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:569:36","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:569:36","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:572:93","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:572:93","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:572:93","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:572:93","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:572:93","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:558:46","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:558:46","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:558:46","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:558:46","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:558:46","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:559:17","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:559:17","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:559:17","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:559:17","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:559:17","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:573:21","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:573:21","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:573:21","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:573:21","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:573:21","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:574:84","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:574:84","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:574:84","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:574:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:574:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:342:32","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:342:32","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:342:32","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:342:32","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:342:32","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:344:41","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:344:41","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:344:41","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:344:41","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"the watcher finishes an undo","place":"src/controller.ts:344:41","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:465:33","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:465:33","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:465:33","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:465:33","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:465:33","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:458:48","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:458:48","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:458:48","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:458:48","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:458:48","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:478:68","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:478:68","way":"answer lost","then":"it said: broken here: the connection broke","named":1,"pass":true}
+{"scene":"fork","place":"src/controller.ts:478:68","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"fork","place":"src/controller.ts:478:68","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:478:68","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"fork","place":"src/controller.ts:478:22","way":"refused","then":"it said: broken here: refused","named":1,"pass":true}
+{"scene":"fork","place":"src/controller.ts:478:22","way":"answer lost","then":"it said: broken here: the connection broke","named":1,"pass":true}
+{"scene":"fork","place":"src/controller.ts:478:22","way":"no answer","then":"it waited, and the person stopped it","named":1,"pass":true}
+{"scene":"fork","place":"src/controller.ts:478:22","way":"killed before","then":"it was killed","named":1,"pass":true}
+{"scene":"fork","place":"src/controller.ts:478:22","way":"killed after","then":"it was killed","named":1,"pass":true}
+{"scene":"fork","place":"src/controller.ts:516:128","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:516:128","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:516:128","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:516:128","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:516:128","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:558:46","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:558:46","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:558:46","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:558:46","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:558:46","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:559:17","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:559:17","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:559:17","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:559:17","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"fork","place":"src/controller.ts:559:17","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:381:55","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:381:55","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:381:55","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:381:55","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:381:55","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:569:36","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:569:36","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:569:36","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:569:36","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:569:36","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:572:93","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:572:93","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:572:93","way":"no answer","then":"it said: virtax was not done with stopping mch_… after 0.04 s. Its storage pool is 25% full","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:572:93","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:572:93","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:573:21","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:573:21","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:573:21","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:573:21","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:573:21","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:574:84","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:574:84","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:574:84","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:574:84","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:574:84","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:385:54","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:385:54","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:385:54","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:385:54","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:385:54","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:394:81","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:394:81","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:394:81","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:394:81","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:394:81","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:412:80","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:412:80","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:412:80","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:412:80","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:412:80","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:416:49","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:416:49","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:416:49","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:416:49","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:416:49","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:417:72","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:417:72","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:417:72","way":"no answer","then":"it went on","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:417:72","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:417:72","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:428:31","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:428:31","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:428:31","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:428:31","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:428:31","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:430:40","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:430:40","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:430:40","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:430:40","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:430:40","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:431:32","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:431:32","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:431:32","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:431:32","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:431:32","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:432:36","way":"refused","then":"it said: broken here: refused","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:432:36","way":"answer lost","then":"it said: broken here: the connection broke","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:432:36","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:432:36","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:432:36","way":"killed after","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:439:21","way":"refused","then":"it went on","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:439:21","way":"answer lost","then":"it went on","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:439:21","way":"no answer","then":"it waited, and the person stopped it","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:439:21","way":"killed before","then":"it was killed","named":0,"pass":true}
+{"scene":"clean","place":"src/controller.ts:439:21","way":"killed after","then":"it was killed","named":0,"pass":true}
