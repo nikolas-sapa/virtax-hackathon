@@ -10,7 +10,7 @@ A point: the whole machine — memory, disks, and what its programs believe — 
 
 **2. What if the gateway dies in the middle of a hold?**
 
-The ledger goes to disk before anyone hears of anything, and each step can be done again (doc 11, "The ledger"). A killed gateway is restarted, reads the ledger, and finishes what was left. We kill it on purpose: [kill-test 3](12-attack.md) kills the gateway and the undo at every step that matters, and the promises still hold. What a crash cannot mend — a guessed HTTP 200 that the world has already answered differently — is named `unknown`, never guessed.
+The ledger goes to disk before anyone hears of anything, and each step can be done again (doc 11, "The ledger"). A killed gateway is restarted, reads the ledger, and finishes what was left. We kill it on purpose: [kill-test 3](13-attack.md#kill-test-3-the-boxd-test-passes-thinly) kills the gateway and the undo at every step that matters, and the promises still hold. What a crash cannot mend — a guessed HTTP 200 that the world has already answered differently — is named `unknown`, never guessed.
 
 **3. What can't you undo?**
 
@@ -30,25 +30,25 @@ A save of a small machine is a median 79 ms (GitHub's servers; ours, with a slow
 
 **7. Two machines act on the same wrong guess. Now what?**
 
-Each goes back to just before it first could have heard of it — not to one shared instant ([doc 19](19-a-belief-that-spread.md#how-it-works)). The gateway knows who spoke to whom, because everything between machines goes through it ([doc 19](19-a-belief-that-spread.md#machines-that-talk-to-each-other)). In the four-machine run, three went back and the fourth, which had asked the warehouse something earlier and could not have heard, kept running ([doc 19](19-a-belief-that-spread.md#a-person-picks)).
+Each goes back to just before it first could have heard of it — not to one shared instant ([doc 19](19-a-belief-that-spread.md#how-it-works)). The gateway knows who spoke to whom, because everything between machines goes through it ([doc 18](18-security.md#machines-that-talk-to-each-other)). In the four-machine run, three went back and the fourth, which had asked the warehouse something earlier and could not have heard, kept running ([doc 19](19-a-belief-that-spread.md#a-person-picks)).
 
 **8. What was built during the hackathon, and what before?**
 
-All of it, from 22 December 2026: the gateway, the ledger, the watcher, the kill-tests ([What is new](README.md#what-is-new)). The ideas are older, and we cite them: holding output until it is saved is Remus (2008), running ahead on a guess is Speculator (2005) ([doc 19](19-a-belief-that-spread.md#prior-art)). Our part is the join at the edge of a whole running machine, and the attack on it.
+All of it, from 22 December 2026: the gateway, the ledger, the watcher, the kill-tests ([What is new](../README.md#what-is-new)). The ideas are older, and we cite them: holding output until it is saved is Remus (2008), running ahead on a guess is Speculator (2005) ([doc 19](19-a-belief-that-spread.md#prior-art)). Our part is the join at the edge of a whole running machine, and the attack on it.
 
 **9. Who is really asking — the agent, or a fork of it?**
 
-The machine is what we hold and rewind, not the process: a program's connection to the relay stays inside the machine, so it lives on in a copy ([how it is built](README.md#how-it-is-built), the relay's row). A copy of a running machine is 204 ms against 1,271 ms for one from nothing ([doc 16](16-numbers.md#the-disk-matters)). A copy believes the guess its original believed, and is rewound for it ([doc 15](15-guess-and-rewind.md#a-copy-believes-the-guess-too)).
+The machine is what we hold and rewind, not the process: a program's connection to the relay stays inside the machine, so it lives on in a copy ([how it is built](../README.md#how-it-is-built), the relay's row). A copy of a running machine is 204 ms against 1,271 ms for one from nothing ([doc 16](16-numbers.md#the-disk-matters)). A copy believes the guess its original believed, and is rewound for it ([doc 15](15-guess-and-rewind.md#a-copy-believes-the-guess-too)).
 
 **10. What does the person still have to do? Can this run with nobody at the wheel?**
 
-A person names the routes, and says yes, no, or pass. A no is one event: the effect never leaves, and the machine that asked is put back to the moment it asked ([doc 15](15-guess-and-rewind.md#a-person-says-no)). What a careless person lets through leaves; the person in our tests is a script that knows the truth, and we say so ([the promises' limits](README.md#what-it-promises)).
+A person names the routes, and says yes, no, or pass. A no is one event: the effect never leaves, and the machine that asked is put back to the moment it asked ([doc 15](15-guess-and-rewind.md#a-person-says-no)). What a careless person lets through leaves; the person in our tests is a script that knows the truth, and we say so ([the promises' limits](../README.md#what-it-promises)).
 
 ## About the demo
 
 **11. Which command do you run on the day, and what does it show?**
 
-`demo/spread.sh` shows the four machines and a mistake that has spread; `demo/job.sh` shows an agent paying back eight customers while approval is pending; `demo/rehearse.sh` shows the stuck shop and its three copies ([See it](README.md#see-it)). Every one runs on one server with one command, and the screen beside them only reads. The three-minute video is a replay of the same screen, not another system.
+`demo/spread.sh` shows the four machines and a mistake that has spread; `demo/job.sh` shows an agent paying back eight customers while approval is pending; `demo/rehearse.sh` shows the stuck shop and its three copies ([See it](../README.md#see-it)). Every one runs on one server with one command, and the screen beside them only reads. The three-minute video is a replay of the same screen, not another system.
 
 **12. Is the demo path the same one you rehearsed?**
 
@@ -80,7 +80,7 @@ Close the holes we named and did not: reads that a route could pass at once inst
 
 **18. What is this not good for?**
 
-Anything that is not HTTP or HTTPS through the gateway: SQL, SMTP, a database outside the machine ([doc 11](11-project-spec.md#out-of-scope)). A receiver's no also blocks everything behind it until a person says `undo pass` ([the promises](README.md#what-it-promises), 8). And a guessed 200 must match the real status and body, so routes that answer in ways we cannot predict are named by hand or not guessed at all.
+Anything that is not HTTP or HTTPS through the gateway: SQL, SMTP, a database outside the machine ([doc 11](11-project-spec.md#out-of-scope)). A receiver's no also blocks everything behind it until a person says `undo pass` ([the promises](../README.md#what-it-promises), 8). And a guessed 200 must match the real status and body, so routes that answer in ways we cannot predict are named by hand or not guessed at all.
 
 **19. What licence? Who may use this?**
 
