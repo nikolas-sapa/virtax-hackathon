@@ -5,7 +5,7 @@
 
 **Watch it run — the submission video, 2:54:** [undo-hackathon-video-final.mp4](https://github.com/nikolas-sapa/virtax-hackathon/releases/download/demo-video/undo-hackathon-video-final.mp4)
 
-> **100,000** random histories, 525,454 simulated crashes, and no promise broken. When a mistake had spread, three of four machines went back by themselves, and their programs answered again **1.1 seconds** after the no — the median of ten runs. [The numbers](#numbers)
+> **100,000** random histories, 532,904 simulated crashes, and no promise broken. When a mistake had spread, three of four machines went back by themselves, and their programs answered again **1.1 seconds** after the no — the median of ten runs. [The numbers](#numbers)
 
 A shop hears “paid” and tells a warehouse to ship. Then the bank declines the card. **Undo restores the running machines that could have acted on the mistake, memory included. The others keep working.** The courier never gets the order.
 
