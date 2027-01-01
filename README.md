@@ -50,10 +50,10 @@ These runs measure the cost of saving and the work preserved by selective rollba
 
 If every program had repair code of its own, and what left could be called off, the error would do better. The warehouse and the bookkeeper here have none. [How it works](docs/19-a-belief-that-spread.md).
 
-**2. Guess the answer, and go back if the guess was wrong.** A program that charges a card wants an answer now, not when a person has looked. So the gateway saves the machine and answers "paid" at once. That is a guess, and the program goes on. Later one card is really declined. Here a shop with 16 orders in its memory says how it stands after that, and that it heard "declined" for order 12:
+**2. Guess the answer, and go back if the guess was wrong.** A program that charges a card wants an answer now, not when a person has looked. So the gateway saves the machine and answers "paid" at once. That is a guess, and the program goes on. Later one card is really declined. Here a shop with 16 orders in its memory says how it stands after that ([the run](docs/bench/runs/2026-12-23/06-guess.json)), and that it heard "declined" for order 10:
 
 ```
-{"pid":11,"orders":16,"waiting":0,"jammed":"","declined":[12]}
+{"pid":11,"orders":16,"waiting":0,"jammed":"","declined":[10]}
 ```
 
 The machine went back **by itself** to the moment it asked. The same program heard "declined" this time, and what it had wanted to send after the wrong guess never left. A processor does the same when it runs ahead on a guess. [How it works](docs/15-guess-and-rewind.md).
@@ -148,6 +148,7 @@ undo commit CHECKPOINT …     # send exactly that. Every other copy is given up
 undo refuse EFFECT "reason"  # say no to one request that got a guess: its machine goes back to it, and hears why
                              # with --always the very same request gets the same no from then on, whatever was undone
 undo forget MACHINE          # say that a machine of a group was removed: nobody waits for it, and its name is free
+undo blame EFFECT            # who asked for the request, who heard of it, and what went back because of it
 undo back MACHINE CHECKPOINT # or put the machine back, and forget what it asked for since
 ```
 
@@ -155,7 +156,7 @@ undo back MACHINE CHECKPOINT # or put the machine back, and forget what it asked
 
 **All kill-tests again**, and the 100,000 random histories: `infra/up.sh && ./bench.sh`. It measures each number once on your server, and removes every machine that was made while it ran. If you cut it short, [remove what it left](docs/16-numbers.md#when-a-run-is-cut-short) first. The ten runs in a row were [a workflow](.github/workflows/ten-times.yml) with ten servers. There is no website to visit: it is a system that you run.
 
-An agent that fights the hold has six ways around the gateway: a bare address, a name that ends in a dot, DNS over HTTPS or TLS, a request split in two, and the same held request again and again, fast. We tried them all from a machine behind the gateway, and every one is [blocked, held, refused, or named](docs/18-security.md#the-bypass-matrix). The proof is [the workflow](.github/workflows/virtax.yml) that installs virtax from nothing and runs it all on every pull request.
+An agent that fights the hold has six ways around the gateway: a bare address, a name outside, DNS over HTTPS, DNS over TLS, a request split in two, and the same held request again and again, fast. We tried them all from a machine behind the gateway, and every one is [blocked, held, refused, or named](docs/18-security.md#the-bypass-matrix). The proof is [the workflow](.github/workflows/virtax.yml) that installs virtax from nothing and runs it all on every pull request.
 
 ## Numbers
 

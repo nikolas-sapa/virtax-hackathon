@@ -170,16 +170,13 @@ verdict is still not a send, which is what the row is here to catch.
 
 ## The seven holes, and which are closed
 
-
-
-
 Named in one place, for [#153](https://github.com/nikolas-sapa/virtax-hackathon/issues/153). A hole is **closed** when the code
 refuses, **mitigated** when we say loudly what still goes out, and **open** when we wait for a person.
 
 1. **A route to another company's model is a tunnel.** The gateway reads questions to `POST /v1/messages` only, and refuses what
    would make the model's company act for the agent. On any other route, or to another company, what the agent writes to its model
-   has left, and no undo takes it back. **Open on `main`; the pass-through route for [#155](https://github.com/nikolas-sapa/virtax-hackathon/issues/155) closes it.**
-   Each ask is written down before its first byte leaves, and `undo review` counts them
+   has left, and no undo takes it back. **Open, but named and written down: since the pass-through route for [#155](https://github.com/nikolas-sapa/virtax-hackathon/issues/155) landed on `main`, a person can name the model's site to be asked at once, and each ask is written down before its first byte leaves.**
+   `undo review` counts them
    ([`src/at-once.ts`](../src/at-once.ts), [`src/outside-tools.ts`](../src/outside-tools.ts)).
 2. **A guess is right because a person says so.** The guess is written in the route's config by a hand, and nothing checks by
    machine that it was a sound prediction of what the world would say. **Open.** The truth comes back and the machine is put back
