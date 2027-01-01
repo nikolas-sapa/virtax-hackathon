@@ -18,7 +18,9 @@ undo review CHECKPOINT [--json]      what a commit would release, in full, and w
 undo review --group [--json]         the same for the last save of each machine of the group, in one look
 undo commit CHECKPOINT MANIFEST [CHECKPOINT MANIFEST…]
                                      release exactly what was reviewed, and give up every other branch.
-                                     Of several, as in a group, all are committed or none
+                                     Of several, as in a group, all are committed or none.
+                                     --even-expired: a grant in it ran out while it waited for you, and you
+                                     send it anyway. Without it, an expired grant is refused and says so
 undo refuse EFFECT REASON            say no to one request that was answered with a guess, before it is committed.
                                      Its machine goes back to the moment it asked, by itself, and is told the
                                      reason. What it asked for before stays, and what it asked for since is gone
@@ -147,8 +149,10 @@ switch (verb) {
     break;
   }
   case "commit": {
-    if (rest.length < 2 || rest.length % 2) need(rest.length);
-    const reviewed = Array.from({ length: rest.length / 2 }, (_, at) => ({ checkpoint: need(2 * at), manifest: need(2 * at + 1) }));
+    const even = rest.includes("--even-expired");
+    const words = rest.filter((word) => word !== "--even-expired");
+    if (words.length < 2 || words.length % 2) need(rest.length);
+    const reviewed = Array.from({ length: words.length / 2 }, (_, at) => ({ checkpoint: words[2 * at]!, manifest: words[2 * at + 1]!, ...(even ? { even: true } : {}) }));
     try {
       await gateway.commit(reviewed);
     } catch (error) {
