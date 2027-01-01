@@ -114,6 +114,16 @@ Six neighbours each do half of this job:
 
 ## Try it
 
+**One install, on a server with virtax.** The server needs what **the demos** below need — the list is one paragraph down; the virtax API key needs no setting up, the install writes it. Three commands set the gateway up with your routes, in the same `ROUTES` and `SITES` that `infra/up.sh` takes (its header shows the other shapes: credentials, model calls, guesses, a group):
+
+```sh
+git clone https://github.com/nikolas-sapa/virtax-hackathon && cd virtax-hackathon && npm ci --ignore-scripts
+ROUTES='{ pay = { url = "https://api.example.com/pay" } }' SITES=api.example.com infra/up.sh
+source .virtax/env
+```
+
+The repository is also a package whose one command is `undo`: Node runs its TypeScript directly, nothing is compiled, so after `npm ci` the same `npx undo` prints its commands, and `npm link` puts `undo` on the PATH of any machine with node. A copied install would not work — node runs TypeScript outside node_modules only — so the command is linked, not copied. On the server the gateway's socket wants root, and the commands run the way **by hand** below runs them.
+
 **On a Mac or Linux computer** with Node 24 or later (Ubuntu 26.04's own `apt` ships an older one; NodeSource's setup script installs 24: `curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt-get install -y nodejs`). This needs no virtax, and runs our tests, random crashes included:
 
 ```sh
@@ -273,6 +283,7 @@ The hard part is that the machine and the outside world must always agree, also 
 | Asking at once | An agent's question to its model can be neither held nor guessed. Where a person's route says so, it goes out and the answer streams back. | [`src/at-once.ts`](src/at-once.ts) | It is counted on disk before its first byte leaves, and the model's key is added outside the machine. |
 | The sender | Releases committed effects to the outside, one at a time, in order. | [`src/sender.ts`](src/sender.ts) | An effect is on disk as `sending` before the first byte leaves. |
 | The dead-connection closer | After an undo or a fork, closes the connections a copy brought along, whose address it no longer has. | [`guest/cut.c`](guest/cut.c) | Takes each stale socket from the process that holds it (`pidfd_getfd`) and shuts it down; the program sees what it sees when any server breaks off. |
+| The clock | A host service that answers the worker's own time to any machine that asks, so what a forked program sees can be measured against what the host says. | [`infra/clock.c`](infra/clock.c) | It holds nothing and decides nothing. Registered beside the gateway only for kill-test 20 (`CLOCK=yes` in `infra/up.sh`); the measurement is in [docs/22](docs/22-guest-clock.md). |
 | The command line | The operator's commands: `start`, `checkpoint`, `ls`, `fork`, `review`, `commit`, `refuse`, `allow`, `back`, `forget`, `settle`, `pass`, `told`, `clean`. | [`src/cli.ts`](src/cli.ts) | Only root may open the gateway's socket. A refusal is said in one line. |
 | The tests | Random histories, kills at every step that matters, faults planted on purpose. | [`test/`](test) | The world below keeps its own books and never reads the ledger's opinion. |
 | The kill-tests | The same promises on a real virtax, with the gateway and the undo killed at every step, and the numbers recorded. | [`killtests/`](killtests) | Each run writes its raw numbers to `.results/`; the committed copies live in [`docs/bench`](docs/bench). |
@@ -319,4 +330,5 @@ See the [comparison with prior work on distributed recovery](docs/19-a-belief-th
 
 ## Read more
 
-[A real AI did damage, and it was undone](docs/agent-damage.md) · [Guess and rewind](docs/15-guess-and-rewind.md) · [A mistake that has spread](docs/19-a-belief-that-spread.md) · [The four papers this stands on](docs/21-papers.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [The seven holes, and which are closed](docs/18-security.md#the-seven-holes-and-which-are-closed) · [Contributing](CONTRIBUTING.md)
+[A real AI did damage, and it was undone](docs/agent-damage.md) · [Guess and rewind](docs/15-guess-and-rewind.md) · [A mistake that has spread](docs/19-a-belief-that-spread.md) · [The replay oracle](docs/22-replay-oracle.md) · [The four papers this stands on](docs/21-papers.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [The seven holes, and which are closed](docs/18-security.md#the-seven-holes-and-which-are-closed) · [Contributing](CONTRIBUTING.md)
+[A real AI did damage, and it was undone](docs/agent-damage.md) · [Guess and rewind](docs/15-guess-and-rewind.md) · [A mistake that has spread](docs/19-a-belief-that-spread.md) · [For boxd: what would make this faster and safer](docs/22-for-boxd.md) · [The four papers this stands on](docs/21-papers.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [The seven holes, and which are closed](docs/18-security.md#the-seven-holes-and-which-are-closed) · [Contributing](CONTRIBUTING.md)

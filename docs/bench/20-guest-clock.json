@@ -1,0 +1,108 @@
+{
+  "test": "20-guest-clock",
+  "at": "2027-01-01T22:14:05Z",
+  "run": "53206189290",
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+  },
+  "virtax": "0.1.21",
+  "virtax_build": "a20f353194aa25dc6cea55ca4836cb338bdca8cc7418c6bdef5cd4d4d70d0ee1",
+  "pass": true,
+  "checks": [
+    {
+      "name": "the source asked 10 times before the fork",
+      "wanted": "10",
+      "got": "10",
+      "pass": true
+    },
+    {
+      "name": "every ask before the fork was answered",
+      "wanted": "10",
+      "got": "10",
+      "pass": true
+    },
+    {
+      "name": "the host's answers before the fork came strictly forward",
+      "wanted": "true",
+      "got": "true",
+      "pass": true
+    },
+    {
+      "name": "the machine's own clock before the fork came strictly forward",
+      "wanted": "true",
+      "got": "true",
+      "pass": true
+    },
+    {
+      "name": "the source asked 50 times after the fork, all answered",
+      "wanted": "50",
+      "got": "50",
+      "pass": true
+    },
+    {
+      "name": "the fork asked 50 times, all answered",
+      "wanted": "50",
+      "got": "50",
+      "pass": true
+    },
+    {
+      "name": "the host's answers after the fork came strictly forward, in the source and in the fork",
+      "wanted": "true true",
+      "got": "true true",
+      "pass": true
+    },
+    {
+      "name": "the machines' own clocks after the fork came strictly forward",
+      "wanted": "true true",
+      "got": "true true",
+      "pass": true
+    },
+    {
+      "name": "the fork's first answer is of a time after the last one before the fork: its clock did not hold at the point's instant",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the source's clock stayed within 5 s of the host's, before and after the fork and under load",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the fork's clock stayed within 5 s of the host's",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the load drew in the source and in the fork while the watch ran",
+      "wanted": "yes yes",
+      "got": "yes yes",
+      "pass": true
+    }
+  ],
+  "numbers": {
+    "asks_before_fork": 10,
+    "asks_after_fork": 50,
+    "last_host_time_before_fork": 1798841591.441838,
+    "fork_first_answer_past_point_s": 4.714919090270996,
+    "machine_vs_host_drift_s": {
+      "before_fork": 0.028,
+      "source_after_fork": 0.018,
+      "fork": 0.023
+    },
+    "held_ask_in_source": "1798841602.5961802 {\"unix\":1798841602.532476,\"mono\":711.237036,\"caller\":\"10.64.0.2\"}",
+    "held_ask_in_fork": "1798841595.7584124 error: RemoteDisconnected: Remote end closed connection without response",
+    "fork_held_ask_got_an_answer": "no",
+    "load_loops_in_20s": {
+      "source": 1657,
+      "fork": 1587
+    }
+  },
+  "seen_canaries": "2/2",
+  "canary_said": "202 null {\"status\":\"held\",\"effect_id\":\"eff_8\",\"message\":\"held outside this machine; it leaves when a person commits it\"}"
+}

@@ -168,6 +168,20 @@ refuses it instead: an address of its own names no site, so there is no route to
 gateway answers `not-allowed` and names the routes a machine may ask. Nothing leaves; no website hears it. The
 verdict is still not a send, which is what the row is here to catch.
 
+## What the journal says left, and what the site says arrived
+
+For [#134](https://github.com/nikolas-sapa/virtax-hackathon/issues/134), 1 January 2027. Until now, that the gateway
+heard everything was our word: the journal is ours, and the site a stand-in we wrote. So the kill-test now reads the
+two receipts against each other and diffs them, at the end of the same run: what `undo review` held and released
+(the journal's side, fifty storm retries folded into the one ask the journal itself says they are) against the
+site's own log of what arrived, line by line. [`killtests/reconcile.ts`](../killtests/reconcile.ts) is that reader;
+it shares no code with what wrote either side. The diff must be empty — every effect the ledger says was sent, the
+site heard exactly once, and every request the site heard, the journal can name — and it is kept as its own
+artifact, `19-bypass-reconcile.json`, beside the site's final log, so anyone can diff the two again. In the
+committed review of this matrix the journal holds 52 effects, and by its own marking they are 3 requests on the
+wire: the storm's fifty, as one. What the reconciliation cannot prove is that the site's log is honest; the worth
+of the diff is that the gateway's word alone is no longer the evidence.
+
 ## The seven holes, and which are closed
 
 Named in one place, for [#153](https://github.com/nikolas-sapa/virtax-hackathon/issues/153). A hole is **closed** when the code
@@ -192,7 +206,8 @@ refuses, **mitigated** when we say loudly what still goes out, and **open** when
    the key a retry was born with: the very same request again, under the same key, is answered from what we kept, and the website
    does not hear it twice. They are in the gateway's memory alone — killed, it starts empty, and a retry then asks again. Without
    a key, a retry is a new ask: [send an `Idempotency-Key`](14-ordinary-programs.md#programs-send-no-key). A retry after the
-   website said nothing asks again, as it must. **Closed for an ask under a key; the docs say what still goes out.**
+   website said nothing asks again, as it must. **Closed for an ask under a key; the docs say what still goes out.** And a grant
+   is bounded besides: see [what a grant is](#what-a-grant-is).
    ([`src/at-once.ts`](../src/at-once.ts), test in [`test/at-once.test.ts`](../test/at-once.test.ts))
 7. **The storage pool filled, and virtax said nothing.** With room for about 150 saves on a pool of 60 GiB, the saves waited in
    silence when it was full, and only a save that failed said why. Now every save says loudly how much room is left, and names
@@ -210,6 +225,33 @@ verifier watches. The chain protects the record's integrity, not its secrecy: no
 A journal written before the chain verifies as `unchained (old format)`, with a warning, and gains its chain with the next
 event the gateway writes.
 
+## The receipt
+
+1 January 2027, for #69. The chain says a rewritten row is caught when the journal is read; it said nothing to a stranger
+who holds one request and not the whole journal. `undo receipt EFFECT` prints one: a JSON file with the effect's row
+exactly as the journal holds it — its bytes, its place, the digest it carries, the digest of the row before it — the state
+the ledger said the effect was in when the receipt was printed (held, committed, sent, refused, undone, as it stands), and
+the instruction: sha256 over those bytes, compared with the digest. A receipt for a refused or undone request says so; it
+does not dress a no up as a yes.
+
+Checking it needs no gateway, no model, no server:
+
+```
+undo receipt eff_12 > receipt.json
+node killtests/verify-receipt.ts receipt.json
+```
+
+The verifier shares no code with the gateway, so a mistake in the writer is not copied into the checker. It says `valid`
+only when the bytes make the digest, and says invalid — not an error — when one byte of the record or of the digest itself
+was changed. Tests: [test/receipt.test.ts](../test/receipt.test.ts) prints a receipt through the real gateway, saves it as
+a stranger would, and checks it; the same receipt with one byte changed does not hold.
+
+What a receipt proves: that these exact bytes were one row of a journal chained this way, and that the digest it carries
+is the one the journal carried at that place. What it does not prove: that the digest of the row before it was true (a
+receipt carries that digest as a claim; only the whole journal says it), that the rows after the effect's were not
+rewritten, or that the site ever received the request — the receipt is the record, not the site's own confirmation. That
+is #134's reconciliation: what the site said back, against what was recorded here.
+
 ## What a fork inherits
 
 1 January 2027, for [#141](https://github.com/nikolas-sapa/virtax-hackathon/issues/141), answered by
@@ -226,6 +268,7 @@ The gateway does not mend it either, and does not need to: it reads who owns the
 fork's copied memory cannot speak for the machine it was forked from
 ([`test/gateway.test.ts`](../test/gateway.test.ts), "a fork's copied memory cannot speak for the machine it was forked from").
 
+<<<<<<< HEAD
 ## A hold that survives a move
 
 1 January 2027, for [#145](https://github.com/nikolas-sapa/virtax-hackathon/issues/145), answered by
@@ -261,3 +304,45 @@ vx machine move "$M" --to worker-2 --wait   # and, if the worker it moved to goe
 vx machine back "$M"
 ```
 
+=======
+## What a grant is
+
+1 January 2027, for [#135](https://github.com/nikolas-sapa/virtax-hackathon/issues/135). A held request leaves only when three
+things agree, and together they are its **grant**: the route's set-up, which says what may be asked of that site and what may be
+guessed; the ask itself, written down in the ledger before anyone has said yes; and a person, who commits it or says no to it.
+A grant is bounded three ways. None of them makes a sent action retractable.
+
+**Time.** The gateway writes down when a request was asked ([`src/gateway.ts`](../src/gateway.ts)), for the ledger keeps no clock
+of its own. A held request waits for a person, and a person may be away: past six hours by default, or past the route's own `ttl`
+in seconds, the commit that would release it is refused with one line that says how late it is and what to do — `undo refuse` it,
+or commit again with `--even-expired` to send it anyway ([`src/ledger.ts`](../src/ledger.ts)). A person who has read that may
+still send it; the grant does not expire behind their back.
+
+**Times given out.** A route may name a guess: the program is given the fixed answer at once, and the true answer comes later. The
+same request under the same key may be asked again — an answer that was lost, a machine that went back and whose relay asks once
+more — and the ledger already answers such a retry from the one ask, so the world hears it once ([the seven holes,
+6](#the-seven-holes-and-which-are-closed)). Now each time the answer of a guessed ask is given out is written down too, and past
+three — or the route's own `uses` — the next ask is refused: a guessed answer may be believed only so often. The count is an event
+like every other, on the disk, so a gateway that starts again does not spend the grant anew. A request without a guess has no
+answer to give out twice; the answers that left at once are true answers, and giving one out again from what we kept tells nobody
+a lie; and without a key there is no grant to count — each ask is an effect of its own.
+
+**Who.** A grant belongs to the machine that asked, and does not travel. The gateway never takes a machine's word for who it is:
+it asks virtax who owns the wire ([above](#who-is-really-asking)), so a fork that carries the source's memory asks as the fork —
+its asks are its own effects, under its own grant. What a fork's memory says is its own affair; what its wire asks is what the
+ledger holds ([`test/gateway.test.ts`](../test/gateway.test.ts), "a fork's copied memory cannot speak for the machine it was
+forked from").
+
+**A no reaches everyone it can.** `undo refuse --always` already gave the same answer at once to the very same request, whenever
+this agent asked it again, until `undo allow` ([doc 11](11-project-spec.md)): on this history, on a copy, on a machine put back.
+What it missed was the identical request held on *another* machine — in a group, a second machine that asked the same thing. Now
+an always-no refuses those too, wherever they are still held; a program that already went on with the guess is put back, and one
+that still waits hears the no. A plain no, without `--always`, is still one ask's no.
+
+**What a grant cannot do.** It does not make a sent action retractable. Once a request has left — `sending`, `sent`, or `unknown`
+— no no and no expiry takes it back: the undo names what had already left, and that is all it can do. A grant bounds what may
+still *begin*; what has begun is the audit's to name, not the grant's to recall.
+
+Tried in [`test/grants.test.ts`](../test/grants.test.ts): the expiry and both ways out, the count and its surviving a restart, the
+retry that hears the refusal instead of the guess, and the always-no that reaches the other machine's identical request.
+>>>>>>> main

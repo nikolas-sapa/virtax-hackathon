@@ -30,6 +30,12 @@ export interface Route {
   /** Lets an agent ask its model's company to act for it, such as to open a page. Nobody says yes to that, and no undo takes
    *  it back. Left out, a question to `POST /v1/messages` that does is refused: see src/outside-tools.ts. */
   readonly outsideTools?: boolean;
+  /** How long a request to this site may sit held for a person's commit before its grant expires, in seconds.
+   *  Left out, six hours: the commit that would release an older one is refused, and says so. */
+  readonly ttl?: number;
+  /** How often the same request under its key may be asked again — an answer lost, a machine put back — before
+   *  the grant is spent. Left out, three. Without a key there is no count: each ask is its own. */
+  readonly uses?: number;
 }
 export type Routes = Readonly<Record<string, Route>>;
 /** The header with the route's token, which the agent's machine never has. */
