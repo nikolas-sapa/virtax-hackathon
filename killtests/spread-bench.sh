@@ -105,11 +105,11 @@ back_at() {
                 probe "$name" & asked+=($!)
             fi
             while [ "${#asked[@]}" -ge 16 ]; do
-                wait "${asked[0]}"
+                wait "${asked[0]}" 2>/dev/null || true
                 asked=("${asked[@]:1}")
             done
         done
-        for each in "${asked[@]}"; do wait "$each"; done
+        for each in "${asked[@]}"; do wait "$each" 2>/dev/null || true; done
         [ -n "$missing" ] || return 0
         sleep 0.1
     done
