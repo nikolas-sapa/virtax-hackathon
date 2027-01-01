@@ -102,7 +102,9 @@ machine of the group ([src/group.ts](../src/group.ts)), the ledger keeps it with
 forgotten — the rewind set computed from the same book would never know. The check that catches that has to read a second book, kept by other hands.
 
 Virtax has a place for such a book. A **host service** runs beside the machines on the worker, and every machine reaches it at one address ([sources/virtax-docs-services.md:19](../sources/virtax-docs-services.md));
-what it writes in its `data` directory on the worker stays through its restarts and the worker's upgrades, and is not any machine's disk or memory ([sources/virtax-docs-services.md:67](../sources/virtax-docs-services.md)).
+what it writes on the worker — in its `data` directory, where the worker names one, and beside its config where it
+does not, as on the 0.1.21 we run — stays through restarts and upgrades, and is not any machine's disk or memory
+([sources/virtax-docs-services.md:67](../sources/virtax-docs-services.md)).
 And it is told by the platform itself who is calling: a machine's packets arrive with the machine's own address as their source, and the worker answers who that is
 ([sources/virtax-docs-services.md:83](../sources/virtax-docs-services.md)). A **guest service** would not do: it runs inside the machine
 ([sources/virtax-docs-services.md:19](../sources/virtax-docs-services.md)), and the directory where it keeps data is inside the machine too
@@ -116,7 +118,7 @@ and when the journal heard of it. It never hears of the ledger, follows no undo,
 the ledger losing or misplacing an edge — which is the book the rewind set comes from. And a line whose telling never arrived is silence, not a gap that anyone notices: the journal can say
 whom it heard of, never whom it did not.
 
-**The check.** Kill-test 13 now reads the journal off the worker's disk and derives, from it alone and without the ledger, which machines could have heard of the shop since its orders began:
+**The check.** Kill-test 13 now asks the journal, over its address on the worker, and derives, from what it says alone and without the ledger, which machines could have heard of the shop since its orders began:
 a contact is read both ways, and one from before that moment is not read at all. The machines it names must be the three that went back, and the counter, whose talk with the warehouse was
 before all this, must not be among them. The platform's word for who called must be the machine that went back. The same check, at the size of a unit test, is in
 [`test/contact-journal.test.ts`](../test/contact-journal.test.ts): two machines talk through the real gateway, and the journal's pairs of who-talked-to-whom must be the ledger's.

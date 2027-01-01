@@ -9,7 +9,10 @@ import { heardSince, type Contact } from "../src/journal.ts";
 const [command, file, ...rest] = process.argv.slice(2);
 const contacts: Contact[] = (() => {
   try {
-    return readFileSync(file!, "utf8").split("\n").filter((line) => line.trim() !== "").map((line) => JSON.parse(line) as Contact);
+    const text = readFileSync(file!, "utf8");
+    // What the journal answers over HTTP is one array; what it keeps is one line to a contact.
+    return text.trimStart().startsWith("[") ? JSON.parse(text) as Contact[]
+      : text.split("\n").filter((line) => line.trim() !== "").map((line) => JSON.parse(line) as Contact);
   } catch {
     return [];
   }

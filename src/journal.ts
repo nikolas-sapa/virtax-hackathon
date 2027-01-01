@@ -5,7 +5,8 @@
 // second service, this one, whom it is talking to, and this file never hears of the ledger. It is a virtax host
 // service: it runs beside the machines on the worker, and every machine reaches it at one address
 // (sources/virtax-docs-services.md:19). A rewind gives a machine back its disk and its memory; what this service
-// keeps in the worker's `data` directory is not either of those, and stays (sources/virtax-docs-services.md:67).
+// keeps on the worker — in its `data` directory, where the worker names one, and beside its config where it does
+// not, as on the 0.1.21 we run — is not either of those, and stays (sources/virtax-docs-services.md:67).
 // That is the whole point of telling it through the platform: a journal kept in the machine would be rewound
 // with the machine, and could never check the rewind that took it back.
 //
@@ -109,8 +110,8 @@ export function heardSince(contacts: readonly Contact[], seed: string, since: nu
 
 if (import.meta.main) {
   const runtime = await hostServiceRuntime();
-  // Beside the service's files, not among them: a new image replaces those. The worker made this directory and
-  // never looks inside it (sources/virtax-docs-services.md:67).
+  // Where the worker gives this service room to keep things: VIRTAX_DATA, and, on a release that names it nothing,
+  // beside the config that the worker hands out. Either way it is the worker's, and no machine's.
   const home = process.env.VIRTAX_DATA ?? dirname(process.argv.find((argument) => argument.startsWith("--config="))!.slice("--config=".length));
   const file = join(home, "contacts.jsonl");
   process.umask(0o077);

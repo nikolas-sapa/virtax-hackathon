@@ -92,8 +92,9 @@ say "the journal, the second book, says the same"
 # worker's disk, outside every machine, and no rewind of a machine takes it back. From it alone, without the ledger,
 # the same question that the rewind answers: who could have heard of the shop since it began its orders? The counter
 # talked to the warehouse before that, and is not among them; the three that went back are.
-sudo cp /var/lib/virtax/services/host/undo-journal/data/contacts.jsonl "$RESULTS/contacts.jsonl" 2>/dev/null || true
-sudo chown "$(id -u)" "$RESULTS/contacts.jsonl" 2>/dev/null || true
+# The journal's file is on the worker, where the worker gives the service room: its address is read over HTTP, which
+# this server reaches, as up.sh proved. What was said on the way is in the journal's log.
+curl -s -m 10 "http://10.64.255.201/contacts" >"$RESULTS/contacts.jsonl" 2>/dev/null || true
 # What the second book has, and what was said on the way to it: the journal's own log, and a relay's. A line that is
 # missing is silence, so before the checks are read, the silence is made loud.
 sudo cat /var/lib/virtax/services/host/undo-journal/log 2>/dev/null | tail -n 10 || true
