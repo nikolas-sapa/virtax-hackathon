@@ -1,7 +1,8 @@
 // The canary: one request that only this run knows, through the gateway, from a machine of the run's own. The
 // gateway must answer out of its own ledger: the effect it made for our key, with its id. Anything else, and
 // nothing this run says of itself is worth anything, for the gateway was not watching.
-const [site, key] = process.argv.slice(2) as [string, string];
+// Written as plain JavaScript: the canary machine runs it as .mjs, with no type stripping.
+const [site, key] = process.argv.slice(2);
 try {
   const asked = await fetch(`https://${site}/canary`, {
     method: "POST",
