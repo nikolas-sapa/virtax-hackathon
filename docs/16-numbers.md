@@ -103,6 +103,29 @@ What it shows, and what not:
   A fork is `undo fork`, until it says the fork is there; that it runs as the same process is what
   [kill-test 4](../killtests/04-three-copies.sh) checks.
 
+## The demo fleet
+
+[The fleet run](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/53161150715), 1 January, on a GitHub
+server of 4 virtual CPUs with virtax 0.1.21: **25 machines from one image, each of them isolated behind the
+gateway** — a shop, 16 in the chain of the lie, and 8 that never hear anything. The lie spread to the 17 in 9.6 s
+(each one saved before it heard: 17 saves, median 161 ms, slowest 178 ms). Then the bank said no, and **all 17 went
+back, memory included: the last program answered again 9.4 s after the no.** The 8 that could not have heard never
+stopped counting, and never paused for more than 61 ms. [The raw result](bench/spread-bench-fleet-25.json).
+
+How far a fleet of one-GiB machines goes on a GitHub runner of 16 GiB: 18 ran (the row above), 25 ran; a fleet of 37
+was refused — the worker's own line, `no worker has room for the machine` — and a fleet of 113 was refused too. So
+the 100-machine run needs a server whose worker has room for 113 machines of 1 GiB each, and the storage pool behind
+them. With that room, one command does the whole run:
+
+```sh
+source killtests/routes.sh spread-bench && infra/up.sh && source .virtax/env
+BENCH_N=100 BENCH_QUIET=12 killtests/spread-bench.sh
+```
+
+or, on a runner of its own: `gh workflow run spread-bench.yml -f ns="100" -f quiet="12"`. It measures the un-tell at
+N = 100 against N = 16, the count of machines rewound, and the fan-out of the saves, and writes
+`.results/spread-bench-N100.json` in the same shape as the rest.
+
 ## With real AI models
 
 `AGENT=yes demo/rehearse.sh`, four runs on 24 December, each on a GitHub server of its own with virtax 0.1.19. Claude Opus 5.6, Sonnet 5.6 and
