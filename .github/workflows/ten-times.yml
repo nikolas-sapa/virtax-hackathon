@@ -1,4 +1,4 @@
-# Guess and rewind, ten times out of ten: each time on a server of its own, with virtax installed from nothing. It is 30
+# Guess and rewind, ten times out of ten: each time on a server of its own, with virtax installed from nothing. It is 50
 # servers, so it runs only by hand, or when this file changes. One test alone: gh workflow run ten-times.yml -f only=14-three-ways
 # The results are in docs/bench.
 name: ten-times
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only) || '["06-guess", "09-declined", "14-three-ways"]') }}
+        test: ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only) || '["06-guess", "09-declined", "13-a-group", "14-three-ways", "15-a-person-picks"]') }}
         time: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +31,8 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts --omit=dev
       - run: source killtests/routes.sh ${{ matrix.test }} && infra/up.sh
-      - timeout-minutes: ${{ matrix.test == '14-three-ways' && 12 || 5 }}
+      # 15 runs three groups of four, each with an AI agent at work in the first. 13 runs the gateway killed twice.
+      - timeout-minutes: ${{ matrix.test == '15-a-person-picks' && 18 || matrix.test == '14-three-ways' && 12 || matrix.test == '13-a-group' && 10 || 5 }}
         run: |
           source .virtax/env
           echo "::add-mask::$VIRTAX_API_KEY"
@@ -54,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only) || '["06-guess", "09-declined", "14-three-ways"]') }}
+        test: ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only) || '["06-guess", "09-declined", "13-a-group", "14-three-ways", "15-a-person-picks"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
