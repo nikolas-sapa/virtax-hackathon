@@ -62,8 +62,15 @@ export function journalDoor(whoIs: (address: string) => Promise<string | undefin
     const said = JSON.parse((await read(request, LARGEST)).toString("utf8") || "null") as Partial<Contact> | null;
     if (typeof said?.as !== "string" || said.as === "" || typeof said.to !== "string" || said.to === "" || typeof said.key !== "string" || said.key === "")
       return reply(response, 400, { error: "not-what-a-relay-says" });
-    const machine = await whoIs(request.socket.remoteAddress ?? "");
-    if (machine === undefined) return reply(response, 403, { error: "not-a-machine", message: "only a machine of this worker journals here" });
+    // A machine's connection arrives as an IPv4 address written the IPv6 way, as it does at the gateway (src/gateway.ts):
+    // the worker knows the machine by the address alone.
+    const machine = await whoIs((request.socket.remoteAddress ?? "").replace(/^::ffff:/, ""));
+    if (machine === undefined) {
+      // Not silence in the journal's own log: a book that refuses machines without a word would be empty, and nobody
+      // would know why. It goes to the service's log on the worker, which is read with sudo.
+      console.error(`the journal refused a call from ${request.socket.remoteAddress}: the platform does not know that address as a machine`);
+      return reply(response, 403, { error: "not-a-machine", message: "only a machine of this worker journals here" });
+    }
     const contact: Contact = { machine, as: said.as, to: said.to, key: said.key, at: Date.now() };
     if (!readContacts(file).some((kept) => same(kept, contact))) keep(contact);
     reply(response, 202, {});
