@@ -32,7 +32,36 @@ check() {
 }
 holds() { if "${@:2}"; then check "$1" yes yes; else check "$1" yes no; fi; }
 
-inside() { vx machine exec --no-terminal "$1" -- sh -c "$2"; }
+# The canary: before the run's work and again after it, a request that only this run knows goes through the
+# gateway, from a machine of its own. The gateway must answer out of what it wrote down; if it does not, the run
+# is UNKNOWN, and nothing in it is reported clean. CANARY_IMAGE names the image the canary machine runs on.
+CANARY=${CANARY:-canary-$TEST-$(date +%s)-$$}
+CANARY_SITE=${CANARY_SITE:-api.payments.example}
+CANARY_IMAGE=${CANARY_IMAGE:-library/node:24}
+canary_seen=0
+canary_wanted=0
+canary_machine=
+
+canary() { # WHERE: one known request through the gateway, from a machine of this run's own
+    canary_wanted=$((canary_wanted + 1))
+    local key="$CANARY-$canary_wanted" said image
+    image=${CANARY_IMAGE:-$(infra/image.sh library/node:24)}
+    [ -n "$canary_machine" ] || canary_machine=$(undo start canary "$image" -- sleep infinity)
+    vx machine fs write "$canary_machine" /canary.mjs <"$(dirname "${BASH_SOURCE[0]}")/canary.ts" >/dev/null
+    said=$(inside "$canary_machine" "node /canary.mjs '$key' '$CANARY_SITE'")
+    case $said in
+        *effect_id*) canary_seen=$((canary_seen + 1));;
+        *) echo "the gateway did not see the canary $1 ($key). It answered: $said" >&2; return 1 ;;
+    esac
+}
+
+inside() { # MACHINE COMMAND: runs a command in a machine, and sends the canary on the first call
+    if [ -z "$canary_started" ]; then
+        canary_started=1
+        canary before 2>>"$RESULTS/$TEST.canary" || true
+    fi
+    vx machine exec --no-terminal "$1" -- sh -c "$2";
+}
 id() { jq -r .id; }
 
 disk_from() { # IMAGE NAME
@@ -85,16 +114,24 @@ median() { sort -n | awk '{v[NR]=$1} END {print (NR%2) ? v[(NR+1)/2] : (v[NR/2]+
 
 # finish [JSON]: writes the result file, with the hardware every number was measured on, and the build of the
 # cluster's release: the sha256 of the tarball that infra/virtax-up.sh downloaded. Empty when it is not there.
+# A canary unseen by the gateway is verdict UNKNOWN, and pass is false, however much of the test was right.
 finish() {
+    canary after 2>>"$RESULTS/$TEST.canary" || true
+    [ "$canary_seen" = "$canary_wanted" ] || failed=1
     jq -n --arg test "$TEST" --arg at "$(date -u +%FT%TZ)" --arg kernel "$(uname -r)" \
         --arg cpu "$(sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | head -1)" --arg cpus "$(nproc)" \
         --arg virt "$(systemd-detect-virt || true)" --arg virtax "$(cat "${VIRTAX_DIR:-$PWD/.virtax}/version")" \
         --arg vxbuilt "$(sha256sum "${VIRTAX_DIR:-$PWD/.virtax}/vx-linux-x86_64.tar.gz" 2>/dev/null | cut -c1-64 || true)" \
         --arg run "${GITHUB_RUN_ID:-local}" --argjson numbers "${1:-null}" --slurpfile checks "$RESULTS/$TEST.checks" \
+        --argjson seen "$canary_seen" --argjson wanted "$canary_wanted" \
         '{test:$test,at:$at,run:$run,host:{cpu:$cpu,cpus:($cpus|tonumber),kernel:$kernel,virtualization:$virt},virtax:$virtax,virtax_build:$vxbuilt,
-          pass:($checks|all(.pass)),checks:$checks,numbers:$numbers}' >"$RESULTS/$TEST.json"
+          pass:($checks|all(.pass) and $seen == $wanted),checks:$checks,numbers:$numbers,seen_canaries:"\($seen)/\($wanted)"}' >"$RESULTS/$TEST.json"
     rm -f "$RESULTS/$TEST.checks"
-    say "$TEST: $([ $failed = 0 ] && echo PASS || echo FAIL)"
+    if [ "$canary_seen" != "$canary_wanted" ]; then
+        say "$TEST: UNKNOWN. The gateway did not see the canary ($canary_seen of $canary_wanted), so nothing here is reported clean"
+    else
+        say "$TEST: $([ $failed = 0 ] && echo PASS || echo FAIL)"
+    fi
     jq .numbers "$RESULTS/$TEST.json"
     [ $failed != 0 ] || node "$(dirname "${BASH_SOURCE[0]}")/leftovers.ts" remove "$RESULTS/$TEST.before"
     exit $failed
