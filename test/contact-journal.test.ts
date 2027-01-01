@@ -61,7 +61,7 @@ async function journalOf(who: string | undefined, file: string): Promise<{ port:
 }
 
 /** One request to a journal's door, and the status that it answered with. The journal is plain HTTP, as a machine
- *  reaches a host service (sources/virtax-docs-services.md:301). */
+ *  reaches a host service (sources/virtax-docs-services.md:289). */
 const ask = async (port: number, method: string, path: string, body?: unknown): Promise<{ status: number; body: string }> =>
   new Promise((done, failed) => {
     const asked = plain({ host: "127.0.0.1", port, method, path }, (response) => {

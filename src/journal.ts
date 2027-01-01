@@ -4,15 +4,15 @@
 // same code that computes it — a fault there would hide from there. So the relay in each machine also tells a
 // second service, this one, whom it is talking to, and this file never hears of the ledger. It is a virtax host
 // service: it runs beside the machines on the worker, and every machine reaches it at one address
-// (sources/virtax-docs-services.md:19). A rewind gives a machine back its disk and its memory; what this service
+// (sources/virtax-docs-services.md:7). A rewind gives a machine back its disk and its memory; what this service
 // keeps on the worker — in its `data` directory, where the worker names one, and beside its config where it does
-// not, as on the 0.1.21 we run — is not either of those, and stays (sources/virtax-docs-services.md:67).
+// not, as on the 0.1.21 we run — is not either of those, and stays (sources/virtax-docs-services.md:55).
 // That is the whole point of telling it through the platform: a journal kept in the machine would be rewound
 // with the machine, and could never check the rewind that took it back.
 //
 // Who is calling is not taken from what the machine says. A machine's packets arrive at the service with the
 // machine's own address as their source, and the worker answers who that is (`WhoIs`,
-// sources/virtax-docs-services.md:83). That is the `machine` of a contact. The `as` of a contact is the name the
+// sources/virtax-docs-services.md:71). That is the `machine` of a contact. The `as` of a contact is the name the
 // machine gave itself when it joined the group — the same claim the gateway takes at `begin`, no stronger.
 //
 // The journal is deliberately dumb. It takes one line per contact and answers with the lines it has. It does not

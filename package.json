@@ -4,9 +4,12 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=24" },
+  "bin": { "undo": "src/cli.ts" },
+  "files": ["src", "infra", "README.md"],
   "scripts": {
     "check": "tsc",
     "test": "node --test --test-timeout=60000 'test/*.test.ts'",
+    "replay": "node killtests/verify-evidence.ts docs/bench/runs/*",
     "undo": "node src/cli.ts"
   },
   "dependencies": { "virtax": "0.1.21" },

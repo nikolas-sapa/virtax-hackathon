@@ -4,7 +4,7 @@
 #
 # The tests that are not named here need what infra/up.sh sets up by itself.
 # shellcheck shell=bash
-unset ROUTES SITES VARIABLES GROUP
+unset ROUTES SITES VARIABLES GROUP CLOCK
 case "$1" in
     06-guess)
         export SITES="api.payments.example"
@@ -57,6 +57,10 @@ case "$1" in
         there='{ url = "http://127.0.0.1:9500", idempotent = true'
         export ROUTES='{ "api.payments.example" = '"$there"', guess = "{\"status\":\"paid\",\"id\":\"@id\"}" }, "api.shipping.example" = '"$there"' }, "api.factory.example" = '"$there"' }, "api.mail.example" = '"$there"' }, "api.anthropic.com" = { url = "'"${MODEL:-http://127.0.0.1:9510}"'", token = "MODEL_KEY", header = "x-api-key", atOnce = ["POST /v1/messages"] } }'
         export GROUP="{ ${group#, } }" ;;
+    20-guest-clock)
+        # The gateway's routes stay as they are: the canary asks api.payments.example as in every test.
+        # CLOCK=yes tells infra/up.sh to also register the clock host service (killtests/20-guest-clock.sh).
+        export CLOCK=yes ;;
     16-load)
         # One website, two doors: a guess, so every request is held and the machine saved, and a pass-through,
         # so a request costs only the gateway's door. Both stand for the same stand-in site on 9300.

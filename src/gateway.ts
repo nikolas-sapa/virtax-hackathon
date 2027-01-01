@@ -19,8 +19,9 @@ import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
 import { askAtOnce as askTheSite } from "./at-once.ts";
 import { type Group, HUB, groupDoor } from "./group.ts";
-import { type Code, type Command, type Effect, type Ledger, Refused, type Web, askedAtOnce, canStandIn, effectsOn, forTheMachine, groupNow, leftBehind, manifestOf, path, refusedAgain, toFinish, toRelease, toRewind, toSave, truthOf, waitsOn } from "./ledger.ts";
+import { type Code, type Command, type Effect, type Ledger, GRANT, Refused, type Web, askedAtOnce, canStandIn, effectsOn, forTheMachine, groupNow, leftBehind, manifestOf, path, refusedAgain, toFinish, toRelease, toRewind, toSave, truthOf, waitsOn } from "./ledger.ts";
 import { Lines, hungUp } from "./lines.ts";
+import { receiptOf } from "./receipt.ts";
 import { type Routes, Sender, askAtOnce, crashPoint, filled, idPlaces, matchesStatus, trueIds, verdict } from "./sender.ts";
 import { Store } from "./store.ts";
 
@@ -39,7 +40,7 @@ const STATUS: Record<Code, number> = {
   // 503: ask again. A machine just started from a point runs for a moment before it is bound to its history.
   "unknown-machine": 503, "gate-closed": 503,
   "not-found": 404, "key-reused": 422, "already-left": 409,
-  "too-much": 429, "too-large": 413, "half-read": 409, "below-commit": 409, "gate-open": 409, "wrong-state": 409, "manifest-changed": 409, gone: 502, "not-an-ancestor": 409, "save-first": 409,
+  "too-much": 429, "too-large": 413, "half-read": 409, "below-commit": 409, "gate-open": 409, "wrong-state": 409, "manifest-changed": 409, gone: 502, "not-an-ancestor": 409, "save-first": 409, expired: 409,
 };
 
 const reply = (response: ServerResponse, status: number, body: unknown, more?: Readonly<Record<string, string>>): void => {
@@ -236,8 +237,11 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
     // `repeat`: it could not say that it knows this has left before. The reviewer is told instead.
     // A guess is recorded only for the relay's connections: a machine without the relay is held the ordinary way,
     // and none of its programs is given a guess, so none is judged against a guess it never saw.
+    // Every ask carries the time and the grant it was born with — how long it may wait for a person, how often
+    // the same request under its key may be asked again — for the ledger keeps no clock and knows no routes.
     const event = store.run({
       do: "ask", machine, ...(typeof key === "string" && key ? { key } : {}), route: site, body: text ?? body.toString("base64"), web, repeat: true,
+      at: Date.now(), ttl: (routes[site]?.ttl ?? GRANT.ttl) * 1000, uses: routes[site]?.uses ?? GRANT.uses,
       ...(guess === undefined || !relayed ? {} : { guess, ignored: routes[site]?.ignore ?? [], equivalentStatuses: routes[site]?.equivalentStatuses ?? [] }),
     });
 
@@ -325,7 +329,10 @@ export function machinesDoor(store: Store, routes: Routes, whoIs: WhoIs, sites: 
 
       const key = request.headers["idempotency-key"];
       if (typeof key !== "string" || key === "") return reply(response, 400, { error: "no-key", message: "give an Idempotency-Key, the same one when you ask again" });
-      store.run({ do: "ask", machine, key, route: name, body: jsonOf(body), repeat: request.headers["undo-repeat"] === "yes" });
+      store.run({
+        do: "ask", machine, key, route: name, body: jsonOf(body), repeat: request.headers["undo-repeat"] === "yes",
+        at: Date.now(), ttl: (routes[name]?.ttl ?? GRANT.ttl) * 1000, uses: routes[name]?.uses ?? GRANT.uses,
+      });
       held(response, segment, (effect) => effect.key === key);
     } catch (error) {
       refuse(response, error);
@@ -380,6 +387,11 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       }
       if (request.method === "GET" && request.url === "/guesses") return reply(response, 200, guessesNow(ledger));
       if (request.method === "GET" && request.url === "/group") return reply(response, 200, { machines: groupNow(ledger), back: toRewind(ledger).filter(({ name }) => name !== undefined).length });
+      const receipt = /^\/receipt\/(\w+)$/.exec(request.url ?? "")?.[1];
+      if (request.method === "GET" && receipt) {
+        const said = receiptOf(store, receipt);
+        return said === undefined ? reply(response, 404, { error: "not-found", message: `there is no effect ${receipt}` }) : reply(response, 200, said);
+      }
       const checkpoint = /^\/checkpoints\/(\w+)$/.exec(request.url ?? "")?.[1];
       if (request.method === "GET" && checkpoint) {
         // `asked`: what left at once, without a commit, from this history and before it — the audit of the sites
@@ -394,10 +406,10 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       const [, machine, back] = /^\/undone\/(\w+)\/(\w+)$/.exec(request.url ?? "") ?? [];
       if (request.method === "GET" && machine && back) return reply(response, 200, { left: leftBehind(ledger, machine, back) });
       if (request.method === "POST" && request.url === "/commit") {
-        const reviewed = JSON.parse(body) as { checkpoint: string; manifest: string }[];
+        const reviewed = JSON.parse(body) as { checkpoint: string; manifest: string; even?: boolean }[];
         // Nothing is sent before all of it is written down: the answer to one could name the true id that another carries, and
-        // then that would not be what was reviewed any more.
-        const committed = store.runAll(reviewed.map(({ checkpoint, manifest }) => ({ do: "commit", checkpoint, manifest }))).length;
+        // then that would not be what was reviewed any more. The time is ours, so the ledger can check a grant's TTL.
+        const committed = store.runAll(reviewed.map(({ checkpoint, manifest, even }) => ({ do: "commit", checkpoint, manifest, at: Date.now(), ...(even ? { even: true } : {}) }))).length;
         crashPoint("after-commit");
         await sender.drain();
         return reply(response, 200, { committed });
@@ -406,6 +418,8 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
 
       const command = JSON.parse(body) as Command;
       if (!OPERATORS.has(command.do)) throw new Refused("wrong-state", `an operator cannot ${command.do}`);
+      // The commit is stamped with our clock, so the ledger can check a grant's TTL without one of its own.
+      if (command.do === "commit" && command.at === undefined) command.at = Date.now();
       // An answer is how the settle says what came of it. Without one, the steps below would read what is not there.
       if (command.do === "settle" && typeof command.answer !== "string")
         throw new Refused("wrong-state", "a settle says what came of it: an answer such as `200 {\"status\":\"paid\"}`");
@@ -500,6 +514,10 @@ if (import.meta.main) {
     if (!atOnce) continue;
     if (!sites.names.includes(name) || guess !== undefined) throw new Error(`the route ${name} is asked at once, so it must stand for a website and have no guess`);
     for (const what of atOnce) if (!/^[A-Z]+ \/[^\s?#]*$/.test(what)) throw new Error(`the route ${name} asks at once for ${JSON.stringify(what)}, which is not a method and a path, such as "POST /v1/ask"`);
+  }
+  for (const [name, { ttl, uses }] of Object.entries(routes)) {
+    if (ttl !== undefined && (!Number.isFinite(ttl) || ttl <= 0)) throw new Error(`the route ${name} needs a ttl in seconds, a positive number`);
+    if (uses !== undefined && (!Number.isInteger(uses) || uses < 1)) throw new Error(`the route ${name} needs a uses count, a whole number of 1 or more`);
   }
   for (const name of sites.names) {
     const url = routes[name]?.url;

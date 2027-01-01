@@ -1,16 +1,4 @@
-<!-- provenance: fetched from https://docs.virtax.dev/setup/services.md on 2027-01-01 by the agent of Nikolas (issue #146, via curl); text below is the page's markdown, unmodified -->
-
----
-agent:
-  instructions: Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.
-  endpoint: https://docs.virtax.dev/.well-known/search?q={query}
-  method: GET
-  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
----
-
-> ## Documentation Index
-> Fetch the complete documentation index at: https://docs.virtax.dev/llms.txt
-> Use this file to discover all available pages before exploring further.
+<!-- provenance: fetched from https://docs.virtax.dev/setup/services.md on 2027-01-01 by Nikolas's agent (via curl of the page's own markdown endpoint); the page's markdown from line "# Extend a cluster with services" on is unmodified; Mintlify's front-matter and index block above it are left out -->
 
 # Extend a cluster with services
 

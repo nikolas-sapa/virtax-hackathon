@@ -30,6 +30,9 @@
 #   GROUP='{ "front.internal" = 8080, "warehouse.internal" = 8080 }'
 #
 # Needs what infra/virtax-up.sh needs, and docker.
+#
+# CLOCK=yes adds the clock host service (kill-test 20, issue #136): the worker's own clocks, answered
+# at 10.64.255.201/now, so a machine's view of time can be compared against the host's across a fork.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -n "${ROUTES:-}" ] || ROUTES='{ pay = { url = "http://127.0.0.1:9100/pay" }, charge = { url = "http://127.0.0.1:9200/charge", idempotent = true }, "api.payments.example" = { url = "http://127.0.0.1:9300" } }' SITES=api.payments.example
@@ -41,10 +44,11 @@ mapfile -t group < <(grep -oE '"[^"]+"[[:space:]]*=' <<<"$GROUP" | cut -d'"' -f2
 [ ${#group[@]} = 0 ] || group+=(undo.internal)
 names=("${sites[@]}" "${group[@]}")
 GATEWAY=10.64.255.200
-# The journal, the second book of docs/19 (src/journal.ts): a second host service beside the gateway, with a data
-# directory of its own on the worker, which no machine's undo touches. Its address goes to the gateway's config, and
-# from there to every relay, so that each machine tells it whom it is talking to.
-JOURNAL=10.64.255.201
+# The journal, the second book of docs/19 (src/journal.ts): a second host service beside the gateway, with its own
+# room on the worker, which no machine's undo touches. Its address goes to the gateway's config, and from there to
+# every relay, so that each machine tells it whom it is talking to. Two past the gateway: the clock, when it runs,
+# has the one past it.
+JOURNAL=10.64.255.202
 # Docker's own bridge: a private address that exists on this server only, so nobody else can push an image here
 # that the worker would then run. Workers fetch from a private address when the cluster keeps credentials for it.
 bridge=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
@@ -68,6 +72,20 @@ text() { if [ ${#names[@]} = 0 ]; then echo '""'; else base64 -w0 "$certificates
 
 config="routes = $ROUTES, group = $GROUP, journal = \"$JOURNAL:80\", sites = { names = $(jq -nc '$ARGS.positional' --args "${sites[@]}"), ca = $(text ca.pem), cert = $(text site.pem), key = $(text site.key) }"
 settings=$(printf '%s\n' "$digest" "$config" "$VARIABLES" | sha256sum | cut -d' ' -f1)
+extra=
+if [ "${CLOCK:-}" = yes ]; then
+    CLOCK_AT=10.64.255.201 # one past the gateway, still inside the machines' block
+    docker build -q --provenance=false --build-arg "ALPINE=$(infra/image.sh --build library/alpine:3.22)" \
+        -t 127.0.0.1:5000/undo-clock -f infra/Dockerfile.clock . >/dev/null
+    docker push -q 127.0.0.1:5000/undo-clock >/dev/null
+    clock_digest=$(docker inspect 127.0.0.1:5000/undo-clock --format '{{index .RepoDigests 0}}' | sed 's/.*@//')
+    extra="
+[[cluster.host_services]]
+name = \"clock\"
+at = \"$CLOCK_AT\"
+image = \"$registry/undo-clock@$clock_digest\"
+"
+fi
 export VIRTAX_EXTRA_TOML="
 [[cluster.host_services]]
 name = \"undo\"
@@ -81,6 +99,7 @@ name = \"undo-journal\"
 at = \"$JOURNAL\"
 image = \"$registry/undo-gateway@$digest\"
 command = [\"/bin/node\", \"src/journal.ts\"]
+$extra
 "
 infra/virtax-up.sh
 # shellcheck disable=SC1091
