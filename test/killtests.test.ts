@@ -39,6 +39,34 @@ test("the start of a machine has time to fetch its image, and nothing else may t
   assert.match(run('echo "$(limit start) $(limit checkpoint) $(limit back)"').stdout, /^240 100 60$/m);
 });
 
+test("a canary the gateway saw is part of a PASS, and one it did not see forces UNKNOWN", () => {
+  const seen = run(`nproc() { echo 4; }
+: >"$RESULTS/$TEST.checks"
+CANARY_IMAGE=stub-image
+undo() { echo mach-1; }
+vx() { echo wrote; }
+inside() { printf '202 - {"status":"asked","effect_id":"eff_1"}'; }
+( canary before || true; finish ) || true
+cat "$RESULTS/some-test.json"`);
+  assert.match(seen.stdout, /some-test: PASS$/m);
+  assert.match(seen.stdout, /"pass": ?true/);
+  assert.match(seen.stdout, /"seen_canaries": ?"2\/2"/);
+});
+
+test("a canary the gateway did not see is UNKNOWN, and never clean", () => {
+  const unseen = run(`nproc() { echo 4; }
+: >"$RESULTS/$TEST.checks"
+CANARY_IMAGE=stub-image
+undo() { echo mach-1; }
+vx() { echo wrote; }
+inside() { echo '502 - nothing was written down'; }
+( canary before || true; finish ) || true
+cat "$RESULTS/some-test.json"`);
+  assert.match(unseen.stdout, /UNKNOWN\. The gateway did not see the canary \(0 of 2\), so nothing here is reported clean/);
+  assert.match(unseen.stdout, /"pass": ?false/);
+  assert.match(unseen.stdout, /"seen_canaries": ?"0\/2"/);
+});
+
 test("the screen of the demo cannot take the keys that a person presses for the demo", { skip: process.platform !== "linux" && "setsid is there on Linux only" }, () => {
   const home = mkdtempSync(join(tmpdir(), "undo-"));
   try {

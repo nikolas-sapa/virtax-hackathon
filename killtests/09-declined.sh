@@ -51,6 +51,9 @@ until_shop() { # MACHINE JQ-CONDITION: waits until the shop's status fits, and p
 sent_of() { undo ls 2>/dev/null | awk '$2 == "sent" {print $1}' | grep -cxFf <(grep -o 'eff_[0-9]*' <<<"$1") || true; }
 
 say "a shop that knows nothing of us, and $ORDERS customers"
+# The canary is asked before the run's work, so before the shop: the screen shows the copies of the newest
+# machine that was started, and the canary's machine is not the demo's.
+canary before 2>>"$RESULTS/$TEST.canary" || true
 node demo/customers.ts "$ORDERS" >"$orders"
 bad=$(jq '.[] | select(.card == "4000000000000002") | .id' "$orders")
 # The full image has python, which our relay needs in the machine.

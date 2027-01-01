@@ -9,7 +9,7 @@ Measured on two kinds of server, each with 4 CPUs that are themselves virtual:
   and the slowest save of kill-test 3 by almost six. Its disk was of the slowest type then, `pd-standard`, and [that matters](#the-disk-matters).
   Since 24 December it has a `pd-balanced` one. The numbers of our server are from before that, unless they say otherwise.
 
-Kill-tests 13, 14 and 15 ran on virtax 0.1.21. They and kill-tests 6 and 9 need [routes of their own](../killtests/routes.sh), and `./bench.sh` runs them all with the routes they need.
+Kill-tests 13, 14 and 15 ran on virtax 0.1.21. They and kill-tests 6 and 9 need [routes of their own](../killtests/routes.sh), and `./bench.sh` runs them all with the routes they need. Every kill-test also sends a [canary](../killtests/lib.sh) through the gateway, before the run's work and after it. The gateway must see the value that only that run knows; if it does not, the run says UNKNOWN and nothing in it is reported clean.
 
 Every run of `./bench.sh` from now on pins virtax 0.1.21, in `infra/virtax-up.sh` and in every workflow, and [bench.sh](../bench.sh) refuses a cluster of another version. Each result it writes says the version and the sha256 of the release it ran.
 
