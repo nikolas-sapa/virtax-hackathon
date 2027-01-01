@@ -584,6 +584,174 @@ test("a person who says that a guessed request was refused puts the program righ
   assert.equal((await effectOf(operate, "k2")).state, "discarded");
 });
 
+test("a person says no to one request, and the gateway is killed before anyone has heard it", async (t) => {
+  const { start, operate, arrived } = await setUp(t, { guess: JSON.stringify({ status: "paid", id: "@id" }), said: () => '{"status":"paid","id":"pay_true_12345"}' });
+  const doomed = await start("after-refuse", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  for (const [at, key] of ["before", "no", "after"].entries()) {
+    const asked = siteAsk(doomed, "a", key);
+    while ((await operate.ledger()).effects.length <= at) await soon();
+    await seal(operate, "a");
+    assert.equal((await asked).undo, "guess", "it goes on at once, whatever a person will say");
+  }
+  const [, moment, last] = (await operate.ledger()).segments.map(({ id }) => id) as [string, string, string];
+  const { id } = await effectOf(operate, "no");
+  const { manifest } = await operate.checkpoint(last);
+  await assert.rejects(operate.run({ do: "refuse", effect: id, reason: " " }), /needs a reason/);
+  await assert.rejects(operate.run({ do: "refuse", effect: id, reason: "Bruno has a voucher" }), "the gateway dies when it has written the no down");
+  await doomed.ended;
+
+  const gateway = await start("", "api.payments.example");
+  assert.deepEqual((await operate.guesses()).rewind, [{ effect: id, checkpoint: moment, machines: ["a"], refused: true }], "the next one knows of it, and which machine must hear it");
+  await assert.rejects(operate.run({ do: "commit", checkpoint: last, manifest }), /not what was reviewed/, "a commit that was reviewed before the no comes too late");
+  await assert.rejects(operate.run({ do: "commit", checkpoint: last, manifest: (await operate.checkpoint(last)).manifest }), /its machine goes back first/, "and what was built on it cannot be committed at all");
+  await assert.rejects(operate.run({ do: "told", effect: id }), /goes back by itself/, "nor can a person wave it through by saying that the program knows");
+  await assert.rejects(operate.run({ do: "refuse", effect: id, reason: "again" }), /only what is still held/);
+  await operate.run({ do: "undo", machine: "a", checkpoint: moment });
+  await operate.run({ do: "bind", checkpoint: moment, machine: "b", insteadOf: "a" });
+  const { status, answer } = JSON.parse((await siteAsk(gateway, "b", "no")).text) as { status: string; answer: string };
+  assert.equal(status, "rejected");
+  assert.match(answer, /^403 /);
+  assert.deepEqual(JSON.parse(answer.slice(4)), { error: "refused", message: "a person said no to this request, and it was not done; do not ask for it again", reason: "Bruno has a voucher" });
+  assert.deepEqual((await operate.guesses()).rewind, []);
+  assert.equal((await effectOf(operate, "before")).state, "held", "what it asked for before that stays");
+  assert.equal((await effectOf(operate, "after")).state, "discarded", "and what came after is gone");
+
+  await operate.run({ do: "commit", checkpoint: moment, manifest: (await operate.checkpoint(moment)).manifest });
+  while ((await effectOf(operate, "before")).state !== "sent") await soon();
+  assert.equal(arrived.size, 1, "the bank has heard of one request, and never of the other two");
+  await assert.rejects(operate.run({ do: "refuse", effect: (await effectOf(operate, "before")).id, reason: "too late" }), /is sent: only what is still held/);
+});
+
+test("a no that counts always answers the very same request at once, until a person takes it back", async (t) => {
+  const { start, operate, arrived } = await setUp(t, { guess: JSON.stringify({ status: "paid" }), said: () => '{"status":"paid"}' });
+  const first = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  await seal(operate, "a");
+  const [before] = (await operate.ledger()).segments.map(({ id }) => id) as [string];
+  const guessed = async (gateway: Gateway, machine: string, key: string, body: string): Promise<string | undefined> => {
+    const { length } = (await operate.ledger()).effects;
+    const asked = siteAsk(gateway, machine, key, body);
+    while ((await operate.ledger()).effects.length === length) await soon();
+    await seal(operate, machine);
+    return (await asked).undo;
+  };
+  assert.equal(await guessed(first, "a", "once", '{"euros":1}'), "guess");
+  assert.equal(await guessed(first, "a", "always", '{"euros":2}'), "guess");
+  const once = await effectOf(operate, "once"), always = await effectOf(operate, "always");
+  await assert.rejects(operate.run({ do: "allow", effect: once.id }), /always refused/, "there is nothing to take back yet");
+  await operate.run({ do: "refuse", effect: once.id, reason: "not now" });
+  await operate.run({ do: "refuse", effect: always.id, reason: "Bruno has a voucher", always: true });
+  // The machine goes back to before both, and knows of neither. The gateway is killed too: the no is on its disk.
+  await operate.run({ do: "undo", machine: "a", checkpoint: before });
+  await operate.run({ do: "bind", checkpoint: before, machine: "b", insteadOf: "a" });
+  first.process.kill("SIGKILL");
+  await first.ended;
+  const gateway = await start("", "api.payments.example");
+
+  const again = await siteAsk(gateway, "b", "k1", '{"euros":2}');
+  assert.equal(again.undo, "answer", "no guess, and no save to wait for");
+  assert.match((JSON.parse(again.text) as { answer: string }).answer, /^403 .*do not ask for it again.*Bruno has a voucher/);
+  assert.deepEqual(await operate.guesses(), { save: [], rewind: [], finish: [{ machine: "b", insteadOf: "a" }], gated: [] }, "and nothing goes back");
+  const known = await effectOf(operate, "k1");
+  assert.deepEqual([known.state, known.no, known.guess], ["rejected", always.id, undefined], "the person is not told of a guess that nobody was given");
+  assert.equal(await guessed(gateway, "b", "k2", '{"euros":3}'), "guess", "another amount is another request");
+  assert.equal(await guessed(gateway, "b", "k3", '{"euros":1}'), "guess", "and a no without always was to that one request");
+  assert.equal((await effectOf(operate, "k3")).no, once.id, "but the person is told of it");
+
+  await operate.run({ do: "allow", effect: known.id });
+  assert.equal(await guessed(gateway, "b", "k4", '{"euros":2}'), "guess", "now a person decides again");
+  const { segment } = await effectOf(operate, "k4");
+  const { releases, manifest, refusedAgain } = await operate.checkpoint(segment);
+  assert.deepEqual(releases.map(({ key }) => key), ["k2", "k3", "k4"]);
+  assert.deepEqual(refusedAgain.map(({ key }) => key), ["k1"]);
+  await operate.run({ do: "commit", checkpoint: segment, manifest });
+  while ((await effectOf(operate, "k4")).state !== "sent") await soon();
+  assert.equal(arrived.size, 3, "what was refused holds nothing else up, and never left");
+});
+
+test("a no that counts always is also said to the same request in a copy, where it was held already", async (t) => {
+  const { start, operate } = await setUp(t, { guess: JSON.stringify({ status: "paid" }) });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  await seal(operate, "a");
+  const [before] = (await operate.ledger()).segments.map(({ id }) => id) as [string];
+  await operate.run({ do: "bind", checkpoint: before, machine: "b" });
+  const went = siteAsk(gateway, "a", "k1");
+  while ((await operate.ledger()).effects.length < 1) await soon();
+  await seal(operate, "a");
+  assert.equal((await went).undo, "guess");
+  const waits = siteAsk(gateway, "b", "k2");
+  while ((await operate.ledger()).effects.length < 2) await soon();
+  await operate.run({ do: "refuse", effect: (await effectOf(operate, "k1")).id, reason: "a voucher", always: true });
+  assert.match((await waits).text, /a voucher/, "its program still waited, and has its answer");
+  assert.deepEqual((await operate.guesses()).rewind.map(({ machines }) => machines), [["a"]], "and only the one that went on goes back");
+});
+
+test("a no to a request whose program still waits is its answer at once, and nothing goes back", async (t) => {
+  const { start, operate } = await setUp(t, { guess: JSON.stringify({ status: "paid" }) });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  const asked = siteAsk(gateway, "a", "k1");
+  while ((await operate.ledger()).effects.length < 1) await soon();
+  await operate.run({ do: "refuse", effect: (await effectOf(operate, "k1")).id, reason: "not today" });
+  const answered = await asked;
+  assert.equal(answered.undo, "answer");
+  assert.match(answered.text, /not today/);
+  assert.deepEqual((await operate.guesses()).save, [], "nobody waits for a save any more");
+  await seal(operate, "a");
+  assert.deepEqual((await operate.guesses()).rewind, []);
+});
+
+test("what a person refuses twice themselves is not said to have been refused by itself", async (t) => {
+  const { start, operate } = await setUp(t, { guess: JSON.stringify({ status: "paid" }) });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  for (const [at, key] of ["k1", "k2"].entries()) {
+    const asked = siteAsk(gateway, "a", key);
+    while ((await operate.ledger()).effects.length <= at) await soon();
+    if (key === "k2") assert.equal((await effectOf(operate, key)).no, (await effectOf(operate, "k1")).id);
+    await operate.run({ do: "refuse", effect: (await effectOf(operate, key)).id, reason: "not today" });
+    await asked;
+  }
+  assert.deepEqual((await operate.checkpoint((await effectOf(operate, "k2")).segment)).refusedAgain, []);
+});
+
+test("a no to a request whose program has given up does not hold up what the machine asks for later", async (t) => {
+  const { start, operate, arrived } = await setUp(t, { guess: JSON.stringify({ status: "paid" }), said: () => '{"status":"paid"}' });
+  const gateway = await start("", "api.payments.example");
+  await operate.run({ do: "begin", machine: "a" });
+  // It asks, and hangs up before the machine is saved. Nobody will ever ask for this again.
+  await new Promise<void>((done) => {
+    const sent = request({ port: gateway.port, host: "127.0.0.1", path: "/", method: "POST", headers: { host: "api.payments.example", "idempotency-key": "gone", "x-test-machine": "a" } });
+    sent.once("error", () => done()).end("{}");
+    void (async () => { while ((await operate.ledger()).effects.length < 1) await soon(); sent.destroy(); })();
+  });
+  await operate.run({ do: "refuse", effect: (await effectOf(operate, "gone")).id, reason: "no" });
+  await seal(operate, "a");
+  const [moment] = (await operate.ledger()).segments.map(({ id }) => id) as [string];
+  await operate.run({ do: "undo", machine: "a", checkpoint: moment });
+  await operate.run({ do: "bind", checkpoint: moment, machine: "b", insteadOf: "a" });
+  const later = siteAsk(gateway, "b", "later");
+  while ((await operate.ledger()).effects.length < 2) await soon();
+  await seal(operate, "b");
+  await later;
+  const checkpoint = (await effectOf(operate, "later")).segment;
+  await operate.run({ do: "commit", checkpoint, manifest: (await operate.checkpoint(checkpoint)).manifest });
+  for (let tries = 0; tries < 100 && arrived.size < 1; tries++) await soon();
+  assert.equal((await effectOf(operate, "later")).state, "sent");
+  assert.deepEqual([...arrived.keys()].length, 1);
+});
+
+test("nobody can say no to a request whose program would never hear it", async (t) => {
+  const { start, operate } = await setUp(t);
+  const gateway = await start();
+  await operate.run({ do: "begin", machine: "a" });
+  const { body } = await ask(gateway, "a", "k", {});
+  await assert.rejects(operate.run({ do: "refuse", effect: body["effect_id"]!, reason: "no" }), /was not given a guess/);
+  assert.equal((await operate.ledger()).effects[0]!.state, "held");
+});
+
 test("a copy that waits while a request is in doubt is told to wait, and then something that a program can read", async (t) => {
   const { start, operate } = await setUp(t, { guess: JSON.stringify({ status: "paid", id: "@id" }), answer: () => 500 });
   const gateway = await start("", "api.payments.example");

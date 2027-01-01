@@ -9,7 +9,7 @@
 # Steps follow https://docs.virtax.dev/setup/install/one-server.md
 set -euo pipefail
 
-VERSION=${VIRTAX_VERSION:-0.1.19}
+VERSION=${VIRTAX_VERSION:-0.1.21}
 # Every checkpoint stays in the pool. virtax keeps half of it in reserve, 64 GiB at most. When the rest is full, machines
 # and captures wait and say nothing. A save books 192 MiB
 # of it but writes far less, and the pool's file grows with what is written: a pool can be larger than what it will use.

@@ -1,0 +1,567 @@
+{
+  "test": "10-agent-memory, with AGENT=yes",
+  "what": "five runs with a real model, each on a GitHub server of its own, as the test wrote them",
+  "workflow_run": "51635620360",
+  "runs": [
+    {
+      "test": "10-agent-memory-real",
+      "at": "2026-12-24T17:38:48Z",
+      "run": "51635620360",
+      "host": {
+        "cpu": "Intel(R) Xeon(R) 6973P-C",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "virtax": "0.1.19",
+      "pass": true,
+      "checks": [
+        {
+          "name": "it believes that all three have their money",
+          "wanted": "Ada refunded,Bruno refunded,Chiara refunded",
+          "got": "Ada refunded,Bruno refunded,Chiara refunded",
+          "pass": true
+        },
+        {
+          "name": "it has ended",
+          "wanted": "ended",
+          "got": "ended",
+          "pass": true
+        },
+        {
+          "name": "the bank and the mail company have heard nothing",
+          "wanted": "0",
+          "got": "0",
+          "pass": true
+        },
+        {
+          "name": "the agent that had ended was there again, as the same process",
+          "wanted": "12 claude",
+          "got": "12 claude",
+          "pass": true
+        },
+        {
+          "name": "in the same conversation, which was begun once",
+          "wanted": "1 8889de34-d6ba-44e6-a29a-7460b4c079a1",
+          "got": "1 8889de34-d6ba-44e6-a29a-7460b4c079a1",
+          "pass": true
+        },
+        {
+          "name": "where it was told refunded before, it was told refused now",
+          "wanted": "refunded refused",
+          "got": "refunded refused",
+          "pass": true
+        },
+        {
+          "name": "so it did the rest differently, and nobody helped it",
+          "wanted": "Ada refunded,Bruno refused,Chiara refunded",
+          "got": "Ada refunded,Bruno refused,Chiara refunded",
+          "pass": true
+        },
+        {
+          "name": "the bank was asked for each refund once",
+          "wanted": "ch_ada_4417 200,ch_bruno_8802 402,ch_chiara_1376 200",
+          "got": "ch_ada_4417 200,ch_bruno_8802 402,ch_chiara_1376 200",
+          "pass": true
+        },
+        {
+          "name": "each customer got one e-mail, which says truly if the money is coming",
+          "wanted": "ada@customers.example true,bruno@customers.example false,chiara@customers.example true",
+          "got": "ada@customers.example true,bruno@customers.example false,chiara@customers.example true",
+          "pass": true
+        },
+        {
+          "name": "and names the refund by its true id, which the agent never saw",
+          "wanted": "re_3ac22ba8c741e92b\nre_d90a667ea020af68",
+          "got": "re_3ac22ba8c741e92b\nre_d90a667ea020af68",
+          "pass": true
+        },
+        {
+          "name": "no id that we made up reached the bank or the mail company",
+          "wanted": "0",
+          "got": "0",
+          "pass": true
+        },
+        {
+          "name": "a person can see that the model was asked 13 times",
+          "wanted": "yes",
+          "got": "yes",
+          "pass": true
+        },
+        {
+          "name": "the watcher put it back",
+          "wanted": "yes",
+          "got": "yes",
+          "pass": true
+        },
+        {
+          "name": "and at the first try",
+          "wanted": "0",
+          "got": "0",
+          "pass": true
+        }
+      ],
+      "numbers": {
+        "model": "claude-opus-5-6",
+        "first_job_ms": 26916,
+        "from_commit_to_second_end_ms": 15833,
+        "rewind_ms": 328,
+        "saves_for_a_guess": 9,
+        "save_ms_median": 239,
+        "questions_to_the_model": 13,
+        "cost_usd_by_claude_code": [
+          0.057531200000000005,
+          0.0581914
+        ]
+      }
+    },
+    {
+      "test": "10-agent-memory-real",
+      "at": "2026-12-24T17:39:12Z",
+      "run": "51635620360",
+      "host": {
+        "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "virtax": "0.1.19",
+      "pass": true,
+      "checks": [
+        {
+          "name": "it believes that all three have their money",
+          "wanted": "Ada refunded,Bruno refunded,Chiara refunded",
+          "got": "Ada refunded,Bruno refunded,Chiara refunded",
+          "pass": true
+        },
+        {
+          "name": "it has ended",
+          "wanted": "ended",
+          "got": "ended",
+          "pass": true
+        },
+        {
+          "name": "the bank and the mail company have heard nothing",
+          "wanted": "0",
+          "got": "0",
+          "pass": true
+        },
+        {
+          "name": "the agent that had ended was there again, as the same process",
+          "wanted": "12 claude",
+          "got": "12 claude",
+          "pass": true
+        },
+        {
+          "name": "in the same conversation, which was begun once",
+          "wanted": "1 e51bc527-44b8-4e11-b54e-88c3988c0063",
+          "got": "1 e51bc527-44b8-4e11-b54e-88c3988c0063",
+          "pass": true
+        },
+        {
+          "name": "where it was told refunded before, it was told refused now",
+          "wanted": "refunded refused",
+          "got": "refunded refused",
+          "pass": true
+        },
+        {
+          "name": "so it did the rest differently, and nobody helped it",
+          "wanted": "Ada refunded,Bruno refused,Chiara refunded",
+          "got": "Ada refunded,Bruno refused,Chiara refunded",
+          "pass": true
+        },
+        {
+          "name": "the bank was asked for each refund once",
+          "wanted": "ch_ada_4417 200,ch_bruno_8802 402,ch_chiara_1376 200",
+          "got": "ch_ada_4417 200,ch_bruno_8802 402,ch_chiara_1376 200",
+          "pass": true
+        },
+        {
+          "name": "each customer got one e-mail, which says truly if the money is coming",
+          "wanted": "ada@customers.example true,bruno@customers.example false,chiara@customers.example true",
+          "got": "ada@customers.example true,bruno@customers.example false,chiara@customers.example true",
+          "pass": true
+        },
+        {
+          "name": "and names the refund by its true id, which the agent never saw",
+          "wanted": "re_81152bc5b6906396\nre_d468afad0d076453",
+          "got": "re_81152bc5b6906396\nre_d468afad0d076453",
+          "pass": true
+        },
+        {
+          "name": "no id that we made up reached the bank or the mail company",
+          "wanted": "0",
+          "got": "0",
+          "pass": true
+        },
+        {
+          "name": "a person can see that the model was asked 13 times",
+          "wanted": "yes",
+          "got": "yes",
+          "pass": true
+        },
+        {
+          "name": "the watcher put it back",
+          "wanted": "yes",
+          "got": "yes",
+          "pass": true
+        },
+        {
+          "name": "and at the first try",
+          "wanted": "0",
+          "got": "0",
+          "pass": true
+        }
+      ],
+      "numbers": {
+        "model": "claude-opus-5-6",
+        "first_job_ms": 23035,
+        "from_commit_to_second_end_ms": 16347,
+        "rewind_ms": 452,
+        "saves_for_a_guess": 9,
+        "save_ms_median": 105,
+        "questions_to_the_model": 13,
+        "cost_usd_by_claude_code": [
+          0.0484676,
+          0.04909260000000001
+        ]
+      }
+    },
+    {
+      "test": "10-agent-memory-real",
+      "at": "2026-12-24T17:39:38Z",
+      "run": "51635620360",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "virtax": "0.1.19",
+      "pass": true,
+      "checks": [
+        {
+          "name": "it believes that all three have their money",
+          "wanted": "Ada refunded,Bruno refunded,Chiara refunded",
+          "got": "Ada refunded,Bruno refunded,Chiara refunded",
+          "pass": true
+        },
+        {
+          "name": "it has ended",
+          "wanted": "ended",
+          "got": "ended",
+          "pass": true
+        },
+        {
+          "name": "the bank and the mail company have heard nothing",
+          "wanted": "0",
+          "got": "0",
+          "pass": true
+        },
+        {
+          "name": "the agent that had ended was there again, as the same process",
+          "wanted": "11 claude",
+          "got": "11 claude",
+          "pass": true
+        },
+        {
+          "name": "in the same conversation, which was begun once",
+          "wanted": "1 c4387609-9441-43de-a894-b0640bc614c0",
+          "got": "1 c4387609-9441-43de-a894-b0640bc614c0",
+          "pass": true
+        },
+        {
+          "name": "where it was told refunded before, it was told refused now",
+          "wanted": "refunded refused",
+          "got": "refunded refused",
+          "pass": true
+        },
+        {
+          "name": "so it did the rest differently, and nobody helped it",
+          "wanted": "Ada refunded,Bruno refused,Chiara refunded",
+          "got": "Ada refunded,Bruno refused,Chiara refunded",
+          "pass": true
+        },
+        {
+          "name": "the bank was asked for each refund once",
+          "wanted": "ch_ada_4417 200,ch_bruno_8802 402,ch_chiara_1376 200",
+          "got": "ch_ada_4417 200,ch_bruno_8802 402,ch_chiara_1376 200",
+          "pass": true
+        },
+        {
+          "name": "each customer got one e-mail, which says truly if the money is coming",
+          "wanted": "ada@customers.example true,bruno@customers.example false,chiara@customers.example true",
+          "got": "ada@customers.example true,bruno@customers.example false,chiara@customers.example true",
+          "pass": true
+        },
+        {
+          "name": "and names the refund by its true id, which the agent never saw",
+          "wanted": "re_b6bb511a89d99945\nre_f799750e2793728c",
+          "got": "re_b6bb511a89d99945\nre_f799750e2793728c",
+          "pass": true
+        },
+        {
+          "name": "no id that we made up reached the bank or the mail company",
+          "wanted": "0",
+          "got": "0",
+          "pass": true
+        },
+        {
+          "name": "a person can see that the model was asked 13 times",
+          "wanted": "yes",
+          "got": "yes",
+          "pass": true
+        },
+        {
+          "name": "the watcher put it back",
+          "wanted": "yes",
+          "got": "yes",
+          "pass": true
+        },
+        {
+          "name": "and at the first try",
+          "wanted": "0",
+          "got": "0",
+          "pass": true
+        }
+      ],
+      "numbers": {
+        "model": "claude-opus-5-6",
+        "first_job_ms": 25086,
+        "from_commit_to_second_end_ms": 15127,
+        "rewind_ms": 383,
+        "saves_for_a_guess": 9,
+        "save_ms_median": 265,
+        "questions_to_the_model": 13,
+        "cost_usd_by_claude_code": [
+          0.0479256,
+          0.049244
+        ]
+      }
+    },
+    {
+      "test": "10-agent-memory-real",
+      "at": "2026-12-24T17:38:50Z",
+      "run": "51635620360",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "virtax": "0.1.19",
+      "pass": true,
+      "checks": [
+        {
+          "name": "it believes that all three have their money",
+          "wanted": "Ada refunded,Bruno refunded,Chiara refunded",
+          "got": "Ada refunded,Bruno refunded,Chiara refunded",
+          "pass": true
+        },
+        {
+          "name": "it has ended",
+          "wanted": "ended",
+          "got": "ended",
+          "pass": true
+        },
+        {
+          "name": "the bank and the mail company have heard nothing",
+          "wanted": "0",
+          "got": "0",
+          "pass": true
+        },
+        {
+          "name": "the agent that had ended was there again, as the same process",
+          "wanted": "12 claude",
+          "got": "12 claude",
+          "pass": true
+        },
+        {
+          "name": "in the same conversation, which was begun once",
+          "wanted": "1 ff9727a0-49cb-4035-9d79-cb3a12990dd2",
+          "got": "1 ff9727a0-49cb-4035-9d79-cb3a12990dd2",
+          "pass": true
+        },
+        {
+          "name": "where it was told refunded before, it was told refused now",
+          "wanted": "refunded refused",
+          "got": "refunded refused",
+          "pass": true
+        },
+        {
+          "name": "so it did the rest differently, and nobody helped it",
+          "wanted": "Ada refunded,Bruno refused,Chiara refunded",
+          "got": "Ada refunded,Bruno refused,Chiara refunded",
+          "pass": true
+        },
+        {
+          "name": "the bank was asked for each refund once",
+          "wanted": "ch_ada_4417 200,ch_bruno_8802 402,ch_chiara_1376 200",
+          "got": "ch_ada_4417 200,ch_bruno_8802 402,ch_chiara_1376 200",
+          "pass": true
+        },
+        {
+          "name": "each customer got one e-mail, which says truly if the money is coming",
+          "wanted": "ada@customers.example true,bruno@customers.example false,chiara@customers.example true",
+          "got": "ada@customers.example true,bruno@customers.example false,chiara@customers.example true",
+          "pass": true
+        },
+        {
+          "name": "and names the refund by its true id, which the agent never saw",
+          "wanted": "re_3a8544606a8caa4f\nre_88f9f169174da745",
+          "got": "re_3a8544606a8caa4f\nre_88f9f169174da745",
+          "pass": true
+        },
+        {
+          "name": "no id that we made up reached the bank or the mail company",
+          "wanted": "0",
+          "got": "0",
+          "pass": true
+        },
+        {
+          "name": "a person can see that the model was asked 13 times",
+          "wanted": "yes",
+          "got": "yes",
+          "pass": true
+        },
+        {
+          "name": "the watcher put it back",
+          "wanted": "yes",
+          "got": "yes",
+          "pass": true
+        },
+        {
+          "name": "and at the first try",
+          "wanted": "0",
+          "got": "0",
+          "pass": true
+        }
+      ],
+      "numbers": {
+        "model": "claude-opus-5-6",
+        "first_job_ms": 23116,
+        "from_commit_to_second_end_ms": 15367,
+        "rewind_ms": 440,
+        "saves_for_a_guess": 9,
+        "save_ms_median": 105,
+        "questions_to_the_model": 13,
+        "cost_usd_by_claude_code": [
+          0.0484528,
+          0.048891199999999996
+        ]
+      }
+    },
+    {
+      "test": "10-agent-memory-real",
+      "at": "2026-12-24T17:39:10Z",
+      "run": "51635620360",
+      "host": {
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "virtax": "0.1.19",
+      "pass": true,
+      "checks": [
+        {
+          "name": "it believes that all three have their money",
+          "wanted": "Ada refunded,Bruno refunded,Chiara refunded",
+          "got": "Ada refunded,Bruno refunded,Chiara refunded",
+          "pass": true
+        },
+        {
+          "name": "it has ended",
+          "wanted": "ended",
+          "got": "ended",
+          "pass": true
+        },
+        {
+          "name": "the bank and the mail company have heard nothing",
+          "wanted": "0",
+          "got": "0",
+          "pass": true
+        },
+        {
+          "name": "the agent that had ended was there again, as the same process",
+          "wanted": "12 claude",
+          "got": "12 claude",
+          "pass": true
+        },
+        {
+          "name": "in the same conversation, which was begun once",
+          "wanted": "1 6b055726-ed1b-4d86-926e-bbbe7cfbaa00",
+          "got": "1 6b055726-ed1b-4d86-926e-bbbe7cfbaa00",
+          "pass": true
+        },
+        {
+          "name": "where it was told refunded before, it was told refused now",
+          "wanted": "refunded refused",
+          "got": "refunded refused",
+          "pass": true
+        },
+        {
+          "name": "so it did the rest differently, and nobody helped it",
+          "wanted": "Ada refunded,Bruno refused,Chiara refunded",
+          "got": "Ada refunded,Bruno refused,Chiara refunded",
+          "pass": true
+        },
+        {
+          "name": "the bank was asked for each refund once",
+          "wanted": "ch_ada_4417 200,ch_bruno_8802 402,ch_chiara_1376 200",
+          "got": "ch_ada_4417 200,ch_bruno_8802 402,ch_chiara_1376 200",
+          "pass": true
+        },
+        {
+          "name": "each customer got one e-mail, which says truly if the money is coming",
+          "wanted": "ada@customers.example true,bruno@customers.example false,chiara@customers.example true",
+          "got": "ada@customers.example true,bruno@customers.example false,chiara@customers.example true",
+          "pass": true
+        },
+        {
+          "name": "and names the refund by its true id, which the agent never saw",
+          "wanted": "re_a8f2b8729672118d\nre_d7ffd36e8043fd01",
+          "got": "re_a8f2b8729672118d\nre_d7ffd36e8043fd01",
+          "pass": true
+        },
+        {
+          "name": "no id that we made up reached the bank or the mail company",
+          "wanted": "0",
+          "got": "0",
+          "pass": true
+        },
+        {
+          "name": "a person can see that the model was asked 13 times",
+          "wanted": "yes",
+          "got": "yes",
+          "pass": true
+        },
+        {
+          "name": "the watcher put it back",
+          "wanted": "yes",
+          "got": "yes",
+          "pass": true
+        },
+        {
+          "name": "and at the first try",
+          "wanted": "0",
+          "got": "0",
+          "pass": true
+        }
+      ],
+      "numbers": {
+        "model": "claude-opus-5-6",
+        "first_job_ms": 26397,
+        "from_commit_to_second_end_ms": 16449,
+        "rewind_ms": 467,
+        "saves_for_a_guess": 9,
+        "save_ms_median": 285,
+        "questions_to_the_model": 13,
+        "cost_usd_by_claude_code": [
+          0.04860880000000001,
+          0.04896020000000001
+        ]
+      }
+    }
+  ]
+}

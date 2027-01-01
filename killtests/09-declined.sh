@@ -13,7 +13,7 @@
 AGENT=${AGENT:-}
 TEST=09-declined${AGENT:+-agent}
 source "$(dirname "$0")/lib.sh"
-ORDERS=16 # a save for each guess, and a machine's memory can have 64 layers
+ORDERS=16 # a save for each guess
 paid=$RESULTS/paid.jsonl orders=$RESULTS/orders.json
 for log in "$paid" "$paid.again" "$paid.declined" "$paid.parcels"; do : >"$log"; done
 node demo/payments.ts 9200 "$paid" 100 &
@@ -54,7 +54,7 @@ say "a shop that knows nothing of us, and $ORDERS customers"
 node demo/customers.ts "$ORDERS" >"$orders"
 bad=$(jq '.[] | select(.card == "4000000000000002") | .id' "$orders")
 # The full image has python, which our relay needs in the machine.
-machine=$(undo start shop docker.io/library/node:24 -- sleep infinity)
+machine=$(undo start shop "$(infra/image.sh library/node:24)" -- sleep infinity)
 check "the machine has the relay in it" yes "$(inside "$machine" 'test -f /etc/undo/relay.py && echo yes || echo no')"
 inside "$machine" 'mkdir -p /shop/fixes'
 files=(shop.ts live.ts start.sh)

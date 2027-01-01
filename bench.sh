@@ -23,7 +23,7 @@ source "${VIRTAX_DIR:-$PWD/.virtax}/env"
 
 # The kill-tests' own settings, whatever this shell has set: a number means nothing if its settings can differ.
 # AGENT would put a real model, which costs money, in the place of the demo's fixes.
-unset ROUNDS HISTORIES SEED TEST AGENT
+unset ROUNDS SAVES HISTORIES SEED TEST AGENT AGENT_MODEL WAIT PERSON_S MODEL MODEL_VARIABLES CALM GROUP PICKS SLOW_MS
 export RESULTS=$PWD/.results/bench
 rm -rf "$RESULTS"
 mkdir -p "$RESULTS"
@@ -44,32 +44,54 @@ histories() (
     done
     faults=$(grep -c '^ok .* the checks notice a ledger with the fault' "$RESULTS/tap" || true)
     numbers=$(grep -o '{"histories":.*}' "$said" | jq -s --argjson faults "$faults" \
-        '{histories: (map(.histories) | add), crashes: (map(.crashes) | add), effects_delivered: (map(.delivered) | add), planted_faults_noticed: $faults}')
+        '{histories: (map(.histories) | add), crashes: (map(.crashes) | add), effects_delivered: (map(.delivered) | add), said_no_by_a_person: (map(.said_no) | add), planted_faults_noticed: $faults}')
     check "all of them were counted" 100000 "$(jq .histories <<<"$numbers")"
     finish "$numbers"
 )
 
-# Sets the gateway up again when a test needs other routes than the one before it.
+# Sets the gateway up again when a test needs other routes, or other machines in a group, than the one before it.
+# It takes half a minute. Once it said nothing for 14, and nobody could see at what: then it is stopped, and this says so.
 routes=unknown
+all_under() { local each; for each in $(pgrep -P "$1"); do all_under "$each"; echo "$each"; done; } # PID: whatever it started
+set_up() { # TEST SECONDS
+    local up left=$2 status=0
+    (source killtests/routes.sh "$1"; exec infra/up.sh >"$RESULTS/up.said" 2>&1) & up=$!
+    while kill -0 "$up" 2>/dev/null; do
+        if [ $((left -= 1)) -lt 0 ]; then
+            echo "bench: setting up the gateway for $1 is not done after $2 s. What runs now:" >&2
+            ps -eo pid,ppid,etimes,stat,wchan:20,args --forest | grep -vE '\[[a-z]' | cut -c1-200 >&2
+            for unit in undo-watcher virtax-worker virtax-control; do sudo journalctl -u "$unit*" -n 40 --no-pager >&2; done
+            # shellcheck disable=SC2046  # one word for each process. Some are root's
+            sudo kill $(all_under "$up") "$up" 2>/dev/null || true
+            wait "$up" || true
+            return 1
+        fi
+        sleep 1
+    done
+    wait "$up" || status=$?
+    return "$status"
+}
 gateway_for() { # TEST
     local wanted
-    wanted=$(source killtests/routes.sh "$1"; echo "${ROUTES:-}")
+    wanted=$(source killtests/routes.sh "$1"; echo "${ROUTES:-} ${GROUP:-}")
     [ "$wanted" != "$routes" ] || return 0
-    (source killtests/routes.sh "$1"; infra/up.sh >"$RESULTS/up.said" 2>&1) || { cat "$RESULTS/up.said" >&2; stop "the gateway could not be set up for $1"; }
+    set_up "$1" 300 || { cat "$RESULTS/up.said" >&2; stop "the gateway could not be set up for $1"; }
     routes=$wanted
 }
 
 failed=()
 tests=(00-histories)
 histories || failed+=(00-histories)
-for script in killtests/[0-9]*.sh; do
-    test=$(basename "$script" .sh)
-    tests+=("$test")
-    gateway_for "$test"
+measure() { # TEST [CALM]: with CALM, the test that kills nobody, for its times
+    local name=$1${2:+-calm}
+    tests+=("$name")
+    gateway_for "$1"
     node killtests/leftovers.ts note "$RESULTS/before"
-    "$script" || failed+=("$test")
-    node killtests/leftovers.ts remove "$RESULTS/before" || echo "bench: could not clean up after $test" >&2
-done
+    CALM=${2:-} "killtests/$1.sh" || failed+=("$name")
+    node killtests/leftovers.ts remove "$RESULTS/before" || echo "bench: could not clean up after $name" >&2
+}
+for script in killtests/[0-9]*.sh; do measure "$(basename "$script" .sh)"; done
+measure 13-a-group yes
 gateway_for 01-platform # as infra/up.sh leaves it
 [ ${#failed[@]} = 0 ] || stop "NOTHING was published, because these failed: ${failed[*]}. Their results are in $RESULTS"
 

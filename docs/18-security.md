@@ -24,12 +24,13 @@
   so some saw a broken connection and no answer. Nothing was held or sent by it. A test that failed now and then showed it. Now the answer
   is given at once, and the gateway hangs up when the program is done, after 32 MiB, or after 10 seconds.
 
-## The sites that are asked at once
+## A site named by its method
 
-24 December 2026, for [#78](https://github.com/nikolas-sapa/virtax-hackathon/issues/78). This is the one exception to "nothing leaves until
-a person commits", and a person digs it themselves: in the gateway's set-up they name a site, and the methods of it, whose requests are
-**asked at once** — `SITES="api.anthropic.com:POST"` in `infra/up.sh`. What a program in the machine sends to such a site leaves the moment
-it is asked, and its true answer comes back, in pieces if the site answers in pieces.
+24 December 2026, for [#78](https://github.com/nikolas-sapa/virtax-hackathon/issues/78). A site can also be named a second way, by its method
+in the gateway's set-up: `SITES="api.anthropic.com:POST"` in `infra/up.sh` names **every POST** to that site to be asked at once, not only the
+ones a route's `atOnce` lists. Such a request is one effect, written down before its first byte leaves and answered as the site answers —
+in pieces, if it answers in pieces. It is the same hole, and a person digs it themselves: in the gateway's set-up they name the site and
+the methods of it whose requests are asked at once.
 
 **The honest cost, plainly:** what an agent writes to its model leaves before anyone has reviewed it, and an undo of the branch does not
 take it back — the model has already read it. The gateway writes every such request down before the first byte leaves, so `undo review`
@@ -39,6 +40,52 @@ says how many went out and to where, and an undo names what had already left; bu
 puts it in the request itself. A machine is never given it. What a program brings of its own — an `authorization` header, a cookie — is
 left out, named in the audit, and never reaches the site. A machine that lies about where it is going gets nowhere: only a site that was
 named is asked at once, and every other request is held exactly as before.
+
+## The hole for an agent's model
+
+Added on 24 December, for [#78](https://github.com/nikolas-sapa/virtax-hackathon/issues/78). An agent that runs inside a machine has to ask its
+model, and a question can be neither held nor guessed. So a route can name requests that go out at once:
+
+```toml
+"api.anthropic.com" = { url = "https://api.anthropic.com", token = "MODEL_KEY", header = "x-api-key", atOnce = ["POST /v1/messages"] }
+```
+
+**What holds** ([`test/at-once.test.ts`](../test/at-once.test.ts)): only a person who sets up the gateway can write such a route. Any other path or
+method of that website is refused. Every other website is held as before. The key is added in the gateway, and is not in the machine or in the ledger; a key that the
+program sends is thrown away. Each question is written down before it leaves, `undo review` and `undo ls` say how many there were, undone histories
+included, and one agent may ask 10,000 times, each of its machines 16 at once.
+
+**The model's company may not act for the agent** ([#124](https://github.com/nikolas-sapa/virtax-hackathon/issues/124), 27 December, [`src/outside-tools.ts`](../src/outside-tools.ts)). Anthropic has tools of its own that open pages, search, run code or call
+other servers. That would leave past our gateway, and nobody would have said yes. So the gateway reads each question, and refuses it with a `403` that says why, if it has:
+
+| In the question | Such as |
+|---|---|
+| A tool that the program does not run itself, in the list, added in the middle of a conversation, or kept from before a compaction | `web_fetch`, `web_search`, `code_execution`, `mcp_toolset` |
+| Somebody's server | `mcp_servers` |
+| A picture or a document that is an address, for Anthropic would open it | `"source": {"type": "url"}` |
+| A use of such a tool in the conversation so far, for Anthropic might go on with it | `server_tool_use` |
+| Anything that we do not know | a new field, a new kind of tool |
+| A field that is there twice, for it could mean one thing to us and another to Anthropic | `"tools": […], "tools": []` |
+
+What passes goes out as it came, byte for byte. What Claude Code 2.1.358 sends, seen on a Mac, passes. Its own search of the web uses such a tool, so that is refused: the agent hears why, and goes on. `outsideTools = true` on the route lets all of it through. Each row is tried in [a test](../test/outside-tools.test.ts), and four on a real virtax in
+[kill-test 10](../killtests/10-agent-memory.sh).
+
+**What does not hold there:**
+
+- What the agent writes to its model has left. No undo takes it back, and it can hold anything that the agent has read, the ids that
+  we made up included.
+- **We read questions to `POST /v1/messages` only**, where the Claude API takes them one by one. On a route to another company's model, or to another path, the company may act for the agent.
+- It costs money, and only the company's own spending limit stops that.
+
+## Machines that talk to each other
+
+Added on 25 December, for [#96](https://github.com/nikolas-sapa/virtax-hackathon/issues/96). In a [group](19-a-belief-that-spread.md) the machines still cannot reach each other: what
+one says goes through the gateway, and only to a name that the gateway was set up with.
+
+- **The gateway keeps what they say, passwords and cookies included.** What a program sends to a website loses its credentials, as before. Do not use a real one
+  from outside between the machines. The ledger can be read by root only, and no command shows what was said.
+- **An ordinary program in a machine cannot read what is meant for another one there, or answer in its place.** An automatic review of our code found that it could,
+  through our own relay, before this was on `main`. The relay now refuses it, and so does the gateway, and a test tries it. Root in a machine can do it, for its own machine only.
 
 ## If the key to virtax leaks
 

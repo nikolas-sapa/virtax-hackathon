@@ -1,0 +1,503 @@
+{
+  "test": "14-three-ways",
+  "what": "10 runs, each on a GitHub server of its own",
+  "run": "51862908667",
+  "commit": "c0a94d1",
+  "virtax": "0.1.21",
+  "passed": 10,
+  "of": 10,
+  "numbers": {
+    "person_s": {
+      "median": 10,
+      "least": 10,
+      "most": 10
+    },
+    "save_ms_median": {
+      "median": 192,
+      "least": 68,
+      "most": 231.5
+    },
+    "error.went_back": {
+      "median": 0,
+      "least": 0,
+      "most": 0
+    },
+    "error.still_believe_it_was_paid": {
+      "median": 2,
+      "least": 2,
+      "most": 2
+    },
+    "error.parcels_for_the_refused_order": {
+      "median": 1,
+      "least": 1,
+      "most": 1
+    },
+    "error.the_fourth_is_behind_ms": {
+      "median": 8,
+      "least": -35,
+      "most": 23
+    },
+    "error.three_orders_ms": {
+      "median": 520.5,
+      "least": 399,
+      "most": 694
+    },
+    "error.saves_for_them": {
+      "median": 0,
+      "least": 0,
+      "most": 0
+    },
+    "all.went_back": {
+      "median": 4,
+      "least": 4,
+      "most": 4
+    },
+    "all.from_the_no_until_they_answer_again_ms": {
+      "median": 1185.5,
+      "least": 874,
+      "most": 1616
+    },
+    "all.still_believe_it_was_paid": {
+      "median": 0,
+      "least": 0,
+      "most": 0
+    },
+    "all.parcels_for_the_refused_order": {
+      "median": 0,
+      "least": 0,
+      "most": 0
+    },
+    "all.the_fourth_is_behind_ms": {
+      "median": 14592.5,
+      "least": 13180,
+      "most": 15441
+    },
+    "ours.went_back": {
+      "median": 3,
+      "least": 3,
+      "most": 3
+    },
+    "ours.from_the_no_until_they_answer_again_ms": {
+      "median": 929.5,
+      "least": 698,
+      "most": 1292
+    },
+    "ours.still_believe_it_was_paid": {
+      "median": 0,
+      "least": 0,
+      "most": 0
+    },
+    "ours.parcels_for_the_refused_order": {
+      "median": 0,
+      "least": 0,
+      "most": 0
+    },
+    "ours.the_fourth_is_behind_ms": {
+      "median": 21.5,
+      "least": -24,
+      "most": 55
+    },
+    "ours.three_orders_ms": {
+      "median": 6671.5,
+      "least": 3626,
+      "most": 7385
+    },
+    "ours.saves_for_them": {
+      "median": 9,
+      "least": 9,
+      "most": 9
+    }
+  },
+  "runs": [
+    {
+      "at": "2026-12-25T23:20:17Z",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "person_s": 10,
+        "save_ms_median": 188,
+        "error": {
+          "went_back": 0,
+          "from_the_no_until_they_answer_again_ms": null,
+          "still_believe_it_was_paid": 2,
+          "parcels_for_the_refused_order": 1,
+          "the_fourth_is_behind_ms": 12,
+          "three_orders_ms": 428,
+          "saves_for_them": 0
+        },
+        "all": {
+          "went_back": 4,
+          "from_the_no_until_they_answer_again_ms": 1228,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 14409
+        },
+        "ours": {
+          "went_back": 3,
+          "from_the_no_until_they_answer_again_ms": 906,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 24,
+          "three_orders_ms": 6187,
+          "saves_for_them": 9
+        }
+      }
+    },
+    {
+      "at": "2026-12-25T23:20:21Z",
+      "host": {
+        "cpu": "Intel(R) Xeon(R) 6973P-C",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "person_s": 10,
+        "save_ms_median": 179.5,
+        "error": {
+          "went_back": 0,
+          "from_the_no_until_they_answer_again_ms": null,
+          "still_believe_it_was_paid": 2,
+          "parcels_for_the_refused_order": 1,
+          "the_fourth_is_behind_ms": 10,
+          "three_orders_ms": 508,
+          "saves_for_them": 0
+        },
+        "all": {
+          "went_back": 4,
+          "from_the_no_until_they_answer_again_ms": 1012,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 14382
+        },
+        "ours": {
+          "went_back": 3,
+          "from_the_no_until_they_answer_again_ms": 830,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 45,
+          "three_orders_ms": 6561,
+          "saves_for_them": 9
+        }
+      }
+    },
+    {
+      "at": "2026-12-25T23:20:25Z",
+      "host": {
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "person_s": 10,
+        "save_ms_median": 231.5,
+        "error": {
+          "went_back": 0,
+          "from_the_no_until_they_answer_again_ms": null,
+          "still_believe_it_was_paid": 2,
+          "parcels_for_the_refused_order": 1,
+          "the_fourth_is_behind_ms": -32,
+          "three_orders_ms": 399,
+          "saves_for_them": 0
+        },
+        "all": {
+          "went_back": 4,
+          "from_the_no_until_they_answer_again_ms": 1159,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 14906
+        },
+        "ours": {
+          "went_back": 3,
+          "from_the_no_until_they_answer_again_ms": 962,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 19,
+          "three_orders_ms": 7103,
+          "saves_for_them": 9
+        }
+      }
+    },
+    {
+      "at": "2026-12-25T23:20:28Z",
+      "host": {
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "person_s": 10,
+        "save_ms_median": 196,
+        "error": {
+          "went_back": 0,
+          "from_the_no_until_they_answer_again_ms": null,
+          "still_believe_it_was_paid": 2,
+          "parcels_for_the_refused_order": 1,
+          "the_fourth_is_behind_ms": -35,
+          "three_orders_ms": 533,
+          "saves_for_them": 0
+        },
+        "all": {
+          "went_back": 4,
+          "from_the_no_until_they_answer_again_ms": 1141,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 14965
+        },
+        "ours": {
+          "went_back": 3,
+          "from_the_no_until_they_answer_again_ms": 931,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 24,
+          "three_orders_ms": 6782,
+          "saves_for_them": 9
+        }
+      }
+    },
+    {
+      "at": "2026-12-25T23:20:30Z",
+      "host": {
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "person_s": 10,
+        "save_ms_median": 222,
+        "error": {
+          "went_back": 0,
+          "from_the_no_until_they_answer_again_ms": null,
+          "still_believe_it_was_paid": 2,
+          "parcels_for_the_refused_order": 1,
+          "the_fourth_is_behind_ms": -26,
+          "three_orders_ms": 539,
+          "saves_for_them": 0
+        },
+        "all": {
+          "went_back": 4,
+          "from_the_no_until_they_answer_again_ms": 1212,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 14734
+        },
+        "ours": {
+          "went_back": 3,
+          "from_the_no_until_they_answer_again_ms": 1024,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": -24,
+          "three_orders_ms": 7026,
+          "saves_for_them": 9
+        }
+      }
+    },
+    {
+      "at": "2026-12-25T23:20:59Z",
+      "host": {
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "person_s": 10,
+        "save_ms_median": 220.5,
+        "error": {
+          "went_back": 0,
+          "from_the_no_until_they_answer_again_ms": null,
+          "still_believe_it_was_paid": 2,
+          "parcels_for_the_refused_order": 1,
+          "the_fourth_is_behind_ms": 20,
+          "three_orders_ms": 694,
+          "saves_for_them": 0
+        },
+        "all": {
+          "went_back": 4,
+          "from_the_no_until_they_answer_again_ms": 1338,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 15441
+        },
+        "ours": {
+          "went_back": 3,
+          "from_the_no_until_they_answer_again_ms": 1214,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 51,
+          "three_orders_ms": 7385,
+          "saves_for_them": 9
+        }
+      }
+    },
+    {
+      "at": "2026-12-25T23:21:48Z",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "person_s": 10,
+        "save_ms_median": 174.5,
+        "error": {
+          "went_back": 0,
+          "from_the_no_until_they_answer_again_ms": null,
+          "still_believe_it_was_paid": 2,
+          "parcels_for_the_refused_order": 1,
+          "the_fourth_is_behind_ms": 6,
+          "three_orders_ms": 484,
+          "saves_for_them": 0
+        },
+        "all": {
+          "went_back": 4,
+          "from_the_no_until_they_answer_again_ms": 939,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 13918
+        },
+        "ours": {
+          "went_back": 3,
+          "from_the_no_until_they_answer_again_ms": 767,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": -1,
+          "three_orders_ms": 6092,
+          "saves_for_them": 9
+        }
+      }
+    },
+    {
+      "at": "2026-12-25T23:22:17Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "person_s": 10,
+        "save_ms_median": 102.5,
+        "error": {
+          "went_back": 0,
+          "from_the_no_until_they_answer_again_ms": null,
+          "still_believe_it_was_paid": 2,
+          "parcels_for_the_refused_order": 1,
+          "the_fourth_is_behind_ms": 23,
+          "three_orders_ms": 614,
+          "saves_for_them": 0
+        },
+        "all": {
+          "went_back": 4,
+          "from_the_no_until_they_answer_again_ms": 1616,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 15399
+        },
+        "ours": {
+          "went_back": 3,
+          "from_the_no_until_they_answer_again_ms": 1292,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 11,
+          "three_orders_ms": 4754,
+          "saves_for_them": 9
+        }
+      }
+    },
+    {
+      "at": "2026-12-25T23:22:35Z",
+      "host": {
+        "cpu": "Intel(R) Xeon(R) 6975P-C",
+        "cpus": 4,
+        "kernel": "7.0.0-1021-aws",
+        "virtualization": "amazon"
+      },
+      "pass": true,
+      "numbers": {
+        "person_s": 10,
+        "save_ms_median": 68,
+        "error": {
+          "went_back": 0,
+          "from_the_no_until_they_answer_again_ms": null,
+          "still_believe_it_was_paid": 2,
+          "parcels_for_the_refused_order": 1,
+          "the_fourth_is_behind_ms": -7,
+          "three_orders_ms": 500,
+          "saves_for_them": 0
+        },
+        "all": {
+          "went_back": 4,
+          "from_the_no_until_they_answer_again_ms": 874,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 13180
+        },
+        "ours": {
+          "went_back": 3,
+          "from_the_no_until_they_answer_again_ms": 698,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 55,
+          "three_orders_ms": 3626,
+          "saves_for_them": 9
+        }
+      }
+    },
+    {
+      "at": "2026-12-25T23:23:49Z",
+      "host": {
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "person_s": 10,
+        "save_ms_median": 230.5,
+        "error": {
+          "went_back": 0,
+          "from_the_no_until_they_answer_again_ms": null,
+          "still_believe_it_was_paid": 2,
+          "parcels_for_the_refused_order": 1,
+          "the_fourth_is_behind_ms": 21,
+          "three_orders_ms": 536,
+          "saves_for_them": 0
+        },
+        "all": {
+          "went_back": 4,
+          "from_the_no_until_they_answer_again_ms": 1299,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 14451
+        },
+        "ours": {
+          "went_back": 3,
+          "from_the_no_until_they_answer_again_ms": 928,
+          "still_believe_it_was_paid": 0,
+          "parcels_for_the_refused_order": 0,
+          "the_fourth_is_behind_ms": 4,
+          "three_orders_ms": 6859,
+          "saves_for_them": 9
+        }
+      }
+    }
+  ]
+}

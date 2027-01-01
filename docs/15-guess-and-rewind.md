@@ -70,12 +70,14 @@ guess says "held", as today. The true answer is compared with the guess:
 
 | The true answer | What happens |
 |---|---|
-| It went through (any status from 200 to 299), and is the same in the fields that the route says matter | Go on with the next request |
+| It went through (HTTP 200 or an explicit equivalent), and is the same in the fields that the route says matter | Go on with the next request |
 | Anything else, such as "card declined" | Stop. Discard everything asked for after it. Rewind, and give the true answer |
 | Nobody can tell, after a crash or a timeout | Stop, and a person decides, as today |
 
 A real answer always has a time and a request number that no guess can match. So a route also lists the fields that do not matter, and the
 reviewer sees that list. The program keeps the guess for those fields.
+
+The gateway guesses HTTP 200. A route may declare `equivalentStatuses = [201]` if the program treats a 201 with matching fields exactly like a 200. Review shows these exceptions. The ledger records them and the ignored fields when the request arrives. A matching body alone cannot turn a 202 into a completed payment. Response headers are not compared or preserved for guessed sites. Use guesses only when status and body suffice.
 
 The sender must stop at a wrong guess whatever its status, even a "200". And once the program has the true answer, that request must no
 longer block the ones after it, also when it was refused.
@@ -90,21 +92,45 @@ copy made while the program still waited is different: it was told nothing yet, 
 
 Today a person runs `undo`, and only that command holds the key to virtax. Here a service that always runs needs it. It must not be
 the gateway, which the machines can reach: it is a program of its own, which asks the gateway what to do. It keeps no notes, so one that was
-killed half-way is started again and finishes the work.
+killed half-way is started again and finishes the work. One that was killed during a save leaves the gate of that machine closed, and nothing the machine asks for is written down. The next one opens it after
+90 seconds, longer than any save is waited for ([#107](https://github.com/nikolas-sapa/virtax-hackathon/issues/107)).
 
 ### A person must approve again
 
 What came after a wrong guess was approved on a false belief. So it is discarded, and what the machine asks for after the
 rewind needs a new review.
 
+### A person says no
+
+An agent that never waits for approval still needs someone who can say no to one thing. `undo refuse EFFECT "the reason"` does it, while the
+request is still held. It is written down as a wrong guess whose true answer is ours: a 403 with the reason. The watcher then puts the
+machine back, as when a bank declines.
+
+- **One event, so a crash cannot split it.** A gateway that dies right after the no leaves the next one knowing all of it.
+- **A no or a commit, never both.** After the commit a no is refused, and the person is told so. After the no, a commit that was reviewed before it is
+  refused, and so is any commit of what the agent built on that request.
+- **Several no's on one history** need one rewind, to the earliest. If a person says no to an earlier request while an undo is half done, there are two.
+- **It holds nothing else up.** It was never sent, so nobody waits for a receiver. A program that had given up will never hear it, and that is fine.
+- **The agent can ask again.** Then it is a new request, held for a new review, and gets a guess again. The person sees that they
+  said no to the same before.
+- **The gateway remembers what the agent cannot.** If the machine goes back to before the no for another reason, the agent has forgotten the no too, and asks
+  for the same. In four of [ten runs](16-numbers.md#a-job-with-traps) a person had to refuse one payment twice. With `undo refuse EFFECT "the reason" --always` the very same
+  request, asked by this agent, its copies, or after an undo, is told that no at once: no guess, no save, no rewind. One that is held already, in a copy or a second time, is
+  refused with it. `undo review` shows each time it happened, and
+  `undo allow EFFECT` takes the "always" back.
+- **It is the person who says "always".** Not every no lasts: "this customer was not paid" is right about an e-mail until the customer is paid. And only the very
+  same request counts, letter for letter, headers aside. In other words, or with an id that we made up in it, it is a new one, held for a review.
+
+[Kill-test 11](../killtests/11-a-person-says-no.sh) shows it on a real virtax, with Claude Code and the gateway killed in the moment of the no. In [kill-test 12](16-numbers.md#a-job-with-traps) a
+person says no, the bank refuses, and the agent has more to do than one thing.
+
 ### Saves cost something
 
 Each guess needs a save of its own, so only routes that name a guess are saved. We measured this on two GitHub servers, on 23 December, with
 virtax 0.1.18, a Node program and 1 GiB of memory:
 
-- **A machine can be saved 63 times**, the saves before it was copied included. The next save never ends, and nothing says why. Removing the
-  old saves first did not change that. So the watcher stops at 60 and leaves three to the person. After those, what the machine asks for can no
-  longer be reviewed: `undo checkpoint` says so when three are left.
+- **A machine could be saved 63 times**, up to virtax 0.1.19, and the next save never ended. 0.1.20 has no such limit: on 25 December one machine was
+  saved [80 times in 15.5 s](../killtests/02-session.sh), and a machine started from the first of them and one from the last were each as they had been.
 - **Each save books 192 MiB of the storage pool**, and writes far less: 13.8 GiB were booked, and the pool's file was 2.1 GiB. Removing an old
   save gives back 64 of the 192 MiB while its machine lives.
 - **When the pool is full, virtax waits in silence.** It keeps [half of a small pool](https://docs.virtax.dev/setup/monitoring#the-storage-pool) in reserve, 64 GiB at most. With 20 GiB, 17 of 20 runs of kill-test 9 had writes waiting for room, and now and then a machine
@@ -132,14 +158,15 @@ each time on a server of its own, and **passed ten times out of ten**. Nobody ra
 
 On our own server, on Google Cloud with virtax 0.1.19, both passed in the one run we measured there: 526 ms, 3062 ms, 428 ms and 2727 ms.
 
-In 100,000 random histories with 518,163 crashes no promise was broken.
+In 100,000 random histories with 525,454 crashes, and 130,252 no's from a person, no promise was broken.
 
 ## The promises
 
 6. A program gets a guess only where a route says so, and the reviewer sees each guess.
 7. When a guess was wrong, nothing that was asked for after the save leaves. The machine goes back to the moment it asked, and gets the true answer.
+8. A person can say no to one of them until it is committed. It never leaves, and the program hears why.
 
-Both are checked in `test/histories.test.ts` after every step, against what each program remembers. Six of the faults put in on purpose are about
+All three are checked in `test/histories.test.ts` after every step, against what each program remembers. Eight of the faults put in on purpose are about
 guesses, such as a copy that keeps a wrong one, and each is noticed.
 
 ## The demo we want
@@ -156,8 +183,9 @@ We do not say "give an AI root on production". A judge could take that apart wit
 
 ## What it does not do
 
-- **It is not for long work.** Each guess is one of the 63 saves that a machine can have. Kill-test 9 has 16 customers for this reason, and the shop of
-  37 does not fit yet. Histories that are over keep their room in the pool until a person runs `undo clean`.
+- **Long work needs a large pool.** Each guess is a save, and our 60 GiB have room for about 150, of all machines together. Histories that are over keep
+  theirs until a person runs `undo clean`. When there is room for three more, the watcher leaves those to the person and says so; without any, a save is
+  refused at once, and not waited for.
 - **It waits for the save.** A program gets its guess only after its machine was saved, not at once.
 - **An id that a program changes is not found**, as said above. Then the made-up one would leave.
 - **A guess is as good as its rule.** On a website that says no often, most of the work is thrown away.
@@ -167,7 +195,7 @@ We do not say "give an AI root on production". A judge could take that apart wit
 | Idea | Why |
 |---|---|
 | Postgres, e-mail and Git through the gateway | Each is a project of its own. A database inside the machine is rewound with it already |
-| Several machines at one instant | [Multiverse](https://github.com/rhedwan/Virtax), a rival, does it already. We put the whole shop in one machine |
+| Several machines at one instant | [Multiverse](https://github.com/rhedwan/Virtax), a rival, does it already. We put the whole shop in one machine. Since 25 December we plan [another way](19-a-belief-that-spread.md): each machine is saved when it hears something new |
 | Rejecting a branch when what it read outside has changed | It needs reading first (issue #30). Later, if there is time |
 | A hundred copies | We have run three at once. We start with 3 to 10 and claim only what we measure |
 

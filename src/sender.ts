@@ -12,15 +12,31 @@ export interface Route {
   readonly idempotent?: boolean;
   /** Name of the environment variable that holds the bearer token. The agent's machine never has it. */
   readonly token?: string;
+  /** The header that carries the token. Left out, it is `authorization`, as a bearer token. */
+  readonly header?: string;
   /** The fixed answer the program is given at once, while its machine is saved as it waits: a guess. When the true
    *  answer differs, the machine is rewound to that moment and the program is told the truth instead. No model
    *  makes a guess; a route without one says "held", as before. */
   readonly guess?: string;
+  /** Other successful statuses explicitly equivalent to the guessed HTTP 200. */
+  readonly equivalentStatuses?: readonly number[];
   /** Fields of the true answer that no guess can match, such as a time or a request number. The reviewer sees
    *  the list, and the comparison leaves them out. */
   readonly ignore?: readonly string[];
+  /** For a website whose answer can be neither held nor guessed, such as an AI model: exactly these requests, such as
+   *  "POST /v1/ask", go out at once and get their true answer. A hole in "nothing leaves", so only whoever sets up the
+   *  gateway can make it, and whatever else is asked of that website is refused. */
+  readonly atOnce?: readonly string[];
+  /** Lets an agent ask its model's company to act for it, such as to open a page. Nobody says yes to that, and no undo takes
+   *  it back. Left out, a question to `POST /v1/messages` that does is refused: see src/outside-tools.ts. */
+  readonly outsideTools?: boolean;
 }
 export type Routes = Readonly<Record<string, Route>>;
+/** The header with the route's token, which the agent's machine never has. */
+export const credential = ({ token, header }: Route): Record<string, string> => {
+  const value = token ? process.env[token] : undefined;
+  return !value ? {} : header ? { [header.toLowerCase()]: value } : { authorization: `Bearer ${value}` };
+};
 export type Outcome = { as: "sent" | "rejected" | "unknown"; answer: string };
 
 /** The places for made-up ids in a guess: the path of every string value that is `"@id"`. A guess that is not JSON
@@ -111,14 +127,13 @@ function post(url: URL, method: string, headers: Record<string, string>, body: B
   });
 }
 
-export async function deliver(route: Route, { id, web, body }: Effect, timeout = 10_000): Promise<Outcome> {
-  const token = route.token ? process.env[route.token] : undefined;
-  const keep = route.guess === undefined ? 2_000 : Number.POSITIVE_INFINITY;
+export async function deliver(route: Route, { id, web, body, guess }: Effect, timeout = 10_000): Promise<Outcome> {
+  const keep = guess === undefined ? 2_000 : Number.POSITIVE_INFINITY;
   try {
     const { status, text } = await post(
       web ? new URL(new URL(route.url).origin + web.path) : new URL(route.url),
       web?.method ?? "POST",
-      { ...(web?.headers ?? { "content-type": "application/json" }), "idempotency-key": id, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      { ...(web?.headers ?? { "content-type": "application/json" }), "idempotency-key": id, ...credential(route) },
       Buffer.from(body, web?.binary ? "base64" : "utf8"),
       timeout,
       keep,
@@ -190,6 +205,9 @@ const classify = (status: number, answer: string): Outcome =>
     ? { as: "sent", answer }
     : { as: status >= 400 && status < 500 && ![408, 409, 425, 429].includes(status) ? "rejected" : "unknown", answer };
 
+export const matchesStatus = (effect: Effect, status: string): boolean =>
+  status === "200" || (/^2[0-9]{2}$/.test(status) && effect.equivalentStatuses?.includes(Number(status)) === true);
+
 /** The true answer against the guess the program was given: the same in every field that matters, and nothing
  *  else. The fields the route lists as not mattering, such as a time or a request number, are left out of the
  *  comparison, and so are the places for made-up ids: the true answer is compared as the machine sees it, with
@@ -201,13 +219,15 @@ export function verdict(route: Route | undefined, effect: Effect, as: Outcome["a
   // The program was told that it went through, so a refusal is never what was guessed, whatever it says.
   if (as === "rejected") return "wrong";
   const where = answer.indexOf(" ");
+  const status = answer.slice(0, where);
+  if (!matchesStatus(effect, status)) return "wrong";
   const body = answer.slice(where + 1).trim();
   const came = asTheMachineSees(body, effect.made ?? [], trueIds(effect.guess, body));
   const gave = filled(effect.guess, effect);
   const fields = (text: string): unknown => {
     const json = JSON.parse(text) as unknown;
     if (!json || typeof json !== "object" || Array.isArray(json)) return json;
-    return Object.fromEntries(Object.entries(json).filter(([name]) => !route?.ignore?.includes(name)));
+    return Object.fromEntries(Object.entries(json).filter(([name]) => !(effect.ignored ?? route?.ignore)?.includes(name)));
   };
   try {
     // Spaces and the order of the fields mean nothing in JSON.
@@ -274,7 +294,7 @@ export class Sender {
     const said = verdict(route, effect, outcome.as, outcome.answer);
     // The true ids, in the same places as the made-up ones, written in the same durable step as the settle.
     const body = outcome.answer.slice(outcome.answer.indexOf(" ") + 1);
-    const truth = effect.made && outcome.as === "sent" ? trueIds(route?.guess ?? "", body) : undefined;
+    const truth = effect.made && outcome.as === "sent" ? trueIds(effect.guess ?? "", body) : undefined;
     this.#store.run({
       do: "settle", effect: effect.id, ...outcome,
       ...(said === undefined ? {} : { verdict: said }),

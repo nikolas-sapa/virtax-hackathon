@@ -1,12 +1,13 @@
 # The gateway as a virtax host service. The worker unpacks these files and runs the command among them, as a
 # process on the server and not in a container, so node is the glibc build and finds the server's libraries.
-FROM node:24-slim AS build
+ARG NODE=node:24-slim ALPINE=alpine:3.22
+FROM ${NODE} AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
 
 # What runs inside the agents' machines, whatever their image: one file that needs no library.
-FROM alpine:3.22 AS guest
+FROM ${ALPINE} AS guest
 RUN apk add --no-cache gcc musl-dev
 COPY guest/cut.c /cut.c
 RUN gcc -std=gnu17 -Wall -Wextra -Werror -Os -s -static -o /cut /cut.c

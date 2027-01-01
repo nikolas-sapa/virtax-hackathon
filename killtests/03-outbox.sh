@@ -18,7 +18,7 @@ kill_gateway() { sudo pkill -KILL -u virtax-undo; }
 egress() { vx machine get "$1" | sed -n 's/.* out: //p'; }
 
 say "an agent that can reach nothing but the gateway"
-machine=$(undo start agent docker.io/curlimages/curl:8.11.1 -- sleep infinity)
+machine=$(undo start agent "$(infra/image.sh curlimages/curl:8.11.1)" -- sleep infinity)
 check "nothing is let out" nothing "$(egress "$machine")"
 outside() { inside "$1" "curl -s -o /dev/null -m 3 $2 && echo reached || echo no"; }
 check "an address outside" no "$(outside "$machine" https://1.1.1.1)"

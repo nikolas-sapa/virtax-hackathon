@@ -25,12 +25,21 @@
 # stands for an id that nobody can guess:
 #   ROUTES='{ "api.example.com" = { url = "https://api.example.com", guess = "{\"status\":\"paid\",\"id\":\"@id\"}" } }'
 #
+# GROUP names machines that may call each other, and the port on which each one's program listens (docs/19). A program in one
+# calls https://NAME, and `undo start … --as NAME` says which machine that is:
+#   GROUP='{ "front.internal" = 8080, "warehouse.internal" = 8080 }'
+#
 # Needs what infra/virtax-up.sh needs, and docker.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -n "${ROUTES:-}" ] || ROUTES='{ pay = { url = "http://127.0.0.1:9100/pay" }, charge = { url = "http://127.0.0.1:9200/charge", idempotent = true }, "api.payments.example" = { url = "http://127.0.0.1:9300" } }' SITES=api.payments.example
 [ -n "${VARIABLES:-}" ] || VARIABLES="{}"
 read -ra sites <<<"${SITES:-}"
+[ -n "${GROUP:-}" ] || GROUP="{}"
+# Their names, for the certificate. The gateway itself is undo.internal to them.
+mapfile -t group < <(grep -oE '"[^"]+"[[:space:]]*=' <<<"$GROUP" | cut -d'"' -f2)
+[ ${#group[@]} = 0 ] || group+=(undo.internal)
+names=("${sites[@]}" "${group[@]}")
 GATEWAY=10.64.255.200
 # Docker's own bridge: a private address that exists on this server only, so nobody else can push an image here
 # that the worker would then run. Workers fetch from a private address when the cluster keeps credentials for it.
@@ -41,18 +50,19 @@ docker inspect undo-registry >/dev/null 2>&1 ||
     docker run -d --restart=always --name undo-registry -p "127.0.0.1:5000:5000" -p "$registry:5000" registry:2 >/dev/null
 # Without the record of when it was built: the same files must give the same image, or virtax changes its worker, which it
 # refuses while machines run.
-docker build -q --provenance=false -t 127.0.0.1:5000/undo-gateway -f infra/Dockerfile.gateway . >/dev/null
+docker build -q --provenance=false --build-arg "NODE=$(infra/image.sh --build library/node:24-slim)" --build-arg "ALPINE=$(infra/image.sh --build library/alpine:3.22)" \
+    -t 127.0.0.1:5000/undo-gateway -f infra/Dockerfile.gateway . >/dev/null
 docker push -q 127.0.0.1:5000/undo-gateway >/dev/null
 # By digest: the worker runs this very image, and starts the gateway again when it changes.
 digest=$(docker inspect 127.0.0.1:5000/undo-gateway --format '{{index .RepoDigests 0}}' | sed 's/.*@//')
 
 certificates=${VIRTAX_DIR:-$PWD/.virtax}/certificates
-[ ${#sites[@]} = 0 ] || infra/certificates.sh "$certificates" "${sites[@]}"
+[ ${#names[@]} = 0 ] || infra/certificates.sh "$certificates" "${names[@]}"
 # In base64: virtax-install looks for the cluster's own certificates in the nodes' settings. When it met ours, which come
 # first, it said "the state is not the one this cluster was made with", and nothing could be changed any more.
-text() { if [ ${#sites[@]} = 0 ]; then echo '""'; else base64 -w0 "$certificates/$1" | jq -R .; fi; }
+text() { if [ ${#names[@]} = 0 ]; then echo '""'; else base64 -w0 "$certificates/$1" | jq -R .; fi; }
 
-config="routes = $ROUTES, sites = { names = $(jq -nc '$ARGS.positional' --args "${sites[@]}"), ca = $(text ca.pem), cert = $(text site.pem), key = $(text site.key) }"
+config="routes = $ROUTES, group = $GROUP, sites = { names = $(jq -nc '$ARGS.positional' --args "${sites[@]}"), ca = $(text ca.pem), cert = $(text site.pem), key = $(text site.key) }"
 settings=$(printf '%s\n' "$digest" "$config" "$VARIABLES" | sha256sum | cut -d' ' -f1)
 export VIRTAX_EXTRA_TOML="
 [[cluster.host_services]]
@@ -87,7 +97,7 @@ echo "up: the gateway listens on $GATEWAY"
 # when a kill-test failed. A small machine asks here, so that we hear of it at once.
 echo "up: a small machine asks the gateway"
 reach="reach-$$"
-machine=$(sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY "$(command -v node)" src/cli.ts start "$reach" docker.io/library/busybox:1.37 -- sleep infinity)
+machine=$(sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY "$(command -v node)" src/cli.ts start "$reach" "$(infra/image.sh library/busybox:1.37)" -- sleep infinity)
 vx machine exec --no-terminal "$machine" -- sh -c "wget -q -O /tmp/said http://$GATEWAY/effects; echo \$? >/tmp/wget.exit" >/dev/null
 got=$(vx machine exec --no-terminal "$machine" -- cat /tmp/wget.exit)
 answer=$(vx machine exec --no-terminal "$machine" -- cat /tmp/said 2>/dev/null || true)

@@ -14,7 +14,7 @@ concurrency:
 jobs:
   bench:
     runs-on: ubuntu-26.04
-    timeout-minutes: 60
+    timeout-minutes: 90 # 15 tests twice take 56
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,4 +36,5 @@ jobs:
             docs/bench/README.md
             docs/bench/runs
             .results/bench/*.json
+            .results/bench/up.said
           include-hidden-files: true

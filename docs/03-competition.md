@@ -34,6 +34,12 @@ Firecracker's official orchestration helpers are archived — the "build on Fire
 | eBPF abuse classifier | Shadow-fork quarantine | Only eBPF entry so far |
 | 3× install/CI probes | "Does virtax run here?" | People are still fighting the environment |
 
+## Again on 25 December
+
+We read the lists and searched the READMEs of 43 entries. At least 26 speak of copying machines again and again. Several copy or save whole groups of machines at one instant, and at least one keeps the
+best of eight copies. Copying alone no longer sets anyone apart. We found none that follows which machine heard what from which, and that is why we propose [a higher target](19-a-belief-that-spread.md).
+We searched by words and did not read them all in full, and entries that are not public we cannot see.
+
 ## Crowding forecast
 
 | Lane | Crowding | Verdict |

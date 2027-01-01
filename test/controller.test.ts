@@ -1,5 +1,7 @@
 // The controller against virtax's own in-memory control plane and the real gateway doors.
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once as happens } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -8,7 +10,7 @@ import { type TestContext, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { type MachineId, connect } from "virtax";
 import { control } from "virtax/testing";
-import { Controller, INSTEAD_OF } from "../src/controller.ts";
+import { Controller, INSTEAD_OF, NoImage } from "../src/controller.ts";
 import { operatorsDoor } from "../src/gateway.ts";
 import { operator } from "../src/operator.ts";
 import { Sender } from "../src/sender.ts";
@@ -16,14 +18,14 @@ import type { Operator } from "../src/operator.ts";
 import { Watcher } from "../src/watcher.ts";
 import { Store } from "../src/store.ts";
 
-async function setUp(t: TestContext, relay?: { script: string; cert: string; key: string }, exec?: { code?: number; errors?: string }) {
+async function setUp(t: TestContext, relay?: { script: string; cert: string; key: string; onlyInGroup?: true }, exec?: { code?: number; errors?: string }, atOnce: string[] = [], group?: string[]) {
   const home = mkdtempSync(join(tmpdir(), "undo-"));
   const ran: string[] = [];
   let answered: { output?: string; errors?: string; code?: number } = { output: "0\n", ...exec };
   const cluster = await control({ exec: ({ machine, command, user }) => (ran.push(`${machine} ${command.join(" ")} ${user ?? "root"}`), answered) });
   const client = await connect({ endpoint: "api.virtax.example", apiKey: "test" });
   const store = new Store(join(home, "ledger.db"));
-  const guest = { address: "10.64.255.200", sites: ["a.example", "b.example"], ca: "OUR CA\n", cut: Buffer.from("the program").toString("base64"), ...(relay === undefined ? {} : { relay }) };
+  const guest = { address: "10.64.255.200", sites: ["a.example", "b.example", ...atOnce], atOnce, ca: "OUR CA\n", cut: Buffer.from("the program").toString("base64"), ...(relay === undefined ? {} : { relay }), ...(group ? { group } : {}) };
   const server = createServer(operatorsDoor(store, new Sender(store, {}), guest));
   await new Promise<void>((done) => server.listen(join(home, "operator.sock"), done));
   const said: string[] = [];
@@ -37,7 +39,7 @@ async function setUp(t: TestContext, relay?: { script: string; cert: string; key
   });
   const controller = new Controller(client, operator(join(home, "operator.sock")));
   const agent = await controller.start({ name: "agent", image: "docker.io/library/busybox:1.37" });
-  return { client, controller, store, agent, ran, said, answer: (next: typeof answered) => void (answered = next), files: (machine: string) => cluster.files(machine), gateway: operator(join(home, "operator.sock")) };
+  return { client, controller, store, agent, ran, said, socket: join(home, "operator.sock"), answer: (next: typeof answered) => void (answered = next), files: (machine: string) => cluster.files(machine), gateway: operator(join(home, "operator.sock")) };
 }
 /** One look of a watcher that has just been started, and everything it begins. */
 async function once(gateway: Operator, controller: Controller, cutShort?: number): Promise<{ did: string[] }> {
@@ -79,6 +81,25 @@ test("ordinary programs find the websites here and trust them, and a copy lets g
   const address = (of: typeof copy): string => of.devices.flatMap((device) => (device.kind === "net" ? [device.ip] : [])).join(" ");
   assert.match(address(copy), /^[\d.]+$/);
   assert.deepEqual(ran, [copy, machine].map((each) => `${each.id} /etc/undo/cut ${address(each)} root`), "it is told which address to wait for");
+});
+
+test("a copy never has the address that the machine had when it was saved", async (t) => {
+  const { client, controller, agent, ran } = await setUp(t);
+  const address = ({ devices }: typeof agent): string => devices.flatMap((device) => (device.kind === "net" ? [device.ip] : [])).join(" ");
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  const { checkpoint: later } = await controller.checkpoint(agent.id);
+  const { machine: between } = await controller.undo(agent.id, later);
+  // The first machine is gone, and virtax gives its address again. The next copy would get it.
+  const create = client.machine.create.bind(client.machine) as unknown as (options: object) => Promise<typeof agent>;
+  let made = 0;
+  t.mock.method(client.machine, "create", (async (options: { devices: { kind: string }[] }) =>
+    create(made++ ? options : { ...options, devices: options.devices.map((device) => (device.kind === "net" ? { ...device, ip: address(agent) } : device)) })) as never);
+  const { machine } = await controller.undo(between.id, checkpoint);
+  assert.equal(made, 2, "the first copy did have that address");
+  assert.notEqual(address(machine), address(agent), "or its dead connections would look like new ones");
+  assert.equal(ran.at(-1), `${machine.id} /etc/undo/cut ${address(machine)} root`);
+  assert.deepEqual((await client.machine.list()).map(({ id }) => id), [machine.id], "the copy that kept it taken is gone");
+  assert.equal((await client.network.list()).length, 1);
 });
 
 test("what an agent puts in the place of our program neither stops an undo nor reaches the terminal", async (t) => {
@@ -183,11 +204,48 @@ test("a machine of another image has the relay in it before its first checkpoint
   assert.equal(text("/etc/undo/relay.py"), "the relay");
   assert.equal(text("/etc/undo/site.pem"), "THE CERT");
   assert.equal(files(agent.id).get("/etc/undo/site.key")!.mode! & 0o777, 0o600);
-  assert.ok(ran.some((line) => /python3 --version root$/.test(line)), "the image was asked whether it can run it");
+  assert.ok(ran.some((line) => /python3 -c import http.client, http.server, ssl root$/.test(line)), "the image was asked whether it can run it");
   assert.ok(ran.some((line) => line.includes("nohup python3 /etc/undo/relay.py 10.64.255.200")), "and the relay was started");
   // The checkpoint of such a machine saves it with the relay inside: on a real virtax a copy of it runs the
   // relay again, which kill-test 6 does.
   await controller.checkpoint(agent.id);
+});
+
+test("a website that is asked at once is never at the relay, but at the gateway itself", async (t) => {
+  const { agent, files } = await setUp(t, { script: "the relay", cert: "THE CERT", key: "THE KEY" }, undefined, ["model.example"]);
+  const hosts = Buffer.from(files(agent.id).get("/etc/hosts")!.bytes!).toString();
+  assert.match(hosts, /^127\.0\.0\.2 a\.example b\.example$/m);
+  assert.match(hosts, /^10\.64\.255\.200 model\.example$/m);
+});
+
+test("a machine of a group finds the others by name, and its relay takes what they say", async (t) => {
+  const { controller, store, files, ran, agent, answer, client } = await setUp(t, { script: "the relay", cert: "THE CERT", key: "THE KEY" }, undefined, [], ["front.internal", "warehouse.internal"]);
+  const hosts = (machine: string): string => Buffer.from(files(machine).get("/etc/hosts")!.bytes!).toString();
+  const image = "docker.io/library/busybox:1.37";
+  const front = await controller.start({ name: "one", image, as: "front.internal" });
+  assert.match(hosts(front.id), /^127\.0\.0\.2 a\.example b\.example front\.internal warehouse\.internal$/m);
+  assert.ok(ran.some((line) => line.startsWith(front.id) && line.includes("relay.py 10.64.255.200 --group=front.internal,warehouse.internal ")));
+  assert.ok(ran.some((line) => line.startsWith(front.id) && line.includes("import http.client, http.server, ssl, sqlite3")), "its relay also needs sqlite3");
+  assert.equal(store.ledger.segments.get(store.ledger.open.get(front.id)!)!.name, "front.internal");
+
+  assert.doesNotMatch(hosts(agent.id), /internal/, "a machine that is in no group knows none of them");
+  assert.ok(!ran.some((line) => line.startsWith(agent.id) && line.includes("--group")));
+  const before = (await client.machine.list()).length;
+  await assert.rejects(controller.start({ name: "two", image, as: "bank.internal" }), /was not set up with a machine called bank\.internal/);
+  assert.equal((await client.machine.list()).length, before, "and nothing was made");
+  answer({ code: 127, errors: "python3: not found" });
+  await assert.rejects(controller.start({ name: "three", image, as: "warehouse.internal" }), /no python3.*no other machine of its group could reach it/);
+  assert.equal((await client.machine.list()).length, before, "the machine that could not be set up is gone");
+  answer({ output: "0\n" });
+  await controller.start({ name: "four", image, as: "warehouse.internal" });
+  await assert.rejects(controller.start({ name: "five", image, as: "warehouse.internal" }), /called warehouse\.internal already/, "its name was not taken by the one that failed");
+  assert.equal((await client.machine.list()).length, before + 1);
+});
+
+test("a relay that only a group needs is in no other machine", async (t) => {
+  const { files, agent } = await setUp(t, { script: "the relay", cert: "THE CERT", key: "THE KEY", onlyInGroup: true }, undefined, [], ["front.internal"]);
+  assert.equal(files(agent.id).has("/etc/undo/relay.py"), false);
+  assert.match(Buffer.from(files(agent.id).get("/etc/hosts")!.bytes!).toString(), /^10\.64\.255\.200 a\.example b\.example$/m);
 });
 
 test("a machine whose image cannot run the relay is started without it, and said so", async (t) => {
@@ -237,6 +295,29 @@ test("the watcher rewinds the machine of a wrong guess, and only that one", asyn
   assert.deepEqual(new Set((await client.machine.list()).map((machine) => machine.id)), new Set(alive));
 });
 
+test("a person says no to two requests of one agent, and it goes back once, to the first of them", async (t) => {
+  const { client, controller, store, agent, gateway } = await setUp(t);
+  const moments: { effect: string; checkpoint: string }[] = [];
+  for (const key of ["one", "two", "three"]) {
+    const asked = store.run({ do: "ask", machine: agent.id, key, route: "site", body: `{"of":"${key}"}`, guess: '{"status":"paid"}' });
+    assert.ok(asked?.is === "asked");
+    moments.push({ effect: asked.effect, checkpoint: (await controller.checkpoint(agent.id)).checkpoint });
+  }
+  const [one, two, three] = moments as [typeof moments[0], typeof moments[0], typeof moments[0]];
+  await gateway.run({ do: "refuse", effect: three.effect, reason: "not this one" });
+  await gateway.run({ do: "refuse", effect: two.effect, reason: "nor this one" });
+  assert.deepEqual((await gateway.guesses()).rewind.map(({ effect }) => effect), [two.effect], "going back to the first gives up the other too");
+
+  const { did } = await once(gateway, controller);
+  assert.equal(did.length, 1);
+  assert.match(did[0]!, new RegExp(`^${two.effect} was refused by a person: ${agent.id} went back to ${two.checkpoint} as`));
+  const { effects, segments } = await gateway.ledger();
+  assert.equal(segments.findLast((segment) => segment.state === "open")!.parent, two.checkpoint);
+  assert.equal(effects.find(({ id }) => id === one.effect)!.state, "held", "what it asked for before the first no stays");
+  assert.equal((await client.machine.list()).length, 1);
+  assert.deepEqual((await once(gateway, controller)).did, [], "and no second time for the other");
+});
+
 test("the watcher leaves what nobody can tell alone, for a person decides", async (t) => {
   const { client, controller, store, agent, gateway } = await setUp(t);
   const asked = store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: '{"status":"paid"}' });
@@ -250,10 +331,12 @@ test("the watcher leaves what nobody can tell alone, for a person decides", asyn
   assert.deepEqual((await client.machine.list()).map((machine) => machine.id), [agent.id], "in doubt, nothing is rewound");
   const { effects } = await gateway.ledger();
   assert.equal(effects[0]!.state, "unknown", "and a person decides, as today");
+  await gateway.run({ do: "settle", effect: asked.effect, as: "sent", answer: '202 {"status":"paid"}' });
+  assert.equal(store.ledger.effects.get(asked.effect)!.verdict, "wrong", "manual answers obey the same status rule");
 });
 
 test("what a machine asks for after a rewind waits for a new review", async (t) => {
-  const { client, controller, store, agent, gateway } = await setUp(t);
+  const { controller, store, agent, gateway, socket } = await setUp(t);
   const asked = store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: '{"status":"paid"}' });
   assert.ok(asked?.is === "asked");
   const { checkpoint } = await controller.checkpoint(agent.id);
@@ -269,6 +352,16 @@ test("what a machine asks for after a rewind waits for a new review", async (t) 
   const { effects } = await gateway.ledger();
   assert.equal(effects.find((effect) => effect.key === "again")!.state, "held", "it waits for a person to commit");
   assert.throws(() => store.run({ do: "send", effect: again.effect }), /or not the next to send/, "and the ledger refuses to send it: it is not approved");
+
+  // It is reviewed, but the program that got the wrong guess was killed before it had the true answer.
+  const { checkpoint: next } = await controller.checkpoint(copy);
+  const { manifest } = await gateway.checkpoint(next);
+  const cli = spawn(process.execPath, [join(import.meta.dirname, "../src/cli.ts"), "commit", next, manifest], { env: { PATH: process.env["PATH"], UNDO_SOCKET: socket }, stdio: ["ignore", "ignore", "pipe"] });
+  let words = "";
+  cli.stderr.on("data", (chunk: Buffer) => void (words += String(chunk)));
+  assert.equal((await happens(cli, "close"))[0], 1);
+  assert.match(words, new RegExp(`^NOT all of it was sent.*undo told ${asked.effect}`), "it does not say that the machine goes back once more");
+  assert.deepEqual((await gateway.guesses()).rewind, [], "for it does not");
 });
 
 test("the watcher says what it could not take back, as undo back does", async (t) => {
@@ -499,20 +592,92 @@ test("an old machine that could not be removed is removed later, and nobody wait
   stuck.mock.restore();
   await once(gateway, controller, 0);
   assert.deepEqual((await client.machine.list()).map(({ id }) => id), [copy.machine]);
-  assert.deepEqual(await gateway.guesses(), { save: [], rewind: [], finish: [] });
+  assert.deepEqual(await gateway.guesses(), { save: [], rewind: [], finish: [], gated: [] });
 });
 
-test("the watcher leaves the last saves that virtax allows to a person, also in a copy", async (t) => {
-  const { controller, store, agent, gateway, said } = await setUp(t);
-  for (let n = 1; n < 60; n++) await controller.checkpoint(agent.id, "guess");
-  const { checkpoint } = await controller.checkpoint(agent.id, "guess");
-  const copy = await controller.fork(checkpoint);
-  store.run({ do: "ask", machine: copy.id, key: "k", route: "site", body: "{}", guess: "paid" });
+test("the watcher leaves the last room in the storage pool to a person, and a full pool is said and not waited for", async (t) => {
+  const { client, controller, store, agent, gateway, said } = await setUp(t);
+  const totals = await client.cluster.totals();
+  const GIB = 2 ** 30, SAVE = 200 * 2 ** 20;
+  // Of 60 GiB virtax keeps 30 in reserve, and of 200 GiB it keeps 64.
+  let room = 3, pool = 60;
+  t.mock.method(client.cluster, "totals", async () => ({ ...totals, pool: pool * GIB, poolUsed: (pool - Math.min(pool / 2, 64)) * GIB - room * SAVE }));
+  store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: "paid" });
   assert.deepEqual((await once(gateway, controller)).did, []);
-  assert.match(said.join("\n"), new RegExp(`${copy.id} was saved 60 times, and virtax saves a machine 63 times at most: the rest is for a person`));
-  // What the program asked for can still be reviewed and sent, three times, and then it is said and not waited for.
-  for (const left of [2, 1, 0]) assert.equal((await controller.checkpoint(copy.id)).savesLeft, left);
-  await assert.rejects(controller.checkpoint(copy.id), /was saved 63 times/);
+  assert.match(said.join("\n"), /room for 3 more saves, and the last ones are for a person.*undo clean/);
+  // What the program asked for can still be reviewed and sent.
+  for (; room > 0; room--) assert.equal((await controller.checkpoint(agent.id)).savesLeft, room - 1);
+  await assert.rejects(controller.checkpoint(agent.id), /room for 0 more saves.*undo clean/);
+  assert.deepEqual([...store.ledger.gated], [], "and the machine goes on");
+  pool = 200; room = 4;
+  assert.equal((await controller.checkpoint(agent.id, "guess")).savesLeft, 3);
+  // Two at once: the pool's figures do not show the first yet.
+  const other = await controller.fork([...store.ledger.segments.values()].find(({ state }) => state === "sealed")!.id);
+  const both = await Promise.allSettled([agent.id, other.id].map((id) => controller.checkpoint(id, "guess")));
+  assert.deepEqual(both.map(({ status }) => status).sort(), ["fulfilled", "rejected"], "and the last three are still for the person");
+});
+
+test("a machine is saved once at its start, and nothing of that is left", async (t) => {
+  const { client, controller, store } = await setUp(t);
+  const capture = t.mock.method(client.machine, "capture");
+  const { id } = await controller.start({ name: "new", image: "agent" });
+  assert.deepEqual(capture.mock.calls.map(({ arguments: [of] }) => of as string), [id]);
+  assert.deepEqual(await client.point.list(), []);
+  assert.ok([...store.ledger.segments.values()].every(({ state }) => state === "open"), "the ledger does not know of it");
+});
+
+test("a first save that could not be removed is said, and goes with the next clean", async (t) => {
+  const { client, controller } = await setUp(t);
+  const said = t.mock.method(console, "error", () => undefined);
+  const remove = t.mock.method(client.point, "remove", async () => { throw new Error("virtax is not there"); });
+  const { id } = await controller.start({ name: "new", image: "docker.io/library/busybox:1.37" });
+  assert.equal((await client.point.list()).length, 1);
+  assert.match(said.mock.calls.map(({ arguments: [line] }) => String(line)).join("\n"), new RegExp(`a save of ${id} that nobody needs may still be there: virtax is not there. .undo clean. removes it`));
+  remove.mock.restore();
+  assert.deepEqual(await controller.clean(), { machines: [], checkpoints: [] });
+  assert.deepEqual(await client.point.list(), []);
+});
+
+test("a first save that takes too long is given up, and the machine starts", async (t) => {
+  const { client, gateway } = await setUp(t);
+  const said = t.mock.method(console, "error", () => undefined);
+  t.mock.method(client, "waitForReady", () => new Promise<never>(() => undefined));
+  const machine = await new Controller(client, gateway, { patience: 50 }).start({ name: "slow", image: "docker.io/library/busybox:1.37" });
+  assert.equal((await client.machine.get(machine)).phase, "running");
+  assert.match(said.mock.calls.map(({ arguments: [line] }) => String(line)).join("\n"), /will be a slow one: virtax was not done/);
+  assert.deepEqual(await client.point.list(), []);
+});
+
+test("a machine starts also when that first save fails, or when the pool has no room for it", async (t) => {
+  const { client, controller } = await setUp(t);
+  const said = t.mock.method(console, "error", () => undefined);
+  const capture = t.mock.method(client.machine, "capture", async () => { throw new Error("virtax cannot do this now"); });
+  const one = await controller.start({ name: "one", image: "agent" });
+  assert.equal((await client.machine.get(one)).phase, "running");
+  assert.match(said.mock.calls.map(({ arguments: [line] }) => String(line)).join("\n"), /^[^\n]*will be a slow one: virtax cannot do this now$/);
+  const before = capture.mock.callCount();
+  const totals = await client.cluster.totals();
+  t.mock.method(client.cluster, "totals", async () => ({ ...totals, pool: 60 * 2 ** 30, poolUsed: 30 * 2 ** 30 - 3 * 200 * 2 ** 20 }));
+  await controller.start({ name: "two", image: "agent" });
+  assert.equal(capture.mock.callCount(), before, "the last room is for a person");
+});
+
+test("a machine can be saved more often than its memory once had layers", async (t) => {
+  const { controller, agent } = await setUp(t);
+  for (let n = 1; n <= 70; n++) await controller.checkpoint(agent.id, "guess");
+});
+
+test("an image that its registry does not give is not waited for in silence, and leaves nothing behind", async (t) => {
+  const { client, gateway, said } = await setUp(t);
+  const before = { disks: (await client.disk.list()).length, networks: (await client.network.list()).length, machines: (await client.machine.list()).length };
+  // As virtax does it: it asks the registry again and again, and says so on the disk only.
+  const get = client.disk.get.bind(client.disk);
+  t.mock.method(client.disk, "get", async (disk: Parameters<typeof get>[0]) => ({ ...(await get(disk)), ready: false, waiting: "TOOMANYREQUESTS: You have reached your pull rate limit" }));
+  t.mock.method(client.image, "oci", async (_: unknown, { signal }: { signal: AbortSignal }) => new Promise((_done, no) => signal.addEventListener("abort", () => no(signal.reason as Error))));
+  const start = new Controller(client, gateway, { patience: 20, glance: 50 }).start({ name: "late", image: "docker.io/library/python:3.13" });
+  await assert.rejects(start, (error: Error) => error instanceof NoImage && /virtax was not done with fetching docker\.io\/library\/python:3\.13 after 1\.8 s.*TOOMANYREQUESTS/.test(error.message));
+  assert.equal(said.filter((line) => line === "docker.io/library/python:3.13 is not here yet: TOOMANYREQUESTS: You have reached your pull rate limit").length, 1, "it is said once, while one waits");
+  assert.deepEqual({ disks: (await client.disk.list()).length, networks: (await client.network.list()).length, machines: (await client.machine.list()).length }, before);
 });
 
 test("virtax that does not answer is not waited for in silence, and the machine can go on", async (t) => {
@@ -566,4 +731,31 @@ test("an old machine is removed also when the one put in its place was put back 
   await once(gateway, controller, 0);
   assert.deepEqual((await gateway.guesses()).finish, []);
   assert.deepEqual((await client.machine.list()).map(({ id }) => id), [machine.id]);
+});
+
+test("clean waits for a capture's ticket to expire and then collects only the unsealed point", async (t) => {
+  const { client, controller, gateway, store, agent } = await setUp(t);
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  const kept = store.ledger.segments.get(checkpoint)!.point;
+  const interrupted = new Controller(client, gateway, { at(step) {
+    if (step === "checkpoint-captured") throw new Error("interrupted before seal");
+  } });
+  await assert.rejects(interrupted.checkpoint(agent.id), /interrupted before seal/);
+  await controller.clean();
+  assert.equal((await client.point.list()).length, 2, "a live capture could still seal");
+  store.run({ do: "open-gate", machine: agent.id, ticket: store.ledger.gated.get(agent.id)! });
+  const orphan = (await client.point.list()).map(({ id }): string => id).find((id) => id !== kept);
+  assert.deepEqual(await controller.clean(), { machines: [], checkpoints: [orphan] }, "and it says what it removed");
+  assert.deepEqual((await client.point.list()).map(({ id }) => id), [kept]);
+});
+
+test("a save whose machine is undone meanwhile leaves nothing in the pool", async (t) => {
+  const { client, controller, gateway, store, agent } = await setUp(t);
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  const kept = store.ledger.segments.get(checkpoint)!.point;
+  const slow = new Controller(client, gateway, { at(step) {
+    if (step === "checkpoint-captured") store.run({ do: "undo", machine: agent.id, checkpoint });
+  } });
+  await assert.rejects(slow.checkpoint(agent.id), /the gateway refused/);
+  assert.deepEqual((await client.point.list()).map(({ id }) => id), [kept]);
 });

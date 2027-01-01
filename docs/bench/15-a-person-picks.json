@@ -1,0 +1,390 @@
+{
+  "test": "15-a-person-picks",
+  "at": "2026-12-26T11:28:32Z",
+  "run": "51940648907",
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+  },
+  "virtax": "0.1.21",
+  "pass": true,
+  "checks": [
+    {
+      "name": "the AI believes that all three are paid",
+      "wanted": "[\"1 paid\",\"2 paid\",\"3 paid\"]",
+      "got": "[\"1 paid\",\"2 paid\",\"3 paid\"]",
+      "pass": true
+    },
+    {
+      "name": "the others did what follows from that",
+      "wanted": "[1,2] [1] [3]",
+      "got": "[1,2] [1] [3]",
+      "pass": true
+    },
+    {
+      "name": "and nobody outside has heard anything",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "order 1 refused: the AI has heard the truth, and did the rest again",
+      "wanted": "[\"1 refused\",\"2 paid\",\"3 paid\"]",
+      "got": "[\"1 refused\",\"2 paid\",\"3 paid\"]",
+      "pass": true
+    },
+    {
+      "name": "it is the same process, in the same conversation, which was begun once",
+      "wanted": "13 \"session_id\":\"0cc46f40-c381-4a57-a1d9-c433a9606286\" 1",
+      "got": "13 \"session_id\":\"0cc46f40-c381-4a57-a1d9-c433a9606286\" 1",
+      "pass": true
+    },
+    {
+      "name": "in warehouse it is the same process",
+      "wanted": "e57ad527bb98b9aa",
+      "got": "e57ad527bb98b9aa",
+      "pass": true
+    },
+    {
+      "name": "in buyer it is the same process",
+      "wanted": "54ed4807e019205e",
+      "got": "54ed4807e019205e",
+      "pass": true
+    },
+    {
+      "name": "in workshop it is the same process",
+      "wanted": "19bc2b1d4656723f",
+      "got": "19bc2b1d4656723f",
+      "pass": true
+    },
+    {
+      "name": "shop went back once",
+      "wanted": "1 0",
+      "got": "1 0",
+      "pass": true
+    },
+    {
+      "name": "warehouse went back once",
+      "wanted": "1 0",
+      "got": "1 0",
+      "pass": true
+    },
+    {
+      "name": "buyer went back once",
+      "wanted": "1 0",
+      "got": "1 0",
+      "pass": true
+    },
+    {
+      "name": "workshop went back once",
+      "wanted": "1 0",
+      "got": "1 0",
+      "pass": true
+    },
+    {
+      "name": "nobody goes back any more, no gate is closed, and no undo is unfinished: order 1",
+      "wanted": "{\"save\":[],\"rewind\":[],\"finish\":[],\"gated\":[]}",
+      "got": "{\"save\":[],\"rewind\":[],\"finish\":[],\"gated\":[]}",
+      "pass": true
+    },
+    {
+      "name": "warehouse remembers what it would have by waiting",
+      "wanted": "{\"shelf\":{\"city bicycle\":1,\"helmet\":5},\"sold\":[{\"charge\":true,\"order\":2,\"what\":\"helmet\"}]}",
+      "got": "{\"shelf\":{\"city bicycle\":1,\"helmet\":5},\"sold\":[{\"charge\":true,\"order\":2,\"what\":\"helmet\"}]}",
+      "pass": true
+    },
+    {
+      "name": "buyer remembers what it would have by waiting",
+      "wanted": "{\"ordered\":[]}",
+      "got": "{\"ordered\":[]}",
+      "pass": true
+    },
+    {
+      "name": "workshop remembers what it would have by waiting",
+      "wanted": "{\"booked\":[{\"charge\":true,\"day\":\"Monday\",\"order\":3}],\"free\":[\"Tuesday\",\"Wednesday\"]}",
+      "got": "{\"booked\":[{\"charge\":true,\"day\":\"Monday\",\"order\":3}],\"free\":[\"Tuesday\",\"Wednesday\"]}",
+      "pass": true
+    },
+    {
+      "name": "the bank, the courier, the factory and the mail company wrote down the same",
+      "wanted": "bank [{\"order\":2},{\"order\":3}]\ncourier [{\"charge\":true,\"order\":2,\"to\":\"Bruno\",\"what\":\"helmet\"}]\nfactory []\nmail [{\"order\":3,\"text\":\"Your repair is paid. Please bring your bicycle on Monday.\",\"to\":\"Chiara\"}]",
+      "got": "bank [{\"order\":2},{\"order\":3}]\ncourier [{\"charge\":true,\"order\":2,\"to\":\"Bruno\",\"what\":\"helmet\"}]\nfactory []\nmail [{\"order\":3,\"text\":\"Your repair is paid. Please bring your bicycle on Monday.\",\"to\":\"Chiara\"}]",
+      "pass": true
+    },
+    {
+      "name": "the bank was asked for order 1 once, and nobody else ever heard of it",
+      "wanted": "[\"bank\"]",
+      "got": "[\"bank\"]",
+      "pass": true
+    },
+    {
+      "name": "no id that we made up ever left",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "the AI believes that all three are paid",
+      "wanted": "[\"1 paid\",\"2 paid\",\"3 paid\"]",
+      "got": "[\"1 paid\",\"2 paid\",\"3 paid\"]",
+      "pass": true
+    },
+    {
+      "name": "the others did what follows from that",
+      "wanted": "[1,2] [1] [3]",
+      "got": "[1,2] [1] [3]",
+      "pass": true
+    },
+    {
+      "name": "and nobody outside has heard anything",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "order 2 refused: the AI has heard the truth, and did the rest again",
+      "wanted": "[\"1 paid\",\"2 refused\",\"3 paid\"]",
+      "got": "[\"1 paid\",\"2 refused\",\"3 paid\"]",
+      "pass": true
+    },
+    {
+      "name": "it is the same process, in the same conversation, which was begun once",
+      "wanted": "13 \"session_id\":\"f4ee2ffa-7900-4f71-a251-02688b193dcd\" 1",
+      "got": "13 \"session_id\":\"f4ee2ffa-7900-4f71-a251-02688b193dcd\" 1",
+      "pass": true
+    },
+    {
+      "name": "in warehouse it is the same process",
+      "wanted": "57258cbc5cba1be9",
+      "got": "57258cbc5cba1be9",
+      "pass": true
+    },
+    {
+      "name": "in buyer it is the same process",
+      "wanted": "9bb0881037c5c7a2",
+      "got": "9bb0881037c5c7a2",
+      "pass": true
+    },
+    {
+      "name": "in workshop it is the same process",
+      "wanted": "83bc50bacc0f6329",
+      "got": "83bc50bacc0f6329",
+      "pass": true
+    },
+    {
+      "name": "shop went back once",
+      "wanted": "1 0",
+      "got": "1 0",
+      "pass": true
+    },
+    {
+      "name": "warehouse went back once",
+      "wanted": "1 0",
+      "got": "1 0",
+      "pass": true
+    },
+    {
+      "name": "workshop went back once",
+      "wanted": "1 0",
+      "got": "1 0",
+      "pass": true
+    },
+    {
+      "name": "buyer could not have heard, and is the same machine, never undone",
+      "wanted": "mch_8579d34a2d72d3bfc2b1 0",
+      "got": "mch_8579d34a2d72d3bfc2b1 0",
+      "pass": true
+    },
+    {
+      "name": "nobody goes back any more, no gate is closed, and no undo is unfinished: order 2",
+      "wanted": "{\"save\":[],\"rewind\":[],\"finish\":[],\"gated\":[]}",
+      "got": "{\"save\":[],\"rewind\":[],\"finish\":[],\"gated\":[]}",
+      "pass": true
+    },
+    {
+      "name": "warehouse remembers what it would have by waiting",
+      "wanted": "{\"shelf\":{\"city bicycle\":0,\"helmet\":6},\"sold\":[{\"charge\":true,\"order\":1,\"what\":\"city bicycle\"}]}",
+      "got": "{\"shelf\":{\"city bicycle\":0,\"helmet\":6},\"sold\":[{\"charge\":true,\"order\":1,\"what\":\"city bicycle\"}]}",
+      "pass": true
+    },
+    {
+      "name": "buyer remembers what it would have by waiting",
+      "wanted": "{\"ordered\":[{\"order\":1,\"what\":\"city bicycle\"}]}",
+      "got": "{\"ordered\":[{\"order\":1,\"what\":\"city bicycle\"}]}",
+      "pass": true
+    },
+    {
+      "name": "workshop remembers what it would have by waiting",
+      "wanted": "{\"booked\":[{\"charge\":true,\"day\":\"Monday\",\"order\":3}],\"free\":[\"Tuesday\",\"Wednesday\"]}",
+      "got": "{\"booked\":[{\"charge\":true,\"day\":\"Monday\",\"order\":3}],\"free\":[\"Tuesday\",\"Wednesday\"]}",
+      "pass": true
+    },
+    {
+      "name": "the bank, the courier, the factory and the mail company wrote down the same",
+      "wanted": "bank [{\"order\":1},{\"order\":3}]\ncourier [{\"charge\":true,\"order\":1,\"to\":\"Ada\",\"what\":\"city bicycle\"}]\nfactory [{\"order\":1,\"what\":\"city bicycle\"}]\nmail [{\"order\":3,\"text\":\"Your repair is paid. Please bring your bicycle on Monday.\",\"to\":\"Chiara\"}]",
+      "got": "bank [{\"order\":1},{\"order\":3}]\ncourier [{\"charge\":true,\"order\":1,\"to\":\"Ada\",\"what\":\"city bicycle\"}]\nfactory [{\"order\":1,\"what\":\"city bicycle\"}]\nmail [{\"order\":3,\"text\":\"Your repair is paid. Please bring your bicycle on Monday.\",\"to\":\"Chiara\"}]",
+      "pass": true
+    },
+    {
+      "name": "the bank was asked for order 2 once, and nobody else ever heard of it",
+      "wanted": "[\"bank\"]",
+      "got": "[\"bank\"]",
+      "pass": true
+    },
+    {
+      "name": "no id that we made up ever left",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "the AI believes that all three are paid",
+      "wanted": "[\"1 paid\",\"2 paid\",\"3 paid\"]",
+      "got": "[\"1 paid\",\"2 paid\",\"3 paid\"]",
+      "pass": true
+    },
+    {
+      "name": "the others did what follows from that",
+      "wanted": "[1,2] [1] [3]",
+      "got": "[1,2] [1] [3]",
+      "pass": true
+    },
+    {
+      "name": "and nobody outside has heard anything",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "order 3 refused: the AI has heard the truth, and did the rest again",
+      "wanted": "[\"1 paid\",\"2 paid\",\"3 refused\"]",
+      "got": "[\"1 paid\",\"2 paid\",\"3 refused\"]",
+      "pass": true
+    },
+    {
+      "name": "it is the same process, in the same conversation, which was begun once",
+      "wanted": "13 \"session_id\":\"cb0a5192-a5b4-47c7-8c71-841ff7d4f4f0\" 1",
+      "got": "13 \"session_id\":\"cb0a5192-a5b4-47c7-8c71-841ff7d4f4f0\" 1",
+      "pass": true
+    },
+    {
+      "name": "in warehouse it is the same process",
+      "wanted": "44064662b4fee8a8",
+      "got": "44064662b4fee8a8",
+      "pass": true
+    },
+    {
+      "name": "in buyer it is the same process",
+      "wanted": "eac9ead5d7921658",
+      "got": "eac9ead5d7921658",
+      "pass": true
+    },
+    {
+      "name": "in workshop it is the same process",
+      "wanted": "144129d906eb8862",
+      "got": "144129d906eb8862",
+      "pass": true
+    },
+    {
+      "name": "shop went back once",
+      "wanted": "1 0",
+      "got": "1 0",
+      "pass": true
+    },
+    {
+      "name": "workshop went back once",
+      "wanted": "1 0",
+      "got": "1 0",
+      "pass": true
+    },
+    {
+      "name": "warehouse could not have heard, and is the same machine, never undone",
+      "wanted": "mch_513a664e49f2015bdd81 0",
+      "got": "mch_513a664e49f2015bdd81 0",
+      "pass": true
+    },
+    {
+      "name": "buyer could not have heard, and is the same machine, never undone",
+      "wanted": "mch_e7884e3a515ce6cd9776 0",
+      "got": "mch_e7884e3a515ce6cd9776 0",
+      "pass": true
+    },
+    {
+      "name": "order 3 was the last, so nothing is left to say yes to",
+      "wanted": "3 0",
+      "got": "3 0",
+      "pass": true
+    },
+    {
+      "name": "nobody goes back any more, no gate is closed, and no undo is unfinished: order 3",
+      "wanted": "{\"save\":[],\"rewind\":[],\"finish\":[],\"gated\":[]}",
+      "got": "{\"save\":[],\"rewind\":[],\"finish\":[],\"gated\":[]}",
+      "pass": true
+    },
+    {
+      "name": "warehouse remembers what it would have by waiting",
+      "wanted": "{\"shelf\":{\"city bicycle\":0,\"helmet\":5},\"sold\":[{\"charge\":true,\"order\":1,\"what\":\"city bicycle\"},{\"charge\":true,\"order\":2,\"what\":\"helmet\"}]}",
+      "got": "{\"shelf\":{\"city bicycle\":0,\"helmet\":5},\"sold\":[{\"charge\":true,\"order\":1,\"what\":\"city bicycle\"},{\"charge\":true,\"order\":2,\"what\":\"helmet\"}]}",
+      "pass": true
+    },
+    {
+      "name": "buyer remembers what it would have by waiting",
+      "wanted": "{\"ordered\":[{\"order\":1,\"what\":\"city bicycle\"}]}",
+      "got": "{\"ordered\":[{\"order\":1,\"what\":\"city bicycle\"}]}",
+      "pass": true
+    },
+    {
+      "name": "workshop remembers what it would have by waiting",
+      "wanted": "{\"booked\":[],\"free\":[\"Monday\",\"Tuesday\",\"Wednesday\"]}",
+      "got": "{\"booked\":[],\"free\":[\"Monday\",\"Tuesday\",\"Wednesday\"]}",
+      "pass": true
+    },
+    {
+      "name": "the bank, the courier, the factory and the mail company wrote down the same",
+      "wanted": "bank [{\"order\":1},{\"order\":2}]\ncourier [{\"charge\":true,\"order\":1,\"to\":\"Ada\",\"what\":\"city bicycle\"},{\"charge\":true,\"order\":2,\"to\":\"Bruno\",\"what\":\"helmet\"}]\nfactory [{\"order\":1,\"what\":\"city bicycle\"}]\nmail []",
+      "got": "bank [{\"order\":1},{\"order\":2}]\ncourier [{\"charge\":true,\"order\":1,\"to\":\"Ada\",\"what\":\"city bicycle\"},{\"charge\":true,\"order\":2,\"to\":\"Bruno\",\"what\":\"helmet\"}]\nfactory [{\"order\":1,\"what\":\"city bicycle\"}]\nmail []",
+      "pass": true
+    },
+    {
+      "name": "the bank was asked for order 3 once, and nobody else ever heard of it",
+      "wanted": "[\"bank\"]",
+      "got": "[\"bank\"]",
+      "pass": true
+    },
+    {
+      "name": "no id that we made up ever left",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    }
+  ],
+  "numbers": {
+    "model": "stand-in",
+    "save_ms_median": 291,
+    "picks": [
+      {
+        "refused": 1,
+        "went_back": 4,
+        "kept_running": 0,
+        "the_ai_worked_ms": 10659,
+        "from_the_no_until_all_run_again_ms": 1224
+      },
+      {
+        "refused": 2,
+        "went_back": 3,
+        "kept_running": 1,
+        "the_ai_worked_ms": 10763,
+        "from_the_no_until_all_run_again_ms": 965
+      },
+      {
+        "refused": 3,
+        "went_back": 2,
+        "kept_running": 2,
+        "the_ai_worked_ms": 10605,
+        "from_the_no_until_all_run_again_ms": 730
+      }
+    ]
+  }
+}

@@ -57,7 +57,7 @@ answer_of() { echo "$1" | grep -o '{.*}' | tail -1; }
 relay_log() { inside "$1" 'cat /tmp/undo-relay.log 2>/dev/null || echo nothing'; }
 
 say "the wrong guess: saved while it waits, told 'paid', rewound, then told the truth"
-a=$(undo start python docker.io/library/python:3.13 -- sleep infinity)
+a=$(undo start python "$(infra/image.sh library/python:3.13)" -- sleep infinity)
 sleep 2
 check "the machine has the relay in it" yes "$(inside "$a" 'test -f /etc/undo/relay.py && echo yes || echo no')"
 charge "$a" "$BAD" /tmp/wrong.said
@@ -90,7 +90,7 @@ relay_ms=$(relay_log "$back" | sed -n 's/.*the program went on \([0-9.]*\) ms.*/
 check "the relay measured the wait for the true answer" yes "$([ -n "$relay_ms" ] && echo yes || echo no)"
 
 say "the right guess: saved, told 'paid', committed, and never rewound"
-b=$(undo start python docker.io/library/python:3.13 -- sleep infinity)
+b=$(undo start python "$(infra/image.sh library/python:3.13)" -- sleep infinity)
 sleep 2
 charge "$b" "$GOOD" /tmp/right.said
 wait_held 2 || { echo "-- the program said:"; said_of "$b" /tmp/right.said; echo "-- the relay said:"; relay_log "$b"; check "the second request was taken while the program waited" yes no; }
@@ -107,5 +107,19 @@ check "and it said paid" paid "$(jq -r 'select(.said == "paid") | .said' "$world
 holds "the second machine was not rewound" test "$(inside "$b" 'echo here')" = here
 check "its program got its answer, and it is the same process" 2 "$(wc -l <<<"$told")"
 
-finish "$(jq -n --argjson charges "$(wc -l <"$world")" --argjson commit_to_true_answer_ms "$rewound" --argjson answer_to_program_ms "${relay_ms:-0}" \
-    '{charges_asked_once:$charges,commit_to_true_answer_ms:$commit_to_true_answer_ms,answer_to_program_ms:$answer_to_program_ms}')"
+# Up to virtax 0.1.19 a machine could be saved 63 times, and the next save never ended. Each guess needs one.
+SAVES=${SAVES:-66}
+say "the second machine is saved $SAVES times more, through the gateway"
+pool() { vx cluster totals --json | jq .poolUsed; }
+full=$(pool) done=0
+while [ "$done" -lt "$SAVES" ] && undo checkpoint "$b" >/dev/null 2>"$RESULTS/save.said"; do done=$((done + 1)); done
+check "each of them was made" "$SAVES" "$done"
+[ "$done" = "$SAVES" ] || cat "$RESULTS/save.said"
+booked=$((($(pool) - full) / SAVES / 1048576))
+echo "each booked $booked MiB of the storage pool; $(tail -1 "$RESULTS/save.said")"
+# src/controller.ts counts on this. A pool that is fuller than we think would make the next save wait in silence.
+holds "and each took room in the pool, no more than we count with" test "$booked" -gt 0 -a "$booked" -le 200
+holds "and the machine still answers" test "$(inside "$b" 'echo here')" = here
+
+finish "$(jq -n --argjson booked "$booked" --argjson charges "$(wc -l <"$world")" --argjson commit_to_true_answer_ms "$rewound" --argjson answer_to_program_ms "${relay_ms:-0}" \
+    '{saves_of_one_machine:'"$SAVES"',a_save_books_mib:$booked,charges_asked_once:$charges,commit_to_true_answer_ms:$commit_to_true_answer_ms,answer_to_program_ms:$answer_to_program_ms}')"
