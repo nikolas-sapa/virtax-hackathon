@@ -224,7 +224,7 @@ sequenceDiagram
 ## How it uses virtax
 
 - **Points** are the saves: memory, programs and disks at one instant. An undo and a copy are machines started from one.
-- **A host service** is the gateway. Machines reach it though they can reach nothing else, and virtax's `WhoIs` says which machine is asking.
+- **A host service** is the gateway. Machines reach it though they can reach nothing else, and virtax's `WhoIs` says which machine is really asking — so an undo is attributed to the right machine, never to a copy that claims to be the source.
 - **Egress and networks** make the gateway the only way out. Each machine has a network of its own.
 - **Exec and files** put the websites' names and our certificate into the machine. After an undo they close the connections that are dead.
 - **Copy-on-write disks** make the disk of a copy cost nothing until something is written.

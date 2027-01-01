@@ -771,6 +771,27 @@ test("a copy that waits while a request is in doubt is told to wait, and then so
   assert.equal((JSON.parse(told.text) as { answer: string }).answer, `200 ${given}`, "it went through, so it is what was guessed");
 });
 
+test("a fork's copied memory cannot speak for the machine it was forked from", async (t) => {
+  const { start, operate } = await setUp(t);
+  const gateway = await start();
+  await operate.run({ do: "begin", machine: "a" });
+  const source = await ask(gateway, "a", "k1", { euros: 5 });
+  await seal(operate, "a");
+  // What `undo fork` does: another machine, bound where the source was sealed.
+  const checkpoint = (await operate.ledger()).segments[0]!.id;
+  await operate.run({ do: "bind", checkpoint, machine: "fork" });
+  // The fork's memory holds the source's key. To ask the very same thing again is the source's effect still.
+  const same = await ask(gateway, "fork", "k1", { euros: 5 });
+  assert.equal(same.body["effect_id"], source.body["effect_id"]);
+  // But what the fork asks of its own is the fork's, and the source's undo does not take it.
+  const mine = await ask(gateway, "fork", "k2", { euros: 6 });
+  assert.notEqual(mine.body["effect_id"], source.body["effect_id"]);
+  await operate.run({ do: "undo", machine: "a", checkpoint });
+  const kept = (await operate.ledger()).effects.find(({ id }) => id === mine.body["effect_id"])!;
+  assert.equal(kept.machine, "fork");
+  assert.equal(kept.state, "held");
+});
+
 test("a person who names a true id that cannot stand in for ours puts the machine back, and leaves nothing stuck", async (t) => {
   const { start, operate, arrived } = await setUp(t, { guess: JSON.stringify({ status: "paid", id: "@id" }), answer: () => 500 });
   const gateway = await start("", "api.payments.example");
