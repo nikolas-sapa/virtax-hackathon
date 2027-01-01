@@ -289,4 +289,4 @@ See the [comparison with prior work on distributed recovery](docs/19-a-belief-th
 
 ## Read more
 
-[Guess and rewind](docs/15-guess-and-rewind.md) · [A mistake that has spread](docs/19-a-belief-that-spread.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [The seven holes, and which are closed](docs/18-security.md#the-seven-holes-and-which-are-closed) · [Contributing](CONTRIBUTING.md)
+[Guess and rewind](docs/15-guess-and-rewind.md) · [A mistake that has spread](docs/19-a-belief-that-spread.md) · [The four papers this stands on](docs/21-papers.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [The seven holes, and which are closed](docs/18-security.md#the-seven-holes-and-which-are-closed) · [Contributing](CONTRIBUTING.md)
