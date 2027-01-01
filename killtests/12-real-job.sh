@@ -16,6 +16,10 @@
 #
 # The model is a free stand-in that falls into every trap, or with AGENT=yes a real one: see killtests/agent.sh.
 AGENT=${AGENT:-} WAIT=${WAIT:-}
+# The waiting run: the person stands in the way of the bank and the mail company themselves, and nothing is held
+# and nothing is guessed, so there is no hold for the canary to be seen in. The gateway refused the canary's ask
+# (only what the route names at once goes out), and wrote nothing down. The person's own yes is what attests it.
+[ -z "$WAIT" ] || NO_CANARY=yes
 TEST=12-real-job${WAIT:+-waiting}${AGENT:+-real}
 source "$(dirname "$0")/lib.sh"
 seed=${SEED:-$((RANDOM * 32768 + RANDOM))} pause=${PERSON_S:-0}
