@@ -44,7 +44,14 @@ import uuid
 from collections.abc import Callable, Iterator
 
 GROUP = [name for word in sys.argv[1:] if word.startswith("--group=") for name in word[len("--group="):].split(",") if name]
-WORDS = [word for word in sys.argv if not word.startswith("--group=")]
+WORDS = [word for word in sys.argv if not word.startswith("--")]  # the named arguments are read where they mean something
+
+def named(prefix: str) -> str | None:
+    """The one argument that starts with this prefix, or nothing."""
+    return next((word[len(prefix):] for word in sys.argv[1:] if word.startswith(prefix)), None)
+
+ME = named("--as=")  # our name in the group, as the controller said at our start: what we call ourselves to the journal
+JOURNAL = named("--journal=")  # where the journal listens, when there is one
 GATEWAY, GATE = (WORDS[1].split(":") + ["443"])[:2]  # the gateway's address and port, 443 as it is in the machine
 CERT = WORDS[2] if len(WORDS) > 2 else "/etc/undo/site.pem"
 KEY = WORDS[3] if len(WORDS) > 3 else "/etc/undo/site.key"
@@ -221,6 +228,7 @@ class Relay(http.server.BaseHTTPRequestHandler):
                     continue
                 if status != 202:
                     return (status, PLAIN, text), time.monotonic()
+                journal(name, key)
                 while not gone.is_set():
                     if call.answered.wait(0.5):
                         return call.answer, call.came_at
@@ -250,6 +258,29 @@ class Relay(http.server.BaseHTTPRequestHandler):
 
     def log_message(self, format: str, *args: object) -> None:
         pass
+
+
+def journal(to: str, key: str) -> None:
+    """Tells the journal, a host service outside every machine, that this machine is talking to `to` (docs/19). It is
+    told once for a call, after the gateway has taken it: what never reached the gateway is nobody's contact. It is
+    told and forgotten, in a thread of its own: a journal that could hold a call up, or change what a program hears,
+    would be part of the story it is meant to check. So its failures are silence, and a line that is missing is for
+    the journal's own readers to miss — never for the program to wait for."""
+    if JOURNAL is None:
+        return
+    host, _, port = JOURNAL.rpartition(":")
+    def tell() -> None:
+        try:
+            connection = http.client.HTTPConnection(host, int(port), timeout=2)
+            try:
+                connection.request("POST", "/contacts", body=json.dumps({"as": ME, "to": to, "key": key}),
+                                   headers={"Content-Type": "application/json"})
+                connection.getresponse().read()
+            finally:
+                connection.close()
+        except (OSError, ValueError):
+            pass
+    threading.Thread(target=tell, daemon=True).start()
 
 
 class Call:

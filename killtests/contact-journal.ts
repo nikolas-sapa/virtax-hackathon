@@ -1,0 +1,31 @@
+// What the second book says, for the kill-tests to compare with what went back (docs/19, src/journal.ts).
+//
+// The journal is a host service outside every machine; its contacts.jsonl is read off the worker's disk. From it
+// alone, without the gateway's ledger, this says which machines could have heard of what a machine knew at a
+// moment — the same question that the rewind set answers, answered from the other book.
+import { readFileSync } from "node:fs";
+import { heardSince, type Contact } from "../src/journal.ts";
+
+const [command, file, ...rest] = process.argv.slice(2);
+const contacts: Contact[] = (() => {
+  try {
+    return readFileSync(file!, "utf8").split("\n").filter((line) => line.trim() !== "").map((line) => JSON.parse(line) as Contact);
+  } catch {
+    return [];
+  }
+})();
+
+if (command === "heard") {
+  // The names of the machines that could have heard of what `seed` knew at `since`, the seed among them.
+  const [seed, since] = rest;
+  console.log([...heardSince(contacts, seed!, Number(since!)).keys()].sort().join(" "));
+} else if (command === "machines-of") {
+  // The machines that the platform said journalled under this name, in the order that they first did.
+  const [name] = rest;
+  const seen: string[] = [];
+  for (const { as, machine } of contacts) if (as === name && !seen.includes(machine)) seen.push(machine);
+  console.log(seen.join(" "));
+} else {
+  console.error("usage: contact-journal.ts heard FILE SEED SINCE | machines-of FILE NAME");
+  process.exit(2);
+}

@@ -41,6 +41,10 @@ mapfile -t group < <(grep -oE '"[^"]+"[[:space:]]*=' <<<"$GROUP" | cut -d'"' -f2
 [ ${#group[@]} = 0 ] || group+=(undo.internal)
 names=("${sites[@]}" "${group[@]}")
 GATEWAY=10.64.255.200
+# The journal, the second book of docs/19 (src/journal.ts): a second host service beside the gateway, with a data
+# directory of its own on the worker, which no machine's undo touches. Its address goes to the gateway's config, and
+# from there to every relay, so that each machine tells it whom it is talking to.
+JOURNAL=10.64.255.201
 # Docker's own bridge: a private address that exists on this server only, so nobody else can push an image here
 # that the worker would then run. Workers fetch from a private address when the cluster keeps credentials for it.
 bridge=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
@@ -62,7 +66,7 @@ certificates=${VIRTAX_DIR:-$PWD/.virtax}/certificates
 # first, it said "the state is not the one this cluster was made with", and nothing could be changed any more.
 text() { if [ ${#names[@]} = 0 ]; then echo '""'; else base64 -w0 "$certificates/$1" | jq -R .; fi; }
 
-config="routes = $ROUTES, group = $GROUP, sites = { names = $(jq -nc '$ARGS.positional' --args "${sites[@]}"), ca = $(text ca.pem), cert = $(text site.pem), key = $(text site.key) }"
+config="routes = $ROUTES, group = $GROUP, journal = \"$JOURNAL:80\", sites = { names = $(jq -nc '$ARGS.positional' --args "${sites[@]}"), ca = $(text ca.pem), cert = $(text site.pem), key = $(text site.key) }"
 settings=$(printf '%s\n' "$digest" "$config" "$VARIABLES" | sha256sum | cut -d' ' -f1)
 export VIRTAX_EXTRA_TOML="
 [[cluster.host_services]]
@@ -71,6 +75,12 @@ at = \"$GATEWAY\"
 image = \"$registry/undo-gateway@$digest\"
 config = { settings = \"$settings\", $config }
 variables = $VARIABLES
+
+[[cluster.host_services]]
+name = \"undo-journal\"
+at = \"$JOURNAL\"
+image = \"$registry/undo-gateway@$digest\"
+command = [\"/bin/node\", \"src/journal.ts\"]
 "
 infra/virtax-up.sh
 # shellcheck disable=SC1091
@@ -79,6 +89,19 @@ vx registry-credential list --json | jq -e --arg r "$registry" '.credentials[] |
     printf none | vx registry-credential create "$registry" --username none --password-stdin --name undo >/dev/null
 # It waits for the gateway by itself.
 infra/watcher.sh
+
+echo "up: waiting for the journal"
+# The machines tell it their contacts; if it is not there, the second book is silent, and the check that reads it
+# would say so. Better to hear it here.
+journal_ok() { curl -s -m 5 "http://$JOURNAL/contacts" | jq -e 'type == "array"' >/dev/null 2>&1; }
+for _ in $(seq 30); do journal_ok && break; sleep 1; done
+journal_ok || {
+    sudo cat /var/lib/virtax/services/host/undo-journal/log 2>/dev/null || true
+    sudo journalctl -u virtax-worker -n 30 --no-pager
+    echo "up: the journal did not start" >&2
+    exit 1
+}
+echo "up: the journal listens on $JOURNAL and keeps what it is told"
 
 echo "up: waiting for the gateway"
 # With other settings than before, another gateway takes the place of the one that runs, and only the new one will do.

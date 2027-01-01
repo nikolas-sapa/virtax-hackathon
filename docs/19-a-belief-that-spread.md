@@ -94,6 +94,35 @@ Since kill-test 13 passed they are in [the spec](11-project-spec.md#the-promise)
 - **9.** No request that the gateway holds leaves while it depends on a guess that is not confirmed, whichever machine got that guess.
 - **10.** When a guess was wrong, every machine that could have heard of it goes back to just before it first could. The others keep running.
 
+## What "could have heard" means, and the second book
+
+Every machine that could have heard goes back. Today, "could have heard" is what the gateway's ledger says: the relay in each machine tells the gateway of every call that its program makes to another
+machine of the group ([src/group.ts](../src/group.ts)), the ledger keeps it with the sender's segment, and the rewind set is worked out from that one book ([src/ledger.ts](../src/ledger.ts),
+`groupToRewind`). One book, written and read by the same code. If a fault in that code lost an edge of the graph — a message written under the wrong segment, a machine put back whose debts were
+forgotten — the rewind set computed from the same book would never know. The check that catches that has to read a second book, kept by other hands.
+
+Virtax has a place for such a book. A **host service** runs beside the machines on the worker, and every machine reaches it at one address ([sources/virtax-docs-services.md:19](../sources/virtax-docs-services.md));
+what it writes in its `data` directory on the worker stays through its restarts and the worker's upgrades, and is not any machine's disk or memory ([sources/virtax-docs-services.md:67](../sources/virtax-docs-services.md)).
+And it is told by the platform itself who is calling: a machine's packets arrive with the machine's own address as their source, and the worker answers who that is
+([sources/virtax-docs-services.md:83](../sources/virtax-docs-services.md)). A **guest service** would not do: it runs inside the machine
+([sources/virtax-docs-services.md:19](../sources/virtax-docs-services.md)), and the directory where it keeps data is inside the machine too
+([sources/virtax-docs-services.md:108](../sources/virtax-docs-services.md)) — a journal kept there is rewound with the machine, and could never check the rewind that took it back.
+
+So the journal is a second host service, [src/journal.ts](../src/journal.ts), and the relay tells it, after the gateway has taken a message, whom the machine is talking to. It writes one line:
+the machine that called, as the platform's `WhoIs` says it is; the name that machine gave itself when it joined, the same claim the gateway takes at `begin`; the name it called; the key of the call;
+and when the journal heard of it. It never hears of the ledger, follows no undo, and takes nothing back: a record that can be undone is no second book.
+
+**What this second book is worth, honestly:** the same relay tells both books, so a fault in the relay's telling would hide from both. What the journal catches is a fault in the gateway's book —
+the ledger losing or misplacing an edge — which is the book the rewind set comes from. And a line whose telling never arrived is silence, not a gap that anyone notices: the journal can say
+whom it heard of, never whom it did not.
+
+**The check.** Kill-test 13 now reads the journal off the worker's disk and derives, from it alone and without the ledger, which machines could have heard of the shop since its orders began:
+a contact is read both ways, and one from before that moment is not read at all. The machines it names must be the three that went back, and the counter, whose talk with the warehouse was
+before all this, must not be among them. The platform's word for who called must be the machine that went back. The same check, at the size of a unit test, is in
+[`test/contact-journal.test.ts`](../test/contact-journal.test.ts): two machines talk through the real gateway, and the journal's pairs of who-talked-to-whom must be the ledger's.
+
+The journal plays no part in the rewind. It is a check on it, the way the fuzz's independent books are a check on the ledger: if the two books ever disagree, one of them is wrong, and the run says so.
+
 ## How we find out whether it is true
 
 | Step | What must happen | Issue |

@@ -351,6 +351,9 @@ export interface Guest {
     readonly onlyInGroup?: true };
   /** The names that the machines of the group have for each other. All of them have the relay. */
   readonly group?: readonly string[];
+  /** Where the journal listens, when the cluster runs one: the second book that the relays tell of their
+   *  machine's contacts, outside every machine (docs/19, src/journal.ts). */
+  readonly journal?: string;
   /** A name for everything that infra/up.sh set this gateway up with. It waits for the gateway that says it. */
   readonly settings?: string;
 }
@@ -484,8 +487,8 @@ const listening = (server: Server, at: { path: string } | { host: string; port: 
 
 if (import.meta.main) {
   const runtime = await hostServiceRuntime();
-  const config = runtime.config as unknown as { settings: string; routes: Routes; sites: { names: string[]; ca: string; cert: string; key: string }; group?: Group };
-  const { routes, settings, group = {} } = config;
+  const config = runtime.config as unknown as { settings: string; routes: Routes; sites: { names: string[]; ca: string; cert: string; key: string }; group?: Group; journal?: string };
+  const { routes, settings, group = {}, journal } = config;
   const text = (base64: string): string => Buffer.from(base64, "base64").toString("utf8");
   const sites = { names: config.sites.names, ca: text(config.sites.ca), cert: text(config.sites.cert), key: text(config.sites.key) };
   for (const [name, { token }] of Object.entries(routes)) if (token && !process.env[token]) throw new Error(`the route ${name} needs ${token}, which is not set`);
@@ -508,6 +511,7 @@ if (import.meta.main) {
     if (!sites.cert || new X509Certificate(sites.cert).checkHost(name) === undefined) throw new Error(`the certificate is not for the machine ${name}: in GROUP, write each name in quotes`);
     if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error(`the machine ${name} needs the port that its program listens on, not ${port}`);
   }
+  if (journal !== undefined && !/^[^:\s]+:\d{1,5}$/.test(journal)) throw new Error(`journal must be the address and port that the journal listens at, not ${JSON.stringify(journal)}`);
   // What machines of a group say to each other is kept here, passwords included.
   process.umask(0o077);
   // Beside the service's files, not among them: a new image replaces those.
@@ -524,6 +528,7 @@ if (import.meta.main) {
   const guest: Guest = {
     settings, address: runtime.listen, sites: sites.names, atOnce: sites.names.filter((name) => routes[name]?.atOnce), ca: sites.ca, cut: readFileSync(new URL("../cut", import.meta.url), "base64"),
     ...(Object.keys(group).length ? { group: Object.keys(group) } : {}),
+    ...(journal ? { journal } : {}),
     ...(guessed.length || Object.keys(group).length ? { relay: { script: readFileSync(new URL("../relay.py", import.meta.url), "utf8"), cert: sites.cert, key: sites.key, ...(guessed.length ? {} : { onlyInGroup: true as const }) } } : {}),
   };
   await listening(createServer(operatorsDoor(store, sender, guest, lines)), { path: socket });

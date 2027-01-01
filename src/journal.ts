@@ -1,0 +1,123 @@
+// The second book: what each machine says about whom it talked to, kept outside every machine (docs/19).
+//
+// The gateway's ledger is the first book. It is the one the rewind set is computed from, and it is written by the
+// same code that computes it — a fault there would hide from there. So the relay in each machine also tells a
+// second service, this one, whom it is talking to, and this file never hears of the ledger. It is a virtax host
+// service: it runs beside the machines on the worker, and every machine reaches it at one address
+// (sources/virtax-docs-services.md:19). A rewind gives a machine back its disk and its memory; what this service
+// keeps in the worker's `data` directory is not either of those, and stays (sources/virtax-docs-services.md:67).
+// That is the whole point of telling it through the platform: a journal kept in the machine would be rewound
+// with the machine, and could never check the rewind that took it back.
+//
+// Who is calling is not taken from what the machine says. A machine's packets arrive at the service with the
+// machine's own address as their source, and the worker answers who that is (`WhoIs`,
+// sources/virtax-docs-services.md:83). That is the `machine` of a contact. The `as` of a contact is the name the
+// machine gave itself when it joined the group — the same claim the gateway takes at `begin`, no stronger.
+//
+// The journal is deliberately dumb. It takes one line per contact and answers with the lines it has. It does not
+// follow undos, forget machines, or take anything back: a record that can be undone is no second book.
+import { createServer, type IncomingMessage, type RequestListener, type ServerResponse } from "node:http";
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { hostServiceRuntime } from "virtax";
+
+/** One contact, as the journal keeps it: the machine that called (as the platform says it is), the name it gave
+ *  itself, the name it called, the key of that call, and when the journal heard of it, in its own milliseconds. */
+export interface Contact {
+  readonly machine: string;
+  readonly as: string;
+  readonly to: string;
+  readonly key: string;
+  readonly at: number;
+}
+
+const same = (one: Contact, other: Contact): boolean =>
+  one.machine === other.machine && one.as === other.as && one.to === other.to && one.key === other.key;
+
+/** Reads the contacts that the journal keeps, in the order that it heard them. */
+export function readContacts(file: string): Contact[] {
+  if (!existsSync(file)) return [];
+  return readFileSync(file, "utf8").split("\n").filter((line) => line.trim() !== "").map((line) => JSON.parse(line) as Contact);
+}
+
+const LARGEST = 2 ** 20;
+
+/** What a relay tells us, and what we answer. `whoIs` is the platform's word on who calls; a caller that it does
+ *  not know is no machine, and is refused. A contact that is already there is answered as taken, and kept once:
+ *  the relay asks again when an answer of ours is lost, and one call is one contact. */
+export function journalDoor(whoIs: (address: string) => Promise<string | undefined>, file: string,
+  { read, reply }: {
+    read: (request: IncomingMessage, largest?: number) => Promise<Buffer>;
+    reply: (response: ServerResponse, status: number, body: unknown) => void;
+  }): RequestListener {
+
+  const keep = (contact: Contact): void => {
+    mkdirSync(dirname(file), { recursive: true });
+    appendFileSync(file, `${JSON.stringify(contact)}\n`, { flag: "a" });
+  };
+
+  return async (request, response) => {
+    if (request.method === "GET" && request.url === "/contacts") return reply(response, 200, readContacts(file));
+    if (request.method !== "POST" || request.url !== "/contacts") return reply(response, 404, { error: "not-found" });
+    const said = JSON.parse((await read(request, LARGEST)).toString("utf8") || "null") as Partial<Contact> | null;
+    if (typeof said?.as !== "string" || said.as === "" || typeof said.to !== "string" || said.to === "" || typeof said.key !== "string" || said.key === "")
+      return reply(response, 400, { error: "not-what-a-relay-says" });
+    const machine = await whoIs(request.socket.remoteAddress ?? "");
+    if (machine === undefined) return reply(response, 403, { error: "not-a-machine", message: "only a machine of this worker journals here" });
+    const contact: Contact = { machine, as: said.as, to: said.to, key: said.key, at: Date.now() };
+    if (!readContacts(file).some((kept) => same(kept, contact))) keep(contact);
+    reply(response, 202, {});
+  };
+}
+
+/** From the journal alone: when each machine could first have heard of what `seed` knew at `since`, by the names
+ *  that it saw talk. A contact carries what its caller knew when it was made, and what the other answered with
+ *  when it answered, so it is read both ways. A contact from before `since` is not read at all: the journal keeps
+ *  every run's contacts, and what was said before `seed` knew this has no part in it. What the journal has no
+ *  word of — a call whose telling of it never arrived — it cannot speak of: this is the second book's answer,
+ *  no more, and docs/19 says what that is worth. */
+export function heardSince(contacts: readonly Contact[], seed: string, since: number): Map<string, number> {
+  const when = new Map<string, number>([[seed, since]]);
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const { as, to, at } of contacts) {
+      if (at < since) continue;
+      for (const [from, other] of [[as, to], [to, as]] as const) {
+        const known = when.get(from);
+        if (known === undefined) continue;
+        const reaches = Math.max(known, at);
+        const had = when.get(other);
+        if (had === undefined || reaches < had) {
+          when.set(other, reaches);
+          changed = true;
+        }
+      }
+    }
+  }
+  return when;
+}
+
+if (import.meta.main) {
+  const runtime = await hostServiceRuntime();
+  // Beside the service's files, not among them: a new image replaces those. The worker made this directory and
+  // never looks inside it (sources/virtax-docs-services.md:67).
+  const home = process.env.VIRTAX_DATA ?? dirname(process.argv.find((argument) => argument.startsWith("--config="))!.slice("--config=".length));
+  const file = join(home, "contacts.jsonl");
+  process.umask(0o077);
+  const door = journalDoor(async (address) => (await runtime.whoIs(address))?.id, file, {
+    read: async (request, largest = LARGEST) => {
+      const chunks: Buffer[] = [];
+      for await (const chunk of request) chunks.push(chunk as Buffer);
+      const body = Buffer.concat(chunks);
+      if (body.length > largest) throw new RangeError("too large");
+      return body;
+    },
+    reply: (response, status, body) => {
+      response.writeHead(status, { "Content-Type": "application/json" });
+      response.end(JSON.stringify(body));
+    },
+  });
+  const server = createServer(door);
+  await new Promise<void>((done, failed) => server.once("error", failed).listen(80, runtime.listen, done));
+  console.log(`the journal listens on ${runtime.listen}, at ${file}`);
+}
