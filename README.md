@@ -5,6 +5,8 @@
 
 **Watch it run — the submission video, 2:54:** [undo-hackathon-video-final.mp4](https://github.com/nikolas-sapa/virtax-hackathon/releases/download/demo-video/undo-hackathon-video-final.mp4)
 
+> **100,000** random histories, 525,454 simulated crashes, and no promise broken. When a mistake had spread, three of four machines went back by themselves, and their programs answered again **1.1 seconds** after the no — the median of ten runs. [The numbers](#numbers)
+
 A shop hears “paid” and tells a warehouse to ship. Then the bank declines the card. **Undo restores the running machines that could have acted on the mistake, memory included. The others keep working.** The courier never gets the order.
 
 A virtax host service holds external actions such as payments and shipments for approval. On configured routes it saves the VM and gives the program a predicted answer so work can continue. If reality differs, the same process hears the actual answer after rollback.
@@ -15,7 +17,7 @@ A virtax host service holds external actions such as payments and shipments for 
 
 It runs on [virtax](https://virtax.dev), which captures the memory and disks of running machines. We made it for virtax's holiday hackathon, December 2026.
 
-**Contents:** [In one minute](#the-project-in-one-minute) · [What it can do](#what-it-can-do) · [See it](#see-it) · [Try it](#try-it) · [Numbers](#numbers) · [How it works](#how-it-works) · [How it is built](#how-it-is-built) · [What it promises](#what-it-promises) · [What is new](#what-is-new) · [Read more](#read-more)
+**Contents:** [In one minute](#the-project-in-one-minute) · [What it can do](#what-it-can-do) · [Why not them](#why-not-them) · [See it](#see-it) · [Try it](#try-it) · [Numbers](#numbers) · [How it works](#how-it-works) · [How it is built](#how-it-is-built) · [What it promises](#what-it-promises) · [What is new](#what-is-new) · [Read more](#read-more)
 
 ## The project in one minute
 
@@ -90,6 +92,17 @@ claude-haiku-5-5  it holds  0 orders and would charge 16 times: its charges are 
 ```
 
 Haiku repaired its shop, and then killed it with a check of its own: "The shop process is gone, and I caused it." It was a copy, so nothing was lost.
+
+## Why not them
+
+Six neighbours each do half of this job:
+
+- **vessi** forks a pod to start faster. We rewind the machine that is running, so a mistake that has already spread is taken back.
+- **uchron** repairs the history after the trust is broken. The data that left is still gone. We hold the door, and nothing leaves at all.
+- **warmscene** mines the points from outside to show what happened. We change what happens.
+- **forkex** counts, after the fact, which calls a rollback undid. With us the mistaken call never leaves in the first place.
+- **fakespot** stops the stolen secret at the door. We answer ahead on a guess, and un-tell every machine that believed it.
+- **heimdall** makes sure nothing wrong leaves, and admits it can never take a delivery back. We hold what has not left, and rewind what has.
 
 ## See it
 
