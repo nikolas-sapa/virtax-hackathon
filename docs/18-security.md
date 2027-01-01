@@ -175,3 +175,19 @@ refuses, **mitigated** when we say loudly what still goes out, and **open** when
    silence when it was full, and only a save that failed said why. Now every save says loudly how much room is left, and names
    `undo clean`, long before it is full. **Mitigated** — `undo clean` is still by hand.
    ([`src/controller.ts`](../src/controller.ts))
+
+## What a fork inherits
+
+1 January 2027, for [#141](https://github.com/nikolas-sapa/virtax-hackathon/issues/141), answered by
+[kill-test 18](../killtests/18-fork-honesty.sh). A machine is forked twice from a checkpoint; all three draw 20,000 values
+twice, once from the kernel's pool and once from a seed the disk carries, and the runs are counted.
+
+- **The kernel's pool came up different in every copy.** Of the 80,000 values the three machines drew, not one came twice.
+  A program that seeds itself at its start, as `random.Random()` does, is its own on a fork.
+- **A seed the disk carries is not.** The three machines read one seed file, copied with the disk, and drew the very same
+  20,000 values, one for one, in the source and in both forks. A program that trusts a seed file is not independent of the
+  machine it was forked from: nothing in a fork mends that, and the program has to reseed from the kernel at its start.
+
+The gateway does not mend it either, and does not need to: it reads who owns the wire, not what a machine remembers, so a
+fork's copied memory cannot speak for the machine it was forked from
+([`test/gateway.test.ts`](../test/gateway.test.ts), "a fork's copied memory cannot speak for the machine it was forked from").
