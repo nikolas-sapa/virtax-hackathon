@@ -219,3 +219,4 @@ finish "$(jq -n --argjson n "$N" --argjson q "$Q" --argjson spread "$spread_ms" 
       checkpoint_save_ms_slowest:$saveslowest,
       untell_ms:$untell, truth_reaches_last_ms:$truth, machines_rewound:$rewound, machines_untouched:$untouched,
       slowest_rewind_ms:$slowest, untouched_longest_pause_ms:$quietpause, per_machine_rewind_ms:$per}')"
+# For issue 144: the fleet is this bench at BENCH_N=100, with BENCH_QUIET for the machines that never hear.
