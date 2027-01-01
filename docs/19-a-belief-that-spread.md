@@ -213,9 +213,10 @@ written down the same words, each parcel with the charge of its own order. They 
 **A stand-in of ours answers in the place of the model here,** and costs nothing. Claude Code itself is the real one. With the stand-in the AI's part took 11 s, and in the same workflow
 the one-command demo needed 25 s from when the four machines were ready to the end.
 
-**A real model, Claude Opus 5.6, has done it once,** in [one run on a GitHub server](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51982633624) where the helmet was refused. Every check passed: three machines went back, the buyer
+**A real model, Claude Opus 5.6, has done it twice.** First in [one run on a GitHub server](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51982633624) where the helmet was refused. Every check passed: three machines went back, the buyer
 kept running, and the AI wrote down the refusal in the same conversation. Its part took 26 s, and about 49 s passed from its start to the end of the demo. From the bank's no until all ran again took 0.9 s. It cost 10 cents at most, as Claude Code
-counts. One run says that it can work, not how often. The numbers are in [`15-a-person-picks-real-model.json`](bench/15-a-person-picks-real-model.json). Again: `gh workflow run real-ai.yml -f models=spread`.
+counts. The numbers are in [`15-a-person-picks-real-model.json`](bench/15-a-person-picks-real-model.json).
+On 1 January it did it again, and [each command, each answer and its last words](agent-damage.md) are kept. Two runs say that it can work, not how often. Again: `gh workflow run real-ai.yml -f models=spread`.
 
 **The screen** gets what is false from the rule that puts the machines back: it asks the ledger who would have to go if the picked payment were wrong. During that demo we recorded what it said, five times a second at most. The
 machines that it had named were those that went back. In [the run before](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/51938750357) that recording found a mistake: the screen said that a machine was back while it was still starting.

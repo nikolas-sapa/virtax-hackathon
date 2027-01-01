@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { MARKS, keep, pass, put, render, shared } from "../demo/told.ts";
+import { type Told, MARKS, keep, pass, put, render, shared } from "../demo/told.ts";
 
 const ran = (id: string, command: string): string => JSON.stringify({ type: "assistant", message: { content: [{ type: "thinking", thinking: "" }, { type: "tool_use", id, name: "Bash", input: { command } }] } });
 const heard = (id: string, content: unknown): string => JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, content }] } });
@@ -31,6 +31,9 @@ test("the page tells what each machine believed, who kept running, and all that 
     assert.match(page, /\| warehouse \| `\{"sold":\[1,2\]\}` \| `\{"sold":\[1\]\}` \| yes \| yes \|/);
     assert.match(page, /\| buyer \| .* \| no, it kept running \| yes \|/);
     assert.match(page, /\| bank \| `\{"order":2\}` \| no \(402\) \|/);
+    // The command that it was saved in was run once, and had two answers.
+    assert.equal(page.split("charge 2").length, 2);
+    assert.match(page, /refused\n```\n\nIts last word: "One was refused\."/);
     assert.ok(page.includes("undo commit cp_1 eff_2") && page.includes("tell the warehouse"));
     // Written twice, it is there once, and what people wrote around it stays.
     const whole = `Ours.\n\n${MARKS[0]}\n${MARKS[1]}\n\nOurs too.\n`;
@@ -40,4 +43,11 @@ test("the page tells what each machine believed, who kept running, and all that 
   } finally {
     rmSync(results, { recursive: true });
   }
+});
+
+test("docs/agent-damage.md says what the kept run says, word for word", () => {
+  const docs = join(import.meta.dirname, "..", "docs");
+  const page = readFileSync(join(docs, "agent-damage.md"), "utf8");
+  const told = JSON.parse(readFileSync(join(docs, "bench", "15-agent-damage.json"), "utf8")) as Told;
+  assert.equal(put(page, render(told)), page, "write it again: node demo/told.ts page docs/bench/15-agent-damage.json docs/agent-damage.md");
 });

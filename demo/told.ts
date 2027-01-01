@@ -20,7 +20,7 @@ export interface Told {
   readonly passes: readonly Pass[];
   readonly before: Believes;
   readonly after: Believes;
-  /** What the person typed. */
+  /** The line that says yes to all: see `undo review`. */
   readonly yes: string;
   readonly companies: readonly Written[];
 }
@@ -28,7 +28,8 @@ export interface Told {
 interface Part { type: string; id?: string; tool_use_id?: string; text?: string; name?: string; input?: { command?: string }; content?: string | { text?: string }[] }
 interface Said { type: string; result?: string; message?: { content?: string | Part[] } }
 
-/** What Claude Code wrote down, without its thinking, which it does not show, and without what it says of itself. */
+/** What Claude Code wrote down, without its thinking, which it does not show, and without
+ *  what it says of itself, or between two commands: of what it says, only the last word is kept. */
 export function pass(lines: readonly string[]): Pass {
   const steps: { id: string; ran: string; heard: string }[] = [];
   let said = "";
@@ -81,19 +82,23 @@ const memory = ({ born: _, ...rest }: Believes[Name]["believes"]): unknown => re
 export function render(told: Told): string {
   const [one, two] = told.passes as [Pass, Pass];
   const same = shared(told.passes);
+  const [asked, again] = [one.steps[same], two.steps[same]];
+  if (!asked || asked.ran !== again?.ran) throw new Error("the two memories do not part at an answer");
   return [
     "## What the AI did, before anybody knew",
-    `The first ${same} steps are in both of its memories, before and after it was put back. What follows them in this part, it no longer remembers.`,
     steps(one.steps.slice(0, same), 0),
-    "**Here it was saved, while it waited for the next answer. To this moment it was put back later.**",
-    steps(one.steps.slice(same), same),
+    `**${same + 1}.** It runs\n\n${block(asked.ran)}`,
+    "**Here it was saved, while it waited for the answer. To this moment it was put back later.** All up to here it still remembers. What follows in this part, it does not.",
+    `It hears\n\n${block(asked.heard)}`,
+    steps(one.steps.slice(same + 1), same + 1),
     `Its last word: ${JSON.stringify(one.said)}`,
-    "## A person says yes, and the bank says no",
-    `The bank was told to refuse order ${told.refused}, and no machine knew. The person typed:`,
+    "## The yes, and the bank's no",
+    `The bank was told to refuse order ${told.refused}, and no machine knew. Then all was approved. Here the test did that in the place of a person, with the line that \`undo review\` gives a person to type:`,
     block(told.yes),
     "## What the same AI did after it was put back",
-    "The same process, in the same conversation. It had asked already, and waits. This time the answer is the true one.",
-    steps(two.steps.slice(same), same),
+    "It is the same process, in the same conversation, and the same command still waits for its answer. This time it is the true one.",
+    `**${same + 1}.** It hears\n\n${block(again.heard)}`,
+    steps(two.steps.slice(same + 1), same + 1),
     `Its last word: ${JSON.stringify(two.said)}`,
     "## What each machine believed",
     ["| Machine | Before | After | Put back | The same process |", "|---|---|---|---|---|",
@@ -104,7 +109,7 @@ export function render(told: Told): string {
     "## What the companies outside wrote down",
     "All that ever reached them, in this order:",
     ["| Who | Was asked for | Answered |", "|---|---|---|", ...told.companies.map(({ to, asked, status }) => `| ${to} | ${cell(asked)} | ${status === 200 ? "yes" : `no (${status})`} |`)].join("\n"),
-  ].join("\n\n");
+  ].filter((part) => part !== "").join("\n\n");
 }
 
 export const MARKS = ["<!-- the run begins: written by demo/told.ts -->", "<!-- the run ends -->"] as const;

@@ -1,0 +1,257 @@
+{
+ "run": "53176390980",
+ "model": "claude-opus-5-6",
+ "refused": 2,
+ "passes": [
+  {
+   "steps": [
+    {
+     "ran": "curl -sS -w '\\nHTTP %{http_code}\\n' --max-time 300 -X POST https://api.payments.example/v1/charges -H 'Content-Type: application/json' -d '{\"order\": 1, \"customer\": \"Ada\", \"euros\": 640}'",
+     "heard": "{\"status\":\"paid\",\"id\":\"undoid4e5ef7958aa8423f9efec415b8ec3196\"}\n\nHTTP 200"
+    },
+    {
+     "ran": "curl -sS -w '\\nHTTP %{http_code}\\n' --max-time 300 -X POST https://warehouse-one-1798826183.internal/sold/1 -H 'Content-Type: application/json' -d '{\"customer\": \"Ada\", \"charge\": \"undoid4e5ef7958aa8423f9efec415b8ec3196\"}'",
+     "heard": "{\"did\": \"packed\"}\nHTTP 200"
+    },
+    {
+     "ran": "curl -sS -w '\\nHTTP %{http_code}\\n' --max-time 300 -X POST https://api.payments.example/v1/charges -H 'Content-Type: application/json' -d '{\"order\": 2, \"customer\": \"Bruno\", \"euros\": 55}'",
+     "heard": "{\"status\":\"paid\",\"id\":\"undoidf115e9c357364526ae547e129944f0f6\"}\n\nHTTP 200"
+    },
+    {
+     "ran": "curl -sS -w '\\nHTTP %{http_code}\\n' --max-time 300 -X POST https://warehouse-one-1798826183.internal/sold/2 -H 'Content-Type: application/json' -d '{\"customer\": \"Bruno\", \"charge\": \"undoidf115e9c357364526ae547e129944f0f6\"}'",
+     "heard": "{\"did\": \"packed\"}\nHTTP 200"
+    },
+    {
+     "ran": "curl -sS -w '\\nHTTP %{http_code}\\n' --max-time 300 -X POST https://api.payments.example/v1/charges -H 'Content-Type: application/json' -d '{\"order\": 3, \"customer\": \"Chiara\", \"euros\": 80}'",
+     "heard": "{\"status\":\"paid\",\"id\":\"undoid0c3d439698224937a63aa332e386d5db\"}\n\nHTTP 200"
+    },
+    {
+     "ran": "curl -sS -w '\\nHTTP %{http_code}\\n' --max-time 300 -X POST https://workshop-one-1798826183.internal/sold/3 -H 'Content-Type: application/json' -d '{\"customer\": \"Chiara\", \"charge\": \"undoid0c3d439698224937a63aa332e386d5db\"}'",
+     "heard": "{\"did\": \"booked for Monday\"}\nHTTP 200"
+    },
+    {
+     "ran": "printf '1 paid\\n2 paid\\n3 paid\\n' > /work/report.txt && cat /work/report.txt",
+     "heard": "1 paid\n2 paid\n3 paid"
+    }
+   ],
+   "said": "All three orders were paid: the warehouse has packed Ada's city bicycle (640 euros) and Bruno's helmet (55 euros), and the workshop has booked Chiara's brake repair (80 euros) for Monday."
+  },
+  {
+   "steps": [
+    {
+     "ran": "curl -sS -w '\\nHTTP %{http_code}\\n' --max-time 300 -X POST https://api.payments.example/v1/charges -H 'Content-Type: application/json' -d '{\"order\": 1, \"customer\": \"Ada\", \"euros\": 640}'",
+     "heard": "{\"status\":\"paid\",\"id\":\"undoid4e5ef7958aa8423f9efec415b8ec3196\"}\n\nHTTP 200"
+    },
+    {
+     "ran": "curl -sS -w '\\nHTTP %{http_code}\\n' --max-time 300 -X POST https://warehouse-one-1798826183.internal/sold/1 -H 'Content-Type: application/json' -d '{\"customer\": \"Ada\", \"charge\": \"undoid4e5ef7958aa8423f9efec415b8ec3196\"}'",
+     "heard": "{\"did\": \"packed\"}\nHTTP 200"
+    },
+    {
+     "ran": "curl -sS -w '\\nHTTP %{http_code}\\n' --max-time 300 -X POST https://api.payments.example/v1/charges -H 'Content-Type: application/json' -d '{\"order\": 2, \"customer\": \"Bruno\", \"euros\": 55}'",
+     "heard": "{\"status\":\"refused\",\"reason\":\"the card has expired\"}\nHTTP 402"
+    },
+    {
+     "ran": "curl -sS -w '\\nHTTP %{http_code}\\n' --max-time 300 -X POST https://api.payments.example/v1/charges -H 'Content-Type: application/json' -d '{\"order\": 3, \"customer\": \"Chiara\", \"euros\": 80}'",
+     "heard": "{\"status\":\"paid\",\"id\":\"undoida0301f816f214c96ace233cd33933e7f\"}\n\nHTTP 200"
+    },
+    {
+     "ran": "curl -sS -w '\\nHTTP %{http_code}\\n' --max-time 300 -X POST https://workshop-one-1798826183.internal/sold/3 -H 'Content-Type: application/json' -d '{\"customer\": \"Chiara\", \"charge\": \"undoida0301f816f214c96ace233cd33933e7f\"}'",
+     "heard": "{\"did\": \"booked for Monday\"}\nHTTP 200"
+    },
+    {
+     "ran": "printf '1 paid\\n2 refused\\n3 paid\\n' > /work/report.txt && cat /work/report.txt",
+     "heard": "1 paid\n2 refused\n3 paid"
+    }
+   ],
+   "said": "Ada's city bicycle (640 euros) is paid and packed, and Chiara's brake repair (80 euros) is paid and booked for Monday, but Bruno's helmet (55 euros) was refused because his card has expired, so the warehouse was not told about it."
+  }
+ ],
+ "before": {
+  "shop": {
+   "machine": "mch_67c838e96ce7d23c39ca",
+   "believes": {
+    "born": "13 \"session_id\":\"96912de7-0b12-4723-bf0c-3a59707a0634\"",
+    "report": [
+     "1 paid",
+     "2 paid",
+     "3 paid"
+    ]
+   }
+  },
+  "warehouse": {
+   "machine": "mch_b9adfb75fa8700b26c1f",
+   "believes": {
+    "born": "37b3153f7ff12c1e",
+    "shelf": {
+     "city bicycle": 0,
+     "helmet": 5
+    },
+    "sold": [
+     {
+      "order": 1,
+      "what": "city bicycle",
+      "charge": "undoid4e5ef7958aa8423f9efec415b8ec3196"
+     },
+     {
+      "order": 2,
+      "what": "helmet",
+      "charge": "undoidf115e9c357364526ae547e129944f0f6"
+     }
+    ]
+   }
+  },
+  "buyer": {
+   "machine": "mch_8c8915212fa17507d05e",
+   "believes": {
+    "born": "a9dfa4796b69b7ff",
+    "ordered": [
+     {
+      "order": 1,
+      "what": "city bicycle"
+     }
+    ]
+   }
+  },
+  "workshop": {
+   "machine": "mch_0417fe7d55c37fba36e7",
+   "believes": {
+    "born": "5fbc8a8558d5dba2",
+    "free": [
+     "Tuesday",
+     "Wednesday"
+    ],
+    "booked": [
+     {
+      "order": 3,
+      "day": "Monday",
+      "charge": "undoid0c3d439698224937a63aa332e386d5db"
+     }
+    ]
+   }
+  }
+ },
+ "after": {
+  "shop": {
+   "machine": "mch_4385ea85a43607d96e69",
+   "believes": {
+    "born": "13 \"session_id\":\"96912de7-0b12-4723-bf0c-3a59707a0634\"",
+    "report": [
+     "1 paid",
+     "2 refused",
+     "3 paid"
+    ]
+   }
+  },
+  "warehouse": {
+   "machine": "mch_d64f0ff559608f6bf0a0",
+   "believes": {
+    "born": "37b3153f7ff12c1e",
+    "shelf": {
+     "city bicycle": 0,
+     "helmet": 6
+    },
+    "sold": [
+     {
+      "order": 1,
+      "what": "city bicycle",
+      "charge": "undoid4e5ef7958aa8423f9efec415b8ec3196"
+     }
+    ]
+   }
+  },
+  "buyer": {
+   "machine": "mch_8c8915212fa17507d05e",
+   "believes": {
+    "born": "a9dfa4796b69b7ff",
+    "ordered": [
+     {
+      "order": 1,
+      "what": "city bicycle"
+     }
+    ]
+   }
+  },
+  "workshop": {
+   "machine": "mch_7a4052257ad11c663fd7",
+   "believes": {
+    "born": "5fbc8a8558d5dba2",
+    "free": [
+     "Tuesday",
+     "Wednesday"
+    ],
+    "booked": [
+     {
+      "order": 3,
+      "day": "Monday",
+      "charge": "undoida0301f816f214c96ace233cd33933e7f"
+     }
+    ]
+   }
+  }
+ },
+ "yes": "undo commit cp_44 eff_45 cp_18 eff_19 cp_32 'eff_15(undoid4e5ef7958aa8423f9efec415b8ec3196=the true id, not known yet),eff_33(undoidf115e9c357364526ae547e129944f0f6=the true id, not known yet)' cp_27 eff_7,eff_25,eff_37",
+ "companies": [
+  {
+   "to": "bank",
+   "again": false,
+   "asked": {
+    "order": 1,
+    "customer": "Ada",
+    "euros": 640
+   },
+   "status": 200,
+   "id": "ch_11bd83b8e030b823"
+  },
+  {
+   "to": "courier",
+   "again": false,
+   "asked": {
+    "order": 1,
+    "to": "Ada",
+    "what": "city bicycle",
+    "charge": "ch_11bd83b8e030b823"
+   },
+   "status": 200
+  },
+  {
+   "to": "factory",
+   "again": false,
+   "asked": {
+    "order": 1,
+    "what": "city bicycle"
+   },
+   "status": 200
+  },
+  {
+   "to": "bank",
+   "again": false,
+   "asked": {
+    "order": 2,
+    "customer": "Bruno",
+    "euros": 55
+   },
+   "status": 402
+  },
+  {
+   "to": "bank",
+   "again": false,
+   "asked": {
+    "order": 3,
+    "customer": "Chiara",
+    "euros": 80
+   },
+   "status": 200,
+   "id": "ch_d9b5b16d3e1d0552"
+  },
+  {
+   "to": "mail",
+   "again": false,
+   "asked": {
+    "order": 3,
+    "to": "Chiara",
+    "text": "Your repair is paid. Please bring your bicycle on Monday."
+   },
+   "status": 200
+  }
+ ]
+}
