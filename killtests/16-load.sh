@@ -92,13 +92,13 @@ overhead=$(jq -n \
 holds "the plain loop heard an answer to every request" test "$(jq .failed <<<"$plain_stats")" = 0
 holds "the pass-through loop heard an answer to every request" test "$(jq .failed <<<"$pass_stats")" = 0
 holds "the held loop heard a guess to every request" test "$held_failed" = 0
-holds "the guesses were answered, not held for ever" test "$(jq .req_per_s <<<"$held_stats")" -gt 0
+holds "the guesses were answered, not held for ever" test "$(jq '.req_per_s > 0' <<<"$held_stats")" = true
 holds "a capture took less than ten seconds under load" test "$(printf '%s\n' "${captures_ms[@]}" | sort -n | tail -1)" -lt 10000
 holds "a fork took less than ten seconds" test "$(jq '.ms | max' <<<"$forks_stats")" -lt "$((10000 * NFORKS))"
 
 finish "$(jq -n --argjson plain "$plain_stats" --argjson pass "$pass_stats" --argjson held "$held_stats" \
-    --argjson captures "$captures_per_s" --argjson forks "$forks_stats" --argjson overhead "$overhead" \
+    --argjson captures_per_s "$captures_per_s" --argjson forks_per_point "$forks_stats" --argjson overhead "$overhead" \
     --argjson n "$N" --argjson nheld "$NHELD" --argjson ncaptures "$NCAPTURES" --argjson nforks "$NFORKS" \
     '{requests_per_round:$n, held_requests_per_round:$nheld, captures:$ncaptures, forks_per_round:$nforks,
       plain:$plain, through_gateway_pass_through:$pass, through_gateway_held_and_guessed:$held,
-      captures_under_load:$captures_per_s, forks_from_one_point:$forks_stats, overhead_of_the_gateway:$overhead}')"
+      captures_under_load:$captures_per_s, forks_from_one_point:$forks_per_point, overhead_of_the_gateway:$overhead}')"
