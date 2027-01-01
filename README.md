@@ -97,7 +97,7 @@ Haiku repaired its shop, and then killed it with a check of its own: "The shop p
 
 Six neighbours each do half of this job:
 
-- **vessi** forks a pod to start faster. We rewind the machine that is running, so a mistake that has already spread is taken back.
+- **vessi** forks a pod to start faster. We rewind the machine that is running, so a mistake that has already spread is taken back. And a fork inherits its source's seed, so a program that trusts a seed file draws the same "random" values its source did; we measured that in [kill-test 18](killtests/18-fork-honesty.sh), and the gateway reads who owns the wire instead, so a copy's memory cannot speak for the machine it was forked from.
 - **uchron** repairs the history after the trust is broken. The data that left is still gone. We hold the door, and nothing leaves at all.
 - **warmscene** mines the points from outside to show what happened. We change what happens.
 - **forkex** counts, after the fact, which calls a rollback undid. With us the mistaken call never leaves in the first place.
