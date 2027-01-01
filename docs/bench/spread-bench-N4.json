@@ -1,0 +1,169 @@
+{
+  "test": "spread-bench-N4",
+  "at": "2027-01-01T14:29:46Z",
+  "run": "53150824517",
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+  },
+  "virtax": "0.1.21",
+  "virtax_build": "a20f353194aa25dc6cea55ca4836cb338bdca8cc7418c6bdef5cd4d4d70d0ee1",
+  "pass": true,
+  "checks": [
+    {
+      "name": "h1 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h2 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h3 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h4 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "the commit command says the guess was wrong, and the others go back too",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the shop has the truth now, and the id of the guess is gone from its memory",
+      "wanted": "declined gone",
+      "got": "declined gone",
+      "pass": true
+    },
+    {
+      "name": "shop went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "shop says what it drew at its start: the memory came back",
+      "wanted": "c3d85443be667fcb",
+      "got": "c3d85443be667fcb",
+      "pass": true
+    },
+    {
+      "name": "h1 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h1 says what it drew at its start: the memory came back",
+      "wanted": "069ed0a8e021a1a0",
+      "got": "069ed0a8e021a1a0",
+      "pass": true
+    },
+    {
+      "name": "h2 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h2 says what it drew at its start: the memory came back",
+      "wanted": "03c4457b0f55337d",
+      "got": "03c4457b0f55337d",
+      "pass": true
+    },
+    {
+      "name": "h3 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h3 says what it drew at its start: the memory came back",
+      "wanted": "d82c3156c51eb815",
+      "got": "d82c3156c51eb815",
+      "pass": true
+    },
+    {
+      "name": "h4 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h4 says what it drew at its start: the memory came back",
+      "wanted": "cb229efa30134ce7",
+      "got": "cb229efa30134ce7",
+      "pass": true
+    },
+    {
+      "name": "the one that could not have heard is the same machine, and drew the same",
+      "wanted": "mch_94482d1f379fda9f4969 3659538db22d2c0d",
+      "got": "mch_94482d1f379fda9f4969 3659538db22d2c0d",
+      "pass": true
+    },
+    {
+      "name": "the one that could not have heard never stopped counting",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "no machine that could not have heard was saved",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "the bank saw the one charge, said no once, and was asked nothing twice",
+      "wanted": "1 0 0",
+      "got": "1 0 0",
+      "pass": true
+    },
+    {
+      "name": "no id that we made up ever left",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "nobody goes back any more, no gate is closed, and no undo is unfinished",
+      "wanted": "{\"save\":[],\"rewind\":[],\"finish\":[],\"gated\":[]}",
+      "got": "{\"save\":[],\"rewind\":[],\"finish\":[],\"gated\":[]}",
+      "pass": true
+    }
+  ],
+  "numbers": {
+    "n": 4,
+    "machines": 6,
+    "lie_spread_ms": 3597,
+    "checkpoint_saves": 5,
+    "checkpoint_save_ms_median": 378,
+    "checkpoint_save_ms_slowest": 488,
+    "untell_ms": 6446,
+    "truth_reaches_last_ms": 6961,
+    "machines_rewound": 5,
+    "machines_untouched": 1,
+    "slowest_rewind_ms": 6107,
+    "untouched_longest_pause_ms": 57,
+    "per_machine_rewind_ms": {
+      "shop": 6107,
+      "h1": 1165,
+      "h2": 1205,
+      "h3": 1333,
+      "h4": 1300
+    }
+  }
+}

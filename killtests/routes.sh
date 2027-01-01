@@ -32,6 +32,14 @@ case "$1" in
         export SITES="api.payments.example api.shipping.example"
         export ROUTES='{ "api.payments.example" = { url = "http://127.0.0.1:9200", idempotent = true, guess = "{\"status\":\"paid\",\"id\":\"@id\"}" }, "api.shipping.example" = { url = "http://127.0.0.1:9200", idempotent = true } }'
         export GROUP='{ "shop-'$run'.internal" = 8080, "warehouse-'$run'.internal" = 8080, "books-'$run'.internal" = 8080, "counter-'$run'.internal" = 8080 }' ;;
+    spread-bench)
+        # The spread benchmark: a shop and BENCH_N hearers in a chain, plus one that never hears anything
+        # (killtests/spread-bench.sh). A name belongs to one machine for good, so each run has names of its own.
+        run=$(date +%s) group="\"shop-$run.internal\" = 8080, \"quiet-$run.internal\" = 8080"
+        for i in $(seq "${BENCH_N:?BENCH_N: how many machines hear the lie}"); do group+=", \"h$i-$run.internal\" = 8080"; done
+        export SITES="api.payments.example"
+        export ROUTES='{ "api.payments.example" = { url = "http://127.0.0.1:9200", idempotent = true, guess = "{\"status\":\"paid\",\"id\":\"@id\"}" } }'
+        export GROUP="{ ${group#, } }" ;;
     14-three-ways)
         # Three groups of four. The first has a bank that says "paid" at once and no later, and nothing of its is held or guessed.
         run=$(date +%s) group=

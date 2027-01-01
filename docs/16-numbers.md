@@ -44,6 +44,36 @@ Raw results: [docs/bench](bench).
 | Asking for an effect until it is safely held, 2,192 runs | median 1.74 ms, 7.9 ms at the 99th percentile | median 7.07 ms, 17.5 ms at the 99th percentile, 1,239 runs | — | [`docs/bench/03-outbox.json`](bench/03-outbox.json) | `killtests/03-outbox.sh` |
 | Three copies of the running shop made at once, until all three run, one run | 1,097 ms | 1,740 ms | — | [`docs/bench/04-three-copies.json`](bench/04-three-copies.json) | `killtests/04-three-copies.sh` |
 | An undo until the session is readable again, 5 runs | median 205 ms | median 322 ms | — | [`docs/bench/02-session.json`](bench/02-session.json) | `killtests/02-session.sh` |
+| **On a real virtax:** a lie that spreads from one machine to N more, in a chain, and every machine that could have heard of it goes back while one that could not never stops ([below](#a-lie-that-spreads-by-the-size-of-the-fleet)) | N = 16: 17 machines back, all answering again in 5.8 s, the slowest one in 5.5 s; the one that could not have heard never paused for more than 79 ms | not run there | warmscene, forkex and uchron cannot run this benchmark at all | [`docs/bench/spread-bench-N16.json`](bench/spread-bench-N16.json) | `gh workflow run spread-bench.yml` |
+
+## A lie that spreads, by the size of the fleet
+
+The shop of the spread benchmark charges one card that the bank really declines. The gateway guesses "paid", and the
+news runs down a chain of machines: the shop tells the first, the first tells the next, and so on to the Nth. Then a
+person says yes, the bank says no, and every machine that could have heard of it goes back at once, to just before it
+first could have heard, memory included. One more machine in the group never hears anything, and keeps counting.
+
+Each row is one run on a GitHub server (4 virtual CPUs, virtax 0.1.21), from [the workflow](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/53150824517)
+that [runs the benchmark](../.github/workflows/spread-bench.yml). It is one run, not ten: the point of this table is
+how the cost grows with N, and [the raw results](bench/spread-bench-N2.json) say so. The un-tell is counted from the
+bank's no to the moment every program of the fleet answers again, out of the memory that came back. The saves fan out
+over the fleet as the lie spreads: one before each machine hears what carries a guess, and their cost is the
+watcher's journal.
+
+| Machines that heard the lie | Machines in all | The lie took to spread | Saves as it spread (median one) | Un-tell, from the no to all answering | Slowest one of them | The one that never heard, longest pause |
+|---|---|---|---|---|---|---|
+| 2 | 4 | 1,736 ms | 3 (127 ms) | 1,436 ms | 1,046 ms | 56 ms |
+| 4 | 6 | 3,597 ms | 5 (378 ms) | 6,446 ms | 6,107 ms | 57 ms |
+| 8 | 10 | 5,129 ms | 9 (283 ms) | 2,845 ms | 2,518 ms | 68 ms |
+| 16 | 18 | 12,094 ms | 17 (392 ms) | 5,812 ms | 5,466 ms | 79 ms |
+
+warmscene, forkex and uchron cannot run this benchmark at all: warmscene only reads what happened, forkex only counts
+it after the fact, and uchron repairs the history afterwards — none of them holds what a machine says to another, so
+none of them can un-tell a fleet while it runs.
+
+To run it again: `gh workflow run spread-bench.yml -f ns="2 4 8 16"`, or `BENCH_N=16 killtests/spread-bench.sh` on a
+server with virtax and the gateway of `killtests/routes.sh spread-bench`. The times are of the runners, not of our
+server; the per-machine times of each run are in the raw results.
 | **On a real virtax:** what a call costs in the gateway's door, with nothing held. A program that knows nothing of us calls a website, 200 times a round, 3 rounds, 5 runs | median 3.3 ms, 4.8 ms at the 95th, 177 to 365 calls a second. The same call straight to the website on the same server: median 4.6 ms when it opens a fresh connection every call, 0.12 ms when it keeps one | not run there | a fresh connection: its TLS handshake costs about what the door costs | [`killtests/16-load.sh`](../killtests/16-load.sh), [the result](bench/16-load.json), [all five runs](bench/16-load-runs.json) | `gh workflow run load.yml`; on a running cluster, `killtests/16-load.sh` |
 | **On a real virtax:** the same traffic, and every request held and the machine saved; then captures and forks while traffic runs | the gateway saved 2.4 to 3.1 machines a second, the save 301 to 364 ms at the median; a capture while traffic runs: 6.0 to 11.5 a second, each 73 to 224 ms; forks from one point, one after another: 1.4 to 2.2 a second, 120 forks over the five runs | not run there | — | [the same](bench/16-load-runs.json) | the same |
 

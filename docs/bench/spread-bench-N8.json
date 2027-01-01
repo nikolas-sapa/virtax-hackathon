@@ -1,0 +1,245 @@
+{
+  "test": "spread-bench-N8",
+  "at": "2027-01-01T14:29:15Z",
+  "run": "53150824517",
+  "host": {
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+  },
+  "virtax": "0.1.21",
+  "virtax_build": "a20f353194aa25dc6cea55ca4836cb338bdca8cc7418c6bdef5cd4d4d70d0ee1",
+  "pass": true,
+  "checks": [
+    {
+      "name": "h1 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h2 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h3 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h4 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h5 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h6 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h7 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h8 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "the commit command says the guess was wrong, and the others go back too",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the shop has the truth now, and the id of the guess is gone from its memory",
+      "wanted": "declined gone",
+      "got": "declined gone",
+      "pass": true
+    },
+    {
+      "name": "shop went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "shop says what it drew at its start: the memory came back",
+      "wanted": "8e4ee2fa5b8938a4",
+      "got": "8e4ee2fa5b8938a4",
+      "pass": true
+    },
+    {
+      "name": "h1 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h1 says what it drew at its start: the memory came back",
+      "wanted": "7ec6aa8f5645e344",
+      "got": "7ec6aa8f5645e344",
+      "pass": true
+    },
+    {
+      "name": "h2 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h2 says what it drew at its start: the memory came back",
+      "wanted": "65c915fce8deb97d",
+      "got": "65c915fce8deb97d",
+      "pass": true
+    },
+    {
+      "name": "h3 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h3 says what it drew at its start: the memory came back",
+      "wanted": "e41afd018848e543",
+      "got": "e41afd018848e543",
+      "pass": true
+    },
+    {
+      "name": "h4 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h4 says what it drew at its start: the memory came back",
+      "wanted": "6917af668cce2ba9",
+      "got": "6917af668cce2ba9",
+      "pass": true
+    },
+    {
+      "name": "h5 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h5 says what it drew at its start: the memory came back",
+      "wanted": "1bedbed2e9eab871",
+      "got": "1bedbed2e9eab871",
+      "pass": true
+    },
+    {
+      "name": "h6 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h6 says what it drew at its start: the memory came back",
+      "wanted": "e11d9428211d4ff5",
+      "got": "e11d9428211d4ff5",
+      "pass": true
+    },
+    {
+      "name": "h7 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h7 says what it drew at its start: the memory came back",
+      "wanted": "3e4504884a6c3ab2",
+      "got": "3e4504884a6c3ab2",
+      "pass": true
+    },
+    {
+      "name": "h8 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h8 says what it drew at its start: the memory came back",
+      "wanted": "cff3e8226dc6d5f0",
+      "got": "cff3e8226dc6d5f0",
+      "pass": true
+    },
+    {
+      "name": "the one that could not have heard is the same machine, and drew the same",
+      "wanted": "mch_971c4b9161c178883c45 50877c48f0b96737",
+      "got": "mch_971c4b9161c178883c45 50877c48f0b96737",
+      "pass": true
+    },
+    {
+      "name": "the one that could not have heard never stopped counting",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "no machine that could not have heard was saved",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "the bank saw the one charge, said no once, and was asked nothing twice",
+      "wanted": "1 0 0",
+      "got": "1 0 0",
+      "pass": true
+    },
+    {
+      "name": "no id that we made up ever left",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "nobody goes back any more, no gate is closed, and no undo is unfinished",
+      "wanted": "{\"save\":[],\"rewind\":[],\"finish\":[],\"gated\":[]}",
+      "got": "{\"save\":[],\"rewind\":[],\"finish\":[],\"gated\":[]}",
+      "pass": true
+    }
+  ],
+  "numbers": {
+    "n": 8,
+    "machines": 10,
+    "lie_spread_ms": 5129,
+    "checkpoint_saves": 9,
+    "checkpoint_save_ms_median": 283,
+    "checkpoint_save_ms_slowest": 313,
+    "untell_ms": 2845,
+    "truth_reaches_last_ms": 3574,
+    "machines_rewound": 9,
+    "machines_untouched": 1,
+    "slowest_rewind_ms": 2518,
+    "untouched_longest_pause_ms": 68,
+    "per_machine_rewind_ms": {
+      "shop": 2473,
+      "h1": 2518,
+      "h2": 2447,
+      "h3": 2518,
+      "h4": 1120,
+      "h5": 1712,
+      "h6": 2421,
+      "h7": 2471,
+      "h8": 1866
+    }
+  }
+}
