@@ -57,4 +57,9 @@ case "$1" in
         there='{ url = "http://127.0.0.1:9500", idempotent = true'
         export ROUTES='{ "api.payments.example" = '"$there"', guess = "{\"status\":\"paid\",\"id\":\"@id\"}" }, "api.shipping.example" = '"$there"' }, "api.factory.example" = '"$there"' }, "api.mail.example" = '"$there"' }, "api.anthropic.com" = { url = "'"${MODEL:-http://127.0.0.1:9510}"'", token = "MODEL_KEY", header = "x-api-key", atOnce = ["POST /v1/messages"] } }'
         export GROUP="{ ${group#, } }" ;;
+    16-load)
+        # One website, two doors: a guess, so every request is held and the machine saved, and a pass-through,
+        # so a request costs only the gateway's door. Both stand for the same stand-in site on 9300.
+        export SITES="api.payments.example api.pass.example"
+        export ROUTES='{ "api.payments.example" = { url = "http://127.0.0.1:9300", guess = "{\"status\":\"paid\"}" }, "api.pass.example" = { url = "http://127.0.0.1:9300", atOnce = ["POST /v1/charges"] } }' ;;
 esac

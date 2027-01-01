@@ -21,6 +21,8 @@ Raw results: [docs/bench](bench).
 | Random histories of asking, checkpoint, undo, fork, commit, a person's no and crash, checked after every step against books the ledger cannot read | on [a Mac, on 1 January](bench/runs/2027-01-01/manifest.md): 0 broken promises in 100,000 histories with 532,904 crashes and 127,034 no's ([the result](bench/runs/2027-01-01/00-histories.json)) | 0 broken promises, before a person could say no: 100,000 histories, 518,163 crashes ([the old run](bench/runs/2026-12-23/00-histories.json)) | fourteen faults put in on purpose, eight of them about guesses: each one noticed | [`test/histories.test.ts`](../test/histories.test.ts) | `HISTORIES=25000 SEED=1000000 node --test test/histories.test.ts` (also seeds 2, 3 and 4 million; [how ours was made](bench/runs/2027-01-01/manifest.md)) |
 | The same, for a group of machines that talk to each other, on [a Mac, on 1 January](bench/runs/2027-01-01/manifest.md) | 0 broken promises in 72,000 histories of three and four machines, with 129,048 machines put back and 116,365 crashes ([the result](bench/runs/2027-01-01/group-histories.json)) | not run there | five faults put in on purpose: each one noticed | [`test/group.test.ts`](../test/group.test.ts) | `HISTORIES=18000 SEED=1000000 node --test test/group.test.ts` (also seeds 2, 3 and 4 million; [how ours was made](bench/runs/2027-01-01/manifest.md)) |
 | The gateway killed with SIGKILL at each step that matters | nothing sent twice under two keys, nothing lost silently | not run there | — | [`test/gateway.test.ts`](../test/gateway.test.ts) | `npm test` |
+| The checker itself attacked: 17 named tampers of the journal and the manifests, each with an expected verdict, read back the way the store reads back | 16 caught, 1 honest miss, in every run of `npm test`: a commit marked twice reads back the same, and the store's own key on its rows is what stops that ([the miss](../test/tamper.test.ts)) | the same | — | [`test/tamper.test.ts`](../test/tamper.test.ts) | `npm test` |
+| An independent reader of [the committed results](bench/runs), built from the spec alone, sharing no code with what wrote them | both committed runs verify: every total is the sum of its raw lines, every seed named has its tap file, and every tap says it passed; it proves the files agree, not that the runs happened | the same | — | [`killtests/verify-evidence.ts`](../killtests/verify-evidence.ts) | `node killtests/verify-evidence.ts docs/bench/runs/2027-01-01 docs/bench/runs/2026-12-23` |
 | **On a real virtax:** a jammed shop with 37 orders, copied three times, with the gateway killed after 10 of 37 payments and one of them in doubt | 37 payments, one for each customer, and nothing from the other copies | the same: 37 payments | the other two fixes, in one run of the same test: restart charges nobody for 18 orders, charge-again charges 19 customers twice | [`docs/bench/04-three-copies.json`](bench/04-three-copies.json) | `killtests/04-three-copies.sh` |
 | **On a real virtax:** a shop that knows nothing of us, served on guesses, with the gateway killed and one card really declined | 10 of 10 runs: the kept copy went back by itself, every good card was charged once, and nothing asked for after the wrong guess left | 1 of 1 | — | [`docs/bench/09-declined-ten-times.json`](bench/09-declined-ten-times.json) | `killtests/09-declined.sh` |
 | **On a real virtax:** a Python program that asks once, with no time limit, and was guessed wrong | 10 of 10 runs: the same process got the true answer, without an error | 1 of 1 | — | [`docs/bench/06-guess-ten-times.json`](bench/06-guess-ten-times.json) | `killtests/06-guess.sh` |
@@ -72,6 +74,34 @@ none of them can un-tell a fleet while it runs.
 To run it again: `gh workflow run spread-bench.yml -f ns="2 4 8 16"`, or `BENCH_N=16 killtests/spread-bench.sh` on a
 server with virtax and the gateway of `killtests/routes.sh spread-bench`. The times are of the runners, not of our
 server; the per-machine times of each run are in the raw results.
+| **On a real virtax:** what a call costs in the gateway's door, with nothing held. A program that knows nothing of us calls a website, 200 times a round, 3 rounds, 5 runs | median 3.3 ms, 4.8 ms at the 95th, 177 to 365 calls a second. The same call straight to the website on the same server: median 4.6 ms when it opens a fresh connection every call, 0.12 ms when it keeps one | not run there | a fresh connection: its TLS handshake costs about what the door costs | [`killtests/16-load.sh`](../killtests/16-load.sh), [the result](bench/16-load.json), [all five runs](bench/16-load-runs.json) | `gh workflow run load.yml`; on a running cluster, `killtests/16-load.sh` |
+| **On a real virtax:** the same traffic, and every request held and the machine saved; then captures and forks while traffic runs | the gateway saved 2.4 to 3.1 machines a second, the save 301 to 364 ms at the median; a capture while traffic runs: 6.0 to 11.5 a second, each 73 to 224 ms; forks from one point, one after another: 1.4 to 2.2 a second, 120 forks over the five runs | not run there | — | [the same](bench/16-load-runs.json) | the same |
+
+## What holding everything costs
+
+Kill-test 16. A stand-in website runs on the server, and the same Python loop calls it three ways. Straight to the
+website, over HTTPS, from the server itself. In a machine of ours, through the gateway, on a pass-through route,
+which asks the true website at once and holds nothing. And in the machine, on a route with a guess: every request
+is held, the machine saved, and a guess served — that is what holding everything costs, for every request pays a
+save. Then, with traffic running: how many captures a second `vx machine capture` takes, and how many forks a
+second come from one point, twelve one after another, twice.
+
+Five runs, each on a GitHub server of its own, each number the median of three rounds; the spread across the runs
+is what you read above. The server was quiet, an `AMD EPYC 7763`, 4 virtual CPUs, virtax 0.1.21. The machine ran
+Python, as only where the relay runs is a guess given: a machine without python3 has its programs held the
+ordinary way, and waited for ever until we gave it one.
+
+What it shows, and what not:
+
+- The gateway's door costs a call about what a fresh TLS connection costs, and against a fresh connection
+  nothing at all: the relay keeps its connection up, so the call through the gateway was the cheaper one at the
+  median. What we did not measure: the gateway of a busy server, many machines on one gateway, or a call held
+  behind a person who is slow.
+- The saves of the guessed traffic are the saves of [kill-test 5](bench/05-normal-programs.json), 149 ms at the
+  median there, 301 to 364 here: a machine whose history grows saves slower.
+- The captures a second are `vx machine capture`, a point to fork from, taken while the guessed traffic ran.
+  A fork is `undo fork`, until it says the fork is there; that it runs as the same process is what
+  [kill-test 4](../killtests/04-three-copies.sh) checks.
 
 ## The demo fleet
 

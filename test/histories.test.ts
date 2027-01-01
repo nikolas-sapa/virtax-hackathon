@@ -6,8 +6,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Command, type Effect, type Event, type Ledger, type Web, Refused, decide, effectsOn, empty, evolve, forTheWorld, leftBehind, manifestOf, nextToSend, path, toRewind, truthOf, unreplaced } from "../src/ledger.ts";
-import { verdict } from "../src/sender.ts";
-
 /** A small seeded generator (mulberry32), so that a failing history can be run again from its seed. */
 function dice(seed: number): (below: number) => number {
   return (below) => {
@@ -46,6 +44,30 @@ type Fault = "none" | "no-gate" | "send-before-write" | "undo-keeps-held" | "com
 const GUESS = JSON.stringify({ status: "paid", id: "@id" });
 const trueAnswer = (body: string): string =>
   JSON.stringify({ status: body.includes("bad") ? "declined" : "paid", id: `pay_true_${body.replace(/\W/g, "")}` });
+
+/** The fuzz world's own judge, written from the contract alone: the shop's right answer to a request that went
+ *  through is `200` and a body with the same fields as the guess, where each place for an id it cannot guess
+ *  (`"@id"`) holds a string. Nothing here is read from `src/sender.ts`: the accept/reject judgment must not be
+ *  the code under test judging itself. When nobody can tell (unknown), nobody judges; a refusal is never what
+ *  was guessed, whatever it says. */
+const judged = (as: "sent" | "rejected" | "unknown", answer: string): "right" | "wrong" | undefined => {
+  if (as === "unknown") return undefined;
+  const says = /^(\d{3}) (.*)$/s.exec(answer);
+  if (!says) return "wrong";
+  const [code, body] = [says[1]!, says[2]!];
+  if (code !== "200") return "wrong";
+  const same = (one: unknown, other: unknown): boolean => {
+    if (one === "@id") return typeof other === "string" && other.length > 0;
+    if (one && other && typeof one === "object" && typeof other === "object" && !Array.isArray(one) === !Array.isArray(other))
+      return Object.keys(one).length === Object.keys(other).length && Object.keys(one).every((name) => name in (other as object) && same((one as Record<string, unknown>)[name], (other as Record<string, unknown>)[name]));
+    return one === other;
+  };
+  try {
+    return same(JSON.parse(GUESS), JSON.parse(body)) ? "right" : "wrong";
+  } catch {
+    return "wrong";
+  }
+};
 
 function history(seed: number, steps: number, fault: Fault): { refused: number; crashes: number; delivered: number; said_no: number; remembered: number } {
   const roll = dice(seed);
@@ -405,7 +427,7 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
         const as = !got ? "unknown" : /bad .*[13579]$/.test(effect.body) ? "rejected" : "sent";
         if (as === "rejected") declined.add(effect.id);
         const answer = got ? `${as === "sent" ? 200 : 402} ${trueAnswer(effect.body)}` : "";
-        const said = verdict({ url: "", guess: GUESS }, effect, as, answer);
+        const said = judged(as, answer);
         // The true ids, in the same places as the made-up ones, written in the same durable step as the settle.
         const trueId = as === "sent" ? (JSON.parse(trueAnswer(effect.body)).id as string) : undefined;
         const truth = as === "sent" && effect.made && fault !== "mapping-lost" ? [trueId!] : undefined;
@@ -539,7 +561,7 @@ function history(seed: number, steps: number, fault: Fault): { refused: number; 
   return tally;
 }
 
-const HISTORIES = Number(process.env["HISTORIES"] ?? 2000);
+const HISTORIES = Number(process.env["HISTORIES"] ?? 5000);
 const FIRST = Number(process.env["SEED"] ?? 1);
 
 test(`${HISTORIES} random histories keep every promise`, () => {

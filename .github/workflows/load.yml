@@ -1,0 +1,40 @@
+# What holding everything costs: the load numbers of issue #148, on one server, with virtax installed from
+# nothing. It is one server, so it runs by hand or when this file changes: gh workflow run load.yml
+# The result lands in docs/bench/16-load.json.
+name: load
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feature/**"]
+    paths: [".github/workflows/load.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: load-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  load:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts --omit=dev
+      - run: source killtests/routes.sh 16-load && infra/up.sh
+      - timeout-minutes: 12
+        run: |
+          source .virtax/env
+          echo "::add-mask::$VIRTAX_API_KEY"
+          killtests/16-load.sh
+      # Also when it passed: the watcher mends what was cut short, and virtax waits in silence when its pool is full.
+      - if: always()
+        run: |
+          sudo journalctl -u undo-watcher --no-pager
+          echo "waits for room in the pool: $(sudo journalctl -u virtax-worker --no-pager | grep -cE 'waits for room|no segment granted')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 16-load
+          path: .results/16-load.json
+          include-hidden-files: true

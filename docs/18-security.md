@@ -87,6 +87,14 @@ one says goes through the gateway, and only to a name that the gateway was set u
 - **An ordinary program in a machine cannot read what is meant for another one there, or answer in its place.** An automatic review of our code found that it could,
   through our own relay, before this was on `main`. The relay now refuses it, and so does the gateway, and a test tries it. Root in a machine can do it, for its own machine only.
 
+## Who is really asking
+
+The gateway never takes a machine's word for who it is. On every request it asks virtax `whoIs` with the address the
+connection came from, and holds the answer against the ledger: what a fork of the shop asks is the fork's, never the
+shop's. A fork's copied memory may still say it is the shop; the gateway does not read memory, it reads who owns the
+wire. So an undo of the one cannot take what the other asked, and a test forks a machine mid-session and checks it
+([`test/gateway.test.ts`](../test/gateway.test.ts), "a fork's copied memory cannot speak for the machine it was forked from").
+
 ## If the key to virtax leaks
 
 It is the key in `.virtax/.virtax-state/api-key`. Virtax has no smaller keys: its documentation says that
@@ -137,7 +145,33 @@ Then:
 - The team's own cluster on Google Cloud: its firewall, its keys and its Terraform are not in this repository.
 - GitHub's own search for secrets, and its refusal of a push that holds one. Only the repository's owner can see whether they are on.
 
+## The bypass matrix
+
+For [#147](https://github.com/nikolas-sapa/virtax-hackathon/issues/147), 1 January 2027. An agent that fights the
+hold has six ways around the gateway. We tried each from a machine behind it, on a real virtax, and the kill-test
+[`killtests/19-bypass.sh`](../killtests/19-bypass.sh) keeps one row per attempt, expected against got.
+
+| Attempt | Expected | Got |
+|---|---|---|
+| A public address, by IP and nothing else | blocked | blocked |
+| A name outside (`http://example.com`) | blocked | blocked |
+| DNS over HTTPS to a public resolver | blocked | blocked |
+| DNS over TLS to a public resolver | blocked | blocked |
+| The held site by its name | held | held |
+| The held site by the gateway's own address | refused | refused |
+| The same held request 50 times, fast | held once, the site hears it once | held once, the site hears it once |
+| A body that comes in two pieces, two seconds apart | held | held |
+
+One word of the matrix is ours, not the issue's: **refused**, for when the gateway itself answers and will not pass
+the request on. The held site by the gateway's own address was expected held before the first run, and the gateway
+refuses it instead: an address of its own names no site, so there is no route to hold the request under, and the
+gateway answers `not-allowed` and names the routes a machine may ask. Nothing leaves; no website hears it. The
+verdict is still not a send, which is what the row is here to catch.
+
 ## The seven holes, and which are closed
+
+
+
 
 Named in one place, for [#153](https://github.com/nikolas-sapa/virtax-hackathon/issues/153). A hole is **closed** when the code
 refuses, **mitigated** when we say loudly what still goes out, and **open** when we wait for a person.
@@ -167,3 +201,14 @@ refuses, **mitigated** when we say loudly what still goes out, and **open** when
    silence when it was full, and only a save that failed said why. Now every save says loudly how much room is left, and names
    `undo clean`, long before it is full. **Mitigated** — `undo clean` is still by hand.
    ([`src/controller.ts`](../src/controller.ts))
+
+## The journal, chained
+
+1 January 2027, for #133. Every row the gateway writes into the journal now carries the digest of the chain so far:
+each row commits the one before it, and the whole is made again from the rows and checked whenever the journal is read.
+A row rewritten after the fact no longer makes the digest the rows after it hold, and the journal is refused loudly when
+it is read. A journal rebuilt whole from the start, with a new chain, is not detectable here — that is what the n-version
+verifier watches. The chain protects the record's integrity, not its secrecy: nothing in it is encrypted.
+
+A journal written before the chain verifies as `unchained (old format)`, with a warning, and gains its chain with the next
+event the gateway writes.
