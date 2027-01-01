@@ -100,7 +100,7 @@ curl -s -m 10 "http://10.64.255.201/contacts" >"$RESULTS/contacts.jsonl" 2>/dev/
 sudo cat /var/lib/virtax/services/host/undo-journal/log 2>/dev/null | tail -n 10 || true
 inside "${now[shop]}" 'tail -n 5 /tmp/undo-relay.log' 2>/dev/null || true
 journal() { node "$(dirname "$0")/contact-journal.ts" "$1" "$RESULTS/contacts.jsonl" "${@:2}"; }
-heard_of=$(journal heard "${host[shop]}" "$began")
+heard_of=$(journal heard "${host[shop]}" "$began" "${first[shop]},${first[warehouse]},${first[books]},${first[counter]}")
 check "from the journal alone: who could have heard of the shop since the orders began" \
     "$(printf '%s\n' "${host[shop]}" "${host[warehouse]}" "${host[books]}" | sort | tr '\n' ' ' | sed 's/ $//')" "$heard_of"
 check "the journal says nothing of the counter, whose talk with the warehouse was before that" "0" \

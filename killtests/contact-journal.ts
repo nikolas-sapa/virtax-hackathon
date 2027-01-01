@@ -19,9 +19,13 @@ const contacts: Contact[] = (() => {
 })();
 
 if (command === "heard") {
-  // The names of the machines that could have heard of what `seed` knew at `since`, the seed among them.
-  const [seed, since] = rest;
-  console.log([...heardSince(contacts, seed!, Number(since!)).keys()].sort().join(" "));
+  // The names of the machines that could have heard of what `seed` knew at `since`, the seed among them. The last
+  // word is the machines of this run, when it is given: the journal keeps what it heard in every run before, and a
+  // machine that is gone has no part in this one. What the contacts say is still the journal's alone.
+  const [seed, since, machines] = rest;
+  const ours = machines === undefined ? undefined : new Set(machines.split(","));
+  const mine = ours === undefined ? contacts : contacts.filter(({ machine }) => ours!.has(machine));
+  console.log([...heardSince(mine, seed!, Number(since!)).keys()].sort().join(" "));
 } else if (command === "machines-of") {
   // The machines that the platform said journalled under this name, in the order that they first did.
   const [name] = rest;
