@@ -145,8 +145,6 @@ for wish in $PICKS; do
     fi
     settled "order $pick"
     believed "$job/after.json"
-    wrong=$(sudo curl -s -m 5 --unix-socket "$socket" http://undo/ledger | jq -r --arg machine "${first[shop]}" '[.effects[] | select(.machine == $machine and .verdict == "wrong")][0].id')
-    undo blame "$wrong" >"$job/blame"
     by_waiting "$pick"
     for name in warehouse buyer workshop; do check "$name remembers what it would have by waiting" "$(cat "$job/plain-$name")" "$(state "$name" | remembered)"; done
     check "the bank, the courier, the factory and the mail company wrote down the same" "$(cat "$job/plain-companies")" "$(all_wrote "$bank")"

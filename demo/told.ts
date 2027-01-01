@@ -20,9 +20,8 @@ export interface Told {
   readonly passes: readonly Pass[];
   readonly before: Believes;
   readonly after: Believes;
-  /** What the person typed, and what `undo blame` says of the payment that the bank refused. */
+  /** What the person typed. */
   readonly yes: string;
-  readonly blame: string;
   readonly companies: readonly Written[];
 }
 
@@ -57,7 +56,7 @@ export function keep(results: string, model: string, refused: number): Told {
     ...(run ? { run } : {}), model, refused,
     passes: [pass(lines("pick/pass-1.jsonl")), pass(lines("pick/pass-2.jsonl"))],
     before: JSON.parse(text("pick/before.json")) as Believes, after: JSON.parse(text("pick/after.json")) as Believes,
-    yes: text("pick/yes"), blame: text("pick/blame"),
+    yes: text("pick/yes"),
     companies: lines("bank.jsonl").map((line) => JSON.parse(line) as Written),
   };
 }
@@ -86,16 +85,14 @@ export function render(told: Told): string {
     "## What the AI did, before anybody knew",
     `The first ${same} steps are in both of its memories, before and after it was put back. What follows them in this part, it no longer remembers.`,
     steps(one.steps.slice(0, same), 0),
-    "**Here it was saved, and here it was put back later.**",
+    "**Here it was saved, while it waited for the next answer. To this moment it was put back later.**",
     steps(one.steps.slice(same), same),
     `Its last word: ${JSON.stringify(one.said)}`,
     "## A person says yes, and the bank says no",
     `The bank was told to refuse order ${told.refused}, and no machine knew. The person typed:`,
     block(told.yes),
-    "`undo blame`, asked about that payment:",
-    block(told.blame),
     "## What the same AI did after it was put back",
-    "The same process, in the same conversation. It asks nothing again: the answer that it waits for is now the true one.",
+    "The same process, in the same conversation. It had asked already, and waits. This time the answer is the true one.",
     steps(two.steps.slice(same), same),
     `Its last word: ${JSON.stringify(two.said)}`,
     "## What each machine believed",

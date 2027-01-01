@@ -25,13 +25,13 @@ test("the page tells what each machine believed, who kept running, and all that 
     const four = (machine: string, sold: number[]) => JSON.stringify(Object.fromEntries(["shop", "warehouse", "buyer", "workshop"].map((name) =>
       [name, { machine: name === "buyer" ? "mch_same" : `mch_${machine}_${name}`, believes: { born: `born-${name}`, sold } }])));
     for (const [name, text] of [["pass-1.jsonl", first.join("\n")], ["pass-2.jsonl", second.join("\n")], ["before.json", four("old", [1, 2])], ["after.json", four("new", [1])],
-      ["yes", "undo commit cp_1 eff_2"], ["blame", "eff_2 was the mistake"]] as const) writeFileSync(join(results, "pick", name), `${text}\n`);
+      ["yes", "undo commit cp_1 eff_2"]] as const) writeFileSync(join(results, "pick", name), `${text}\n`);
     writeFileSync(join(results, "bank.jsonl"), `${JSON.stringify({ to: "bank", asked: { order: 2 }, status: 402 })}\n`);
     const page = render(keep(results, "stand-in", 2));
     assert.match(page, /\| warehouse \| `\{"sold":\[1,2\]\}` \| `\{"sold":\[1\]\}` \| yes \| yes \|/);
     assert.match(page, /\| buyer \| .* \| no, it kept running \| yes \|/);
     assert.match(page, /\| bank \| `\{"order":2\}` \| no \(402\) \|/);
-    assert.ok(page.includes("eff_2 was the mistake") && page.includes("tell the warehouse"));
+    assert.ok(page.includes("undo commit cp_1 eff_2") && page.includes("tell the warehouse"));
     // Written twice, it is there once, and what people wrote around it stays.
     const whole = `Ours.\n\n${MARKS[0]}\n${MARKS[1]}\n\nOurs too.\n`;
     assert.equal(put(put(whole, page), page), put(whole, page));
