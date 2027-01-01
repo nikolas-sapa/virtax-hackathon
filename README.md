@@ -114,6 +114,16 @@ Six neighbours each do half of this job:
 
 ## Try it
 
+**One install, on a server with virtax.** The server needs what **the demos** below need — the list is one paragraph down; the virtax API key needs no setting up, the install writes it. Three commands set the gateway up with your routes, in the same `ROUTES` and `SITES` that `infra/up.sh` takes (its header shows the other shapes: credentials, model calls, guesses, a group):
+
+```sh
+git clone https://github.com/nikolas-sapa/virtax-hackathon && cd virtax-hackathon && npm ci --ignore-scripts
+ROUTES='{ pay = { url = "https://api.example.com/pay" } }' SITES=api.example.com infra/up.sh
+source .virtax/env
+```
+
+The repository is also a package whose one command is `undo`: Node runs its TypeScript directly, nothing is compiled, so after `npm ci` the same `npx undo` prints its commands, and `npm link` puts `undo` on the PATH of any machine with node. A copied install would not work — node runs TypeScript outside node_modules only — so the command is linked, not copied. On the server the gateway's socket wants root, and the commands run the way **by hand** below runs them.
+
 **On a Mac or Linux computer** with Node 24 or later (Ubuntu 26.04's own `apt` ships an older one; NodeSource's setup script installs 24: `curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt-get install -y nodejs`). This needs no virtax, and runs our tests, random crashes included:
 
 ```sh
