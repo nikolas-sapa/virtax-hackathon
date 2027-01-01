@@ -1,0 +1,59 @@
+# The spread benchmark: a lie spreads from the shop to N machines, and every machine that could have heard of it goes
+# back, memory included. The numbers come from these runners, not from a Mac, and are committed to docs/bench.
+#   gh workflow run spread-bench.yml -f ns="2 4 8 16"
+name: spread-bench
+on:
+  workflow_dispatch:
+    inputs:
+      ns:
+        description: How many machines hear the lie, separated by spaces
+        default: "2 4 8 16"
+  push:
+    branches: ["feature/**"]
+    paths: [".github/workflows/spread-bench.yml", "killtests/spread-bench.sh", "killtests/bench/*", "killtests/group.sh", "killtests/lib.sh", "killtests/routes.sh"]
+permissions:
+  contents: read
+concurrency:
+  group: spread-bench-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      ns: ${{ steps.set.outputs.ns }}
+    steps:
+      - id: set
+        run: echo "ns=$(echo "${{ inputs.ns || '2 4 8 16' }}" | tr ' ' ',' | tr -cd '0-9,' | jq -Rsc 'split(",") | map(select(length > 0)) | map(tonumber) | unique')" >> "$GITHUB_OUTPUT"
+  bench:
+    needs: plan
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        n: ${{ fromJSON(needs.plan.outputs.ns) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts --omit=dev
+      - name: Install virtax and the gateway with the bench's group
+        env: { BENCH_N: "${{ matrix.n }}" }
+        run: |
+          source killtests/routes.sh spread-bench
+          infra/up.sh
+      - timeout-minutes: 20
+        env: { BENCH_N: "${{ matrix.n }}" }
+        run: |
+          source .virtax/env
+          echo "::add-mask::$VIRTAX_API_KEY"
+          killtests/spread-bench.sh
+      # Also when it passed: the watcher mends what was cut short.
+      - if: always()
+        run: sudo journalctl -u undo-watcher --no-pager || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spread-bench-N${{ matrix.n }}
+          path: .results/spread-bench-N*.json
+          include-hidden-files: true

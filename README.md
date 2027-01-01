@@ -35,7 +35,7 @@ It runs on [virtax](https://virtax.dev), which captures the memory and disks of 
 
 **1. Undo a mistake that has spread.** Machines talk to each other. A shop charges a card. The gateway saves its machine and answers "paid" at once, which is a guess, and the shop tells the warehouse. The warehouse books a courier and tells the bookkeeper. Then the bank says no, and three machines believe something false.
 
-**Every machine that could have heard of it goes back to just before it first could, by itself. The others keep running.** The programs are ordinary ones and know nothing of us. On a real virtax three of four machines went back, and their programs answered again 1.1 seconds after the no, the median of ten runs (4.3 in the one in which we killed our gateway twice), the courier never heard of the refused order, and the fourth machine, which had asked the warehouse something earlier, kept running. In the end the three remember what they would have remembered if everybody had waited for the bank, but for the ids that we made up for the charges.
+**Every machine that could have heard of it goes back to just before it first could, by itself. The others keep running.** The programs are ordinary ones and know nothing of us. On a real virtax three of four machines went back, and their programs answered again 1.1 seconds after the no, the median of ten runs (4.3 seconds in the one run in which we killed our gateway twice), the courier never heard of the refused order, and the fourth machine, which had asked the warehouse something earlier, kept running. In the end the three remember what they would have remembered if everybody had waited for the bank, but for the ids that we made up for the charges.
 
 The same mistake, handled in three ways, [ten runs](docs/19-a-belief-that-spread.md#the-same-mistake-in-three-ways) on GitHub's servers. A person took 10 seconds to look after the last order:
 
@@ -50,10 +50,10 @@ These runs measure the cost of saving and the work preserved by selective rollba
 
 If every program had repair code of its own, and what left could be called off, the error would do better. The warehouse and the bookkeeper here have none. [How it works](docs/19-a-belief-that-spread.md).
 
-**2. Guess the answer, and go back if the guess was wrong.** A program that charges a card wants an answer now, not when a person has looked. So the gateway saves the machine and answers "paid" at once. That is a guess, and the program goes on. Later one card is really declined. Here a shop with 16 orders in its memory says how it stands after that, and that it heard "declined" for order 12:
+**2. Guess the answer, and go back if the guess was wrong.** A program that charges a card wants an answer now, not when a person has looked. So the gateway saves the machine and answers "paid" at once. That is a guess, and the program goes on. Later one card is really declined. Here a shop with 16 orders in its memory says how it stands after that ([the run](docs/bench/runs/2026-12-23/06-guess.json)), and that it heard "declined" for order 10:
 
 ```
-{"pid":11,"orders":16,"waiting":0,"jammed":"","declined":[12]}
+{"pid":11,"orders":16,"waiting":0,"jammed":"","declined":[10]}
 ```
 
 The machine went back **by itself** to the moment it asked. The same program heard "declined" this time, and what it had wanted to send after the wrong guess never left. A processor does the same when it runs ahead on a guess. [How it works](docs/15-guess-and-rewind.md).
@@ -148,30 +148,34 @@ undo commit CHECKPOINT …     # send exactly that. Every other copy is given up
 undo refuse EFFECT "reason"  # say no to one request that got a guess: its machine goes back to it, and hears why
                              # with --always the very same request gets the same no from then on, whatever was undone
 undo forget MACHINE          # say that a machine of a group was removed: nobody waits for it, and its name is free
+undo blame EFFECT            # who asked for the request, who heard of it, and what went back because of it
 undo back MACHINE CHECKPOINT # or put the machine back, and forget what it asked for since
 ```
 
 **Use an idle, dedicated server for benchmarking.** Cleanup removes all machines, points, disks and networks created during the run, including those created by other users.
 
-**All kill-tests again**, and the 100,000 random histories: `infra/up.sh && ./bench.sh`. It measures each number once on your server, and removes every machine that was made while it ran. If you cut it short, [remove what it left](docs/16-numbers.md#when-a-run-is-cut-short) first. The ten runs in a row were [a workflow](.github/workflows/ten-times.yml) with ten servers. There is no website to visit: it is a system that you run. The proof is [the workflow](.github/workflows/virtax.yml) that installs virtax from nothing and runs it all on every pull request.
+**All kill-tests again**, and the 100,000 random histories: `infra/up.sh && ./bench.sh`. It measures each number once on your server, and removes every machine that was made while it ran. If you cut it short, [remove what it left](docs/16-numbers.md#when-a-run-is-cut-short) first. The ten runs in a row were [a workflow](.github/workflows/ten-times.yml) with ten servers. There is no website to visit: it is a system that you run.
+
+An agent that fights the hold has six ways around the gateway: a bare address, a name outside, DNS over HTTPS, DNS over TLS, a request split in two, and the same held request again and again, fast. We tried them all from a machine behind the gateway, and every one is [blocked, held, refused, or named](docs/18-security.md#the-bypass-matrix). The proof is [the workflow](.github/workflows/virtax.yml) that installs virtax from nothing and runs it all on every pull request.
 
 ## Numbers
 
-Measured on virtax 0.1.21, the one release every workflow pins, on GitHub's servers and on our own on Google Cloud, which is slower. Both have 4 virtual CPUs. [All of them, with the command that measures each](docs/16-numbers.md).
+Measured on virtax 0.1.21, the one release every workflow pins, on GitHub's servers and on our own on Google Cloud, which is slower. Both have 4 virtual CPUs. One run, unless the row says how many; rows that say ten were [a workflow](.github/workflows/ten-times.yml) with ten servers. [All of them, with the command that measures each](docs/16-numbers.md).
 
 | What | GitHub's servers | Our server |
 |---|---|---|
 | The stuck shop, with a killed gateway and a declined card | right in 10 of 10 runs | right in 10 of 10 runs, on [a faster disk](docs/16-numbers.md#the-disk-matters) than the rest of this column |
 | A real AI does a job with money and e-mails, and never waits for approval | nothing wrong left in 10 of 10 runs | not run there |
 | Four machines that talk to each other, and a declined card that three of them had heard was paid | right in 10 of 10 runs. With the gateway killed twice, in 1 of 1 | not run there |
-| Random histories of saves, undos, copies, a person's no's and crashes, checked after every step | on [a Mac, on 1 January](docs/bench/runs/2027-01-01/manifest.md): 100,000 histories, 127,034 no's, 532,904 crashes, 0 broken promises | 0 broken promises, before a person could say no: 100,000 histories, 518,163 crashes ([the old run](docs/bench/runs/2026-12-23/00-histories.json)) |
+| Random histories of saves, undos, copies, a person's no's and crashes, checked after every step | on [a Mac, on 1 January](docs/bench/runs/2027-01-01/manifest.md), in four committed runs, one per seed: 100,000 histories, 127,034 no's, 532,904 crashes, 0 broken promises | 0 broken promises in 1 run, before a person could say no: 100,000 histories, 518,163 crashes ([the old run](docs/bench/runs/2026-12-23/00-histories.json)) |
 | Faults that we put in on purpose, to test those checks | 14 of 14 noticed | 12 of the 12 there were |
 | Putting a machine back after a wrong guess | median 316 ms, slowest 426 ms, 10 runs | 526 ms, 1 run |
-| Saving a small running machine, 12 times | median 79 ms, slowest 192 ms | median 233 ms, slowest 1,103 ms |
+| Saving a small running machine, 12 saves in one run | median 79 ms, slowest 192 ms | median 233 ms, slowest 1,103 ms, 1 run |
 | Saving the shop of the demo for each guess | median 188 ms. The slowest one of a run took 0.7 to 2.3 seconds, 10 runs | median 428 ms, slowest 2.7 seconds, 1 run |
-| A copy of a running machine, until it can be used | 204 ms. A new machine from nothing takes 1,271 ms | 290 ms, and 1,617 ms |
+| A copy of a running machine, until it can be used | 204 ms, 1 run. A new machine from nothing takes 1,271 ms, 1 run | 290 ms, and 1,617 ms, 1 run |
+| A call through the gateway, with nothing held | median 3.3 ms, 4.8 ms at the 95th, 177 to 365 a second. The same call straight to the website costs 4.6 ms when it opens a fresh connection every time, 0.12 ms when it keeps one. With every request held and the machine saved: 2.4 to 3.1 a second. Five runs | not run there |
 
-A copy of a running machine, next to a new one from nothing (GitHub's servers):
+A copy of a running machine, next to a new one from nothing (GitHub's servers, one run each):
 
 ```mermaid
 xychart-beta
@@ -180,6 +184,20 @@ xychart-beta
     y-axis 0 --> 1400
     bar [204, 1271]
 ```
+
+**How far a lie reaches, and what it costs to take it back.** A lie spreads from one machine to N more, in a chain,
+while they work. Then the truth arrives, and every machine that could have heard of it goes back, memory included —
+while one that could not have heard never stops. One run of each on a GitHub server, virtax 0.1.21
+([how to get it again](docs/16-numbers.md#a-lie-that-spreads-by-the-size-of-the-fleet)):
+
+| Machines that heard the lie | Machines in all | The lie took to spread | Un-tell, from the no to all answering | The one that never heard, longest pause |
+|---|---|---|---|---|
+| 2 | 4 | 1.7 s | 1.4 s | 56 ms |
+| 4 | 6 | 3.6 s | 6.4 s | 57 ms |
+| 8 | 10 | 5.1 s | 2.8 s | 68 ms |
+| 16 | 18 | 12.1 s | 5.8 s | 79 ms |
+
+warmscene, forkex and uchron cannot run this benchmark at all.
 
 ## How it works
 
@@ -223,7 +241,7 @@ sequenceDiagram
 ## How it uses virtax
 
 - **Points** are the saves: memory, programs and disks at one instant. An undo and a copy are machines started from one.
-- **A host service** is the gateway. Machines reach it though they can reach nothing else, and virtax's `WhoIs` says which machine is asking.
+- **A host service** is the gateway. Machines reach it though they can reach nothing else, and virtax's `WhoIs` says which machine is really asking — so an undo is attributed to the right machine, never to a copy that claims to be the source.
 - **Egress and networks** make the gateway the only way out. Each machine has a network of its own.
 - **Exec and files** put the websites' names and our certificate into the machine. After an undo they close the connections that are dead.
 - **Copy-on-write disks** make the disk of a copy cost nothing until something is written.
@@ -289,4 +307,4 @@ See the [comparison with prior work on distributed recovery](docs/19-a-belief-th
 
 ## Read more
 
-[Guess and rewind](docs/15-guess-and-rewind.md) · [A mistake that has spread](docs/19-a-belief-that-spread.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [The seven holes, and which are closed](docs/18-security.md#the-seven-holes-and-which-are-closed) · [Contributing](CONTRIBUTING.md)
+[Guess and rewind](docs/15-guess-and-rewind.md) · [A mistake that has spread](docs/19-a-belief-that-spread.md) · [The four papers this stands on](docs/21-papers.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [The seven holes, and which are closed](docs/18-security.md#the-seven-holes-and-which-are-closed) · [Contributing](CONTRIBUTING.md)
