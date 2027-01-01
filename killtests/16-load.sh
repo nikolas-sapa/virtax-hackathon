@@ -30,11 +30,13 @@ for _ in $(seq 50); do curl -s -m 1 -o /dev/null http://127.0.0.1:9300/ && break
 machine=$(undo start load "$(infra/image.sh library/python:3.13)" -- sleep infinity)
 vx machine fs write "$machine" /tmp/load.py <killtests/load-client.py >/dev/null
 
-say "the same loop on the server itself, over HTTPS: the baseline"
+say "the same loop on the server itself, over HTTPS: the baseline, a fresh connection each time and one kept"
 # The stand-in's own certificate: it is ours, so the loop on the server does not check it. In the machine the
 # gateway's certificate is the one the machine trusts, and needs no such thing.
 plain() { UNVERIFIED=1 python3 killtests/load-client.py https://127.0.0.1:9443/v1/charges "$N"; }
+plain_kept() { UNVERIFIED=1 KEEP=1 python3 killtests/load-client.py https://127.0.0.1:9443/v1/charges "$N"; }
 for _ in $(seq "$ROUNDS"); do plain "$N"; done | tee "$RESULTS/plain.jsonl"
+for _ in $(seq "$ROUNDS"); do plain_kept "$N"; done | tee "$RESULTS/plain-kept.jsonl"
 
 say "in a machine of ours, through the gateway, which asks the true website at once and holds nothing"
 for _ in $(seq "$ROUNDS"); do
@@ -76,29 +78,37 @@ for _ in $(seq "$ROUNDS_FORKS"); do
 done
 
 plain_stats=$(jq -s '{rounds: length, req_per_s: (map(.req_per_s) | sort), median_ms: (map(.median_ms) | sort), p95_ms: (map(.p95_ms) | sort), failed: (map(.failed) | add)}' "$RESULTS/plain.jsonl")
+plain_kept_stats=$(jq -s '{rounds: length, req_per_s: (map(.req_per_s) | sort), median_ms: (map(.median_ms) | sort), p95_ms: (map(.p95_ms) | sort), failed: (map(.failed) | add)}' "$RESULTS/plain-kept.jsonl")
 pass_stats=$(jq -s '{rounds: length, req_per_s: (map(.req_per_s) | sort), median_ms: (map(.median_ms) | sort), p95_ms: (map(.p95_ms) | sort), failed: (map(.failed) | add)}' "$RESULTS/pass.jsonl")
 held_stats=$(jq '{requests, failed, req_per_s, median_ms, p95_ms, slowest_ms}' "$RESULTS/held.json")
 captures_per_s=$(printf '%s\n' "${captures_ms[@]}" | jq -s '{runs: length, each_ms: sort, captures_per_s: ((1000 / .[length / 2 | floor]) * 100 | round / 100)}')
 forks_stats=$(jq -s '{runs: length, forks: (map(.forks) | add), forks_per_s: (map(.forks_per_s) | sort), ms: (map(.ms) | sort)}' "$RESULTS/forks.jsonl")
 
-# What one request costs in the gateway's door: the medians of the pass-through rounds against the plain ones.
+# What one request costs in the gateway's door: the medians of the pass-through rounds against the plain ones,
+# against a fresh connection each time and against one kept.
 overhead=$(jq -n \
     --argjson plain "$(jq -s 'map(.median_ms) | add / length' "$RESULTS/plain.jsonl")" \
     --argjson pass "$(jq -s 'map(.median_ms) | add / length' "$RESULTS/pass.jsonl")" \
     --argjson plain95 "$(jq -s 'map(.p95_ms) | add / length' "$RESULTS/plain.jsonl")" \
     --argjson pass95 "$(jq -s 'map(.p95_ms) | add / length' "$RESULTS/pass.jsonl")" \
-    '{median_ms: (($pass - $plain) * 100 | round / 100), p95_ms: (($pass95 - $plain95) * 100 | round / 100)}')
+    --argjson kept "$(jq -s 'map(.median_ms) | add / length' "$RESULTS/plain-kept.jsonl")" \
+    --argjson kept95 "$(jq -s 'map(.p95_ms) | add / length' "$RESULTS/plain-kept.jsonl")" \
+    '{median_ms_against_a_fresh_connection: (($pass - $plain) * 100 | round / 100),
+      p95_ms_against_a_fresh_connection: (($pass95 - $plain95) * 100 | round / 100),
+      median_ms_against_a_kept_connection: (($pass - $kept) * 100 | round / 100),
+      p95_ms_against_a_kept_connection: (($pass95 - $kept95) * 100 | round / 100)}')
 
 holds "the plain loop heard an answer to every request" test "$(jq .failed <<<"$plain_stats")" = 0
+holds "the kept-connection loop heard an answer to every request" test "$(jq .failed <<<"$plain_kept_stats")" = 0
 holds "the pass-through loop heard an answer to every request" test "$(jq .failed <<<"$pass_stats")" = 0
 holds "the held loop heard a guess to every request" test "$held_failed" = 0
 holds "the guesses were answered, not held for ever" test "$(jq '.req_per_s > 0' <<<"$held_stats")" = true
 holds "a capture took less than ten seconds under load" test "$(printf '%s\n' "${captures_ms[@]}" | sort -n | tail -1)" -lt 10000
 holds "a fork took less than ten seconds" test "$(jq '.ms | max' <<<"$forks_stats")" -lt "$((10000 * NFORKS))"
 
-finish "$(jq -n --argjson plain "$plain_stats" --argjson pass "$pass_stats" --argjson held "$held_stats" \
+finish "$(jq -n --argjson plain "$plain_stats" --argjson plain_kept "$plain_kept_stats" --argjson pass "$pass_stats" --argjson held "$held_stats" \
     --argjson captures_per_s "$captures_per_s" --argjson forks_per_point "$forks_stats" --argjson overhead "$overhead" \
     --argjson n "$N" --argjson nheld "$NHELD" --argjson ncaptures "$NCAPTURES" --argjson nforks "$NFORKS" \
     '{requests_per_round:$n, held_requests_per_round:$nheld, captures:$ncaptures, forks_per_round:$nforks,
-      plain:$plain, through_gateway_pass_through:$pass, through_gateway_held_and_guessed:$held,
+      plain:$plain, plain_one_connection_kept:$plain_kept, through_gateway_pass_through:$pass, through_gateway_held_and_guessed:$held,
       captures_under_load:$captures_per_s, forks_from_one_point:$forks_per_point, overhead_of_the_gateway:$overhead}')"
