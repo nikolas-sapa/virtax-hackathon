@@ -264,8 +264,8 @@ def journal(to: str, key: str) -> None:
     """Tells the journal, a host service outside every machine, that this machine is talking to `to` (docs/19). It is
     told once for a call, after the gateway has taken it: what never reached the gateway is nobody's contact. It is
     told and forgotten, in a thread of its own: a journal that could hold a call up, or change what a program hears,
-    would be part of the story it is meant to check. So its failures are silence, and a line that is missing is for
-    the journal's own readers to miss — never for the program to wait for."""
+    would be part of the story it is meant to check. So a call that fails is said here, in this log, and nothing more:
+    the line is lost, and the journal's readers are the ones who miss it."""
     if JOURNAL is None:
         return
     host, _, port = JOURNAL.rpartition(":")
@@ -275,11 +275,14 @@ def journal(to: str, key: str) -> None:
             try:
                 connection.request("POST", "/contacts", body=json.dumps({"as": ME, "to": to, "key": key}),
                                    headers={"Content-Type": "application/json"})
-                connection.getresponse().read()
+                said = connection.getresponse()
+                said.read()
+                if said.status != 202:
+                    print(f"the journal refused the word about {to}: {said.status} {said.read()[:200]!r}", file=sys.stderr, flush=True)
             finally:
                 connection.close()
-        except (OSError, ValueError):
-            pass
+        except (OSError, ValueError) as error:
+            print(f"the journal at {JOURNAL} could not be told about {to}: {error!r}", file=sys.stderr, flush=True)
     threading.Thread(target=tell, daemon=True).start()
 
 

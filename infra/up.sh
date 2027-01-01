@@ -102,6 +102,24 @@ journal_ok || {
     exit 1
 }
 echo "up: the journal listens on $JOURNAL and keeps what it is told"
+# And a machine must reach it, for it is machines that tell it. The same check that the gateway gets, below.
+echo "up: a small machine asks the journal"
+reach="reach-journal-$$"
+machine=$(sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY "$(command -v node)" src/cli.ts start "$reach" "$(infra/image.sh library/busybox:1.37)" -- sleep infinity)
+vx machine exec --no-terminal "$machine" -- sh -c "wget -q -O /tmp/said http://$JOURNAL/contacts; echo \$? >/tmp/wget.exit" >/dev/null
+got=$(vx machine exec --no-terminal "$machine" -- cat /tmp/wget.exit)
+answer=$(vx machine exec --no-terminal "$machine" -- cat /tmp/said 2>/dev/null || true)
+tidy() { vx machine stop "$machine" --force --wait >/dev/null 2>&1 || true; vx machine remove "$machine" --disks all >/dev/null 2>&1 || true; }
+if [ "$got" = 0 ] && jq -e 'type == "array"' >/dev/null 2>&1 <<<"$answer"; then
+    echo "up: a machine reaches the journal"
+    tidy
+else
+    echo "up: a machine could not reach the journal: wget said $got, the journal said: $answer" >&2
+    sudo cat /var/lib/virtax/services/host/undo-journal/log 2>/dev/null || true
+    uname -r >&2; ip -br address >&2
+    tidy
+    exit 1
+fi
 
 echo "up: waiting for the gateway"
 # With other settings than before, another gateway takes the place of the one that runs, and only the new one will do.

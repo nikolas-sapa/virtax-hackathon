@@ -94,6 +94,10 @@ say "the journal, the second book, says the same"
 # talked to the warehouse before that, and is not among them; the three that went back are.
 sudo cp /var/lib/virtax/services/host/undo-journal/data/contacts.jsonl "$RESULTS/contacts.jsonl" 2>/dev/null || true
 sudo chown "$(id -u)" "$RESULTS/contacts.jsonl" 2>/dev/null || true
+# What the second book has, and what was said on the way to it: the journal's own log, and a relay's. A line that is
+# missing is silence, so before the checks are read, the silence is made loud.
+sudo cat /var/lib/virtax/services/host/undo-journal/log 2>/dev/null | tail -n 10 || true
+inside "${now[shop]}" 'tail -n 5 /tmp/undo-relay.log' 2>/dev/null || true
 journal() { node "$(dirname "$0")/contact-journal.ts" "$1" "$RESULTS/contacts.jsonl" "${@:2}"; }
 heard_of=$(journal heard "${host[shop]}" "$began")
 check "from the journal alone: who could have heard of the shop since the orders began" \

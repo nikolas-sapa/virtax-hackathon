@@ -72,7 +72,10 @@ export function journalDoor(whoIs: (address: string) => Promise<string | undefin
       return reply(response, 403, { error: "not-a-machine", message: "only a machine of this worker journals here" });
     }
     const contact: Contact = { machine, as: said.as, to: said.to, key: said.key, at: Date.now() };
-    if (!readContacts(file).some((kept) => same(kept, contact))) keep(contact);
+    if (!readContacts(file).some((kept) => same(kept, contact))) {
+      keep(contact);
+      console.error(`the journal heard of a contact: ${JSON.stringify(contact)}`);
+    }
     reply(response, 202, {});
   };
 }
