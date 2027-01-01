@@ -35,7 +35,7 @@ It runs on [virtax](https://virtax.dev), which captures the memory and disks of 
 
 **1. Undo a mistake that has spread.** Machines talk to each other. A shop charges a card. The gateway saves its machine and answers "paid" at once, which is a guess, and the shop tells the warehouse. The warehouse books a courier and tells the bookkeeper. Then the bank says no, and three machines believe something false.
 
-**Every machine that could have heard of it goes back to just before it first could, by itself. The others keep running.** The programs are ordinary ones and know nothing of us. On a real virtax three of four machines went back, and their programs answered again 1.1 seconds after the no, the median of ten runs (4.3 in the one in which we killed our gateway twice), the courier never heard of the refused order, and the fourth machine, which had asked the warehouse something earlier, kept running. In the end the three remember what they would have remembered if everybody had waited for the bank, but for the ids that we made up for the charges.
+**Every machine that could have heard of it goes back to just before it first could, by itself. The others keep running.** The programs are ordinary ones and know nothing of us. On a real virtax three of four machines went back, and their programs answered again 1.1 seconds after the no, the median of ten runs (4.3 seconds in the one run in which we killed our gateway twice), the courier never heard of the refused order, and the fourth machine, which had asked the warehouse something earlier, kept running. In the end the three remember what they would have remembered if everybody had waited for the bank, but for the ids that we made up for the charges.
 
 The same mistake, handled in three ways, [ten runs](docs/19-a-belief-that-spread.md#the-same-mistake-in-three-ways) on GitHub's servers. A person took 10 seconds to look after the last order:
 
@@ -159,22 +159,22 @@ An agent that fights the hold has six ways around the gateway: a bare address, a
 
 ## Numbers
 
-Measured on virtax 0.1.21, the one release every workflow pins, on GitHub's servers and on our own on Google Cloud, which is slower. Both have 4 virtual CPUs. [All of them, with the command that measures each](docs/16-numbers.md).
+Measured on virtax 0.1.21, the one release every workflow pins, on GitHub's servers and on our own on Google Cloud, which is slower. Both have 4 virtual CPUs. One run, unless the row says how many; rows that say ten were [a workflow](.github/workflows/ten-times.yml) with ten servers. [All of them, with the command that measures each](docs/16-numbers.md).
 
 | What | GitHub's servers | Our server |
 |---|---|---|
 | The stuck shop, with a killed gateway and a declined card | right in 10 of 10 runs | right in 10 of 10 runs, on [a faster disk](docs/16-numbers.md#the-disk-matters) than the rest of this column |
 | A real AI does a job with money and e-mails, and never waits for approval | nothing wrong left in 10 of 10 runs | not run there |
 | Four machines that talk to each other, and a declined card that three of them had heard was paid | right in 10 of 10 runs. With the gateway killed twice, in 1 of 1 | not run there |
-| Random histories of saves, undos, copies, a person's no's and crashes, checked after every step | on [a Mac, on 1 January](docs/bench/runs/2027-01-01/manifest.md): 100,000 histories, 127,034 no's, 532,904 crashes, 0 broken promises | 0 broken promises, before a person could say no: 100,000 histories, 518,163 crashes ([the old run](docs/bench/runs/2026-12-23/00-histories.json)) |
+| Random histories of saves, undos, copies, a person's no's and crashes, checked after every step | on [a Mac, on 1 January](docs/bench/runs/2027-01-01/manifest.md), in four committed runs, one per seed: 100,000 histories, 127,034 no's, 532,904 crashes, 0 broken promises | 0 broken promises in 1 run, before a person could say no: 100,000 histories, 518,163 crashes ([the old run](docs/bench/runs/2026-12-23/00-histories.json)) |
 | Faults that we put in on purpose, to test those checks | 14 of 14 noticed | 12 of the 12 there were |
 | Putting a machine back after a wrong guess | median 316 ms, slowest 426 ms, 10 runs | 526 ms, 1 run |
-| Saving a small running machine, 12 times | median 79 ms, slowest 192 ms | median 233 ms, slowest 1,103 ms |
+| Saving a small running machine, 12 saves in one run | median 79 ms, slowest 192 ms | median 233 ms, slowest 1,103 ms, 1 run |
 | Saving the shop of the demo for each guess | median 188 ms. The slowest one of a run took 0.7 to 2.3 seconds, 10 runs | median 428 ms, slowest 2.7 seconds, 1 run |
-| A copy of a running machine, until it can be used | 204 ms. A new machine from nothing takes 1,271 ms | 290 ms, and 1,617 ms |
+| A copy of a running machine, until it can be used | 204 ms, 1 run. A new machine from nothing takes 1,271 ms, 1 run | 290 ms, and 1,617 ms, 1 run |
 | A call through the gateway, with nothing held | median 3.3 ms, 4.8 ms at the 95th, 177 to 365 a second. The same call straight to the website costs 4.6 ms when it opens a fresh connection every time, 0.12 ms when it keeps one. With every request held and the machine saved: 2.4 to 3.1 a second. Five runs | not run there |
 
-A copy of a running machine, next to a new one from nothing (GitHub's servers):
+A copy of a running machine, next to a new one from nothing (GitHub's servers, one run each):
 
 ```mermaid
 xychart-beta
