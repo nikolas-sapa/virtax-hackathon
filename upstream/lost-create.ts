@@ -66,6 +66,7 @@ for (const [kind, { make, all, remove }] of Object.entries(kinds)) {
     let asked = 0, found = 0, twice = 0;
     for (let time = 0; time < TIMES; time++) {
       const name = `lost-${randomUUID()}`;
+      await all(name); // the connection is there, so what comes next on it is the create, and not a greeting
       way = how;
       const code = await make(name).then(() => "it came", (error: unknown) => (error instanceof VirtaxError ? `${error.failure.class}, ${error.failure.code}` : String(error)));
       codes[code] = (codes[code] ?? 0) + 1;
