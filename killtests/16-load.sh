@@ -11,6 +11,7 @@
 # Then: how many forks a point gives a second. Every number says the hardware it was measured on.
 TEST=16-load
 source "$(dirname "$0")/lib.sh"
+undo() { timeout "$(limit "$1")" sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY "$(command -v node)" src/cli.ts "$@"; }
 ROUNDS=${ROUNDS:-3}
 N=${N:-200}           # requests a round, plain and pass-through
 NHELD=${NHELD:-60}    # requests a round, held and guessed: each one saves the machine, so this is the slower one
