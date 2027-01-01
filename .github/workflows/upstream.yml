@@ -1,0 +1,42 @@
+# What we report to the makers of virtax, shown on a real one: the version that we use, and the newest when we wrote it.
+name: upstream
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feature/**"]
+    paths: ["upstream/**", ".github/workflows/upstream.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: upstream-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lost-create:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        virtax: ["0.1.21", "0.1.30"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      # The SDK of the same version as the cluster. Only here: what we use is in package.json.
+      - run: npm install --no-save --ignore-scripts "virtax@${{ matrix.virtax }}"
+      - run: infra/virtax-up.sh
+        env: { VIRTAX_VERSION: "${{ matrix.virtax }}" }
+      - name: A create whose answer is lost
+        timeout-minutes: 6
+        run: |
+          source .virtax/env
+          echo "::add-mask::$VIRTAX_API_KEY"
+          mkdir -p .results
+          upstream/lost-create.sh | tee ".results/lost-create-${{ matrix.virtax }}.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lost-create-${{ matrix.virtax }}
+          path: .results/lost-create-*.json
+          include-hidden-files: true
