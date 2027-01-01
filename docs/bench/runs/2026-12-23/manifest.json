@@ -1,0 +1,29 @@
+{
+  "run": "2026-12-23",
+  "committed_in": "a84b521eedbb42232d405e5fb36efc37fef79d5e",
+  "parts": [
+    {
+      "what": "the full bench: the random histories and every kill-test, one after the other, written by bench.sh (docs/bench/README.md is its report)",
+      "at": "2026-12-23, ended 22:12:57 UTC",
+      "machine": {
+        "cpu": "Intel(R) Xeon(R) CPU @ 2.80GHz",
+        "cpus": 4,
+        "kernel": "7.0.0-1022-gcp",
+        "virtualization": "google"
+      },
+      "virtax": "0.1.19",
+      "command": "infra/up.sh && ./bench.sh"
+    }
+  ],
+  "note": "the raw line per seed was not kept in this run: its totals stand on themselves alone, and the verifier says so where it checks them",
+  "digests": {
+    "00-histories.json": "840864feefe0a8c4f3e9fd275d64e3508554efc1538a5ff2838a00e6c1a7228e",
+    "01-platform.json": "fd1bc7d30d8ec8a57765d8b48e6bcce52dc8d3ef2a5f51430407e8804725a22a",
+    "02-session.json": "5ebee9a2d169306b929b27f3f78288f912f5561b8e4121f85c14e7b4281a10ec",
+    "03-outbox.json": "1e3df3c30a6f87337a3a58465938cec8b7cfdf5d7e9b3aca0ed41e4a111c6ede",
+    "04-three-copies.json": "eb3f41ac7686ad22242196397ba437f742c85a2c0b713b583901798c754fbc8a",
+    "05-normal-programs.json": "a1b43eca3398717e9c30179ad9f7865704a653c357a546f6db63eed858cfd199",
+    "06-guess.json": "cd6e3e5469e22a9d82181a1b0dc4cdf213283efb47f436d78cc02582e14a67c4",
+    "09-declined.json": "b8f50a44daf5bf05c0789b85421d833e8f70b7bb3d50f32bb3dae5e3c9fec400"
+  }
+}

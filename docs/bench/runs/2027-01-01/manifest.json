@@ -1,0 +1,62 @@
+{
+  "run": "2027-01-01",
+  "committed_in": "4c5bd7b520a1f11132bdbf362be6cd99967503b2",
+  "parts": [
+    {
+      "what": "the fuzz dose: 100,000 random histories and 72,000 of a group, from test/histories.test.ts and test/group.test.ts. No virtax: neither test needs a server.",
+      "at": "2027-01-01, 12:01 to 12:08 UTC",
+      "machine": {
+        "cpu": "Apple M3",
+        "cpus": 8,
+        "os": "macOS 27.0.1",
+        "virtualization": "none",
+        "node": "v26.11.1"
+      },
+      "virtax": null,
+      "command": [
+        "HISTORIES=25000 SEED=1000000 node --test --test-reporter=tap test/histories.test.ts",
+        "HISTORIES=25000 SEED=2000000 node --test --test-reporter=tap test/histories.test.ts",
+        "HISTORIES=25000 SEED=3000000 node --test --test-reporter=tap test/histories.test.ts",
+        "HISTORIES=25000 SEED=4000000 node --test --test-reporter=tap test/histories.test.ts",
+        "HISTORIES=18000 SEED=1000000 node --test --test-reporter=tap test/group.test.ts",
+        "HISTORIES=18000 SEED=2000000 node --test --test-reporter=tap test/group.test.ts",
+        "HISTORIES=18000 SEED=3000000 node --test --test-reporter=tap test/group.test.ts",
+        "HISTORIES=18000 SEED=4000000 node --test --test-reporter=tap test/group.test.ts"
+      ],
+      "seeds": [
+        1000000,
+        2000000,
+        3000000,
+        4000000
+      ]
+    },
+    {
+      "what": "killtests/19-bypass.sh on a real virtax: the review of the commit the test made (what the journal held), and what the stand-in site had heard when the review was taken (empty then; the commit came after). The run is the one of pull request #174.",
+      "machine": "not recorded in these files; the run was on the project's server",
+      "virtax": "not recorded in these files"
+    }
+  ],
+  "digests": {
+    "00-histories.json": "1d5ad872232d7a493d30b7cdfeb2712a0651b72e3b9b670f011b6f8b4cf62b6f",
+    "19-bypass-world.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "19-bypass.json": "2c12e51189604f931ebed6e41d92c2a155f46bea5adfbddd0ad7c297a0ea01e4",
+    "group-histories.json": "ab2d1dde8aac0d8b91e0b080064fd5d7cf23b04ce12d95f2d9b0380d0bac4a74",
+    "manifest.md": "11c224c707f13d90ba8ec97b5743c4648f7200f2c4f1e265f72cd3fbfb8b7579",
+    "tap-1000000.txt": "8346e19765bc62e202424ac9a66e977a3ce673fb16d914bd30417e70d24300c3",
+    "tap-2000000.txt": "4009d5756b2f1a3b001e194cd99ef5165fecd1d0b9e009b2e651fa2907dcfda5",
+    "tap-3000000.txt": "a9ffa734689b6af4a25e72384b47969ee11f488237a0b03326f8e71c8af806b2",
+    "tap-4000000.txt": "02b62f40e34501e4b8986944f8740a2e2fcd77e53661b8595f215ecbf306636b",
+    "raw/seed-1000000.json": "4d95538720245ee26ad8df2c5c8b880e70ed7156e2c28b91594af1ad525f7289",
+    "raw/seed-2000000.json": "b8707e2f4a0f85455b5a6d25237694d2090ecd9c8abceebef54aa3845b7e47c8",
+    "raw/seed-3000000.json": "d68d992688a6c73a4814d028b5ce7da9f5a5d9c8a2a8e9c9c492cff77bbbbe92",
+    "raw/seed-4000000.json": "f2ac7b569bcc80c327b18fe636f7f5c57a0f160e6f1cd968127649fd415b5ef9",
+    "raw/group/seed-1000000.json": "13f0bd5ea7b431ef297cae1e57a0cc2f0183ed730ca1e5e408fbc0acbc765604",
+    "raw/group/seed-2000000.json": "2be790890751a57ffec5cf1460903315edbdd61ec2ae6b06c11a9f1197152e9d",
+    "raw/group/seed-3000000.json": "5359d8245b01c32f75c0d364e92d3955bfe8f621328be66ba3244500b6b5e126",
+    "raw/group/seed-4000000.json": "8a0c6fda8586e56eed3efc3c2bcd5a6431f69c33383fd54f620572fcf853b649",
+    "raw/group/tap-1000000.txt": "245814d725acfd1be20df2ee043755c340f6275a6a18d0d45cb506e00e49fbcb",
+    "raw/group/tap-2000000.txt": "15a0b261c69dd7f6be328041a1cf09d89314047ea813b24758de781565ed2e91",
+    "raw/group/tap-3000000.txt": "3bac4b05199297cf1db3c4bba8cb5c20a2f55c1aae91f58ae215923eb895b05b",
+    "raw/group/tap-4000000.txt": "1079e67211ff65f01fd97c466b1308d53fb2ccbb631f9c8ad4f377dc77b8100d"
+  }
+}

@@ -1,0 +1,43 @@
+# The committed evidence, made again from nothing (#130). Both jobs need no virtax and no server: the
+# folders under docs/bench/runs are re-read by the independent verifier (killtests/verify-evidence.ts),
+# and the 100,000-headline dose is run again from the seeds its manifest names — what comes out must be,
+# number for number, what was committed (killtests/replay-dose.sh). A number that cannot be made again
+# is not a result; it is a memory of a run someone made by hand once.
+name: evidence
+on:
+  workflow_dispatch:
+  schedule:
+    # Every Monday, after histories.yml's own dose of the same seeds at 03:00.
+    - cron: "30 4 * * 1"
+  push:
+    branches: ["feature/**"]
+    paths: ["docs/bench/runs/**", "killtests/verify-evidence.ts", "killtests/replay-dose.sh", "test/histories.test.ts", "test/group.test.ts", "package.json", ".github/workflows/evidence.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: evidence-${{ github.event.schedule || github.ref }}
+  cancel-in-progress: true
+jobs:
+  # The folders as they are: every total the sum of its raw lines, every file the digest its manifest
+  # names. This is also `npm run replay`, which runs with the tests on every pull request.
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm run replay
+  # The dose again, from the seeds alone, against what was committed. A few minutes of one runner; no
+  # network but npm's own.
+  dose:
+    needs: replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: killtests/replay-dose.sh docs/bench/runs/2027-01-01

@@ -6,8 +6,9 @@
 // changed without the folder falling apart here.
 //
 // Usage: node killtests/verify-evidence.ts <run folder> [more folders...]
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { basename, join } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { basename, join, relative } from "node:path";
 
 /** Where the raw lines of each committed result sit, and the fields of a raw line that total into it. */
 const SOURCES: Record<string, { raw: string; sums: readonly (readonly [raw: string, out: string])[] }> = {
@@ -87,6 +88,52 @@ function checkResult(folder: string, name: string): void {
   }
 }
 
+// The manifest.json of a folder (#130): what ran, where, with what, and the digest of every file beside
+// itself. A receipt that travels with the evidence, so that no file can be changed — here or anywhere —
+// without the folder saying so. It cannot prove the run happened either; it proves the folder is the
+// folder that was committed, and says in one place what made it.
+function checkManifest(folder: string): void {
+  const before = failures;
+  const file = join(folder, "manifest.json");
+  if (!existsSync(file)) {
+    blame("manifest.json", "there is none: what made this folder, and the digest of every file in it, are written nowhere");
+    return;
+  }
+  let manifest: { committed_in?: unknown; digests?: unknown };
+  try {
+    manifest = JSON.parse(readFileSync(file, "utf8")) as typeof manifest;
+  } catch (error) {
+    blame("manifest.json", `does not parse: ${error instanceof Error ? error.message : String(error)}`);
+    return;
+  }
+  if (typeof manifest.committed_in !== "string" || !/^[0-9a-f]{40}$/.test(manifest.committed_in))
+    blame("manifest.json", "does not name, as a commit's own 40 characters, the commit that keeps it");
+  const digests = (manifest.digests ?? {}) as Record<string, string>;
+  const files: string[] = [];
+  const walk = (at: string): void => {
+    for (const each of readdirSync(at).map((name) => join(at, name))) {
+      if (statSync(each).isDirectory()) walk(each);
+      else files.push(relative(folder, each));
+    }
+  };
+  walk(folder);
+  const seen = new Set<string>();
+  for (const rel of files.sort()) {
+    if (rel === "manifest.json") continue; // it carries the digests; it cannot carry its own
+    seen.add(rel);
+    const said = digests[rel];
+    if (said === undefined) {
+      blame("manifest.json", `says nothing of ${rel}`);
+      continue;
+    }
+    const actual = createHash("sha256").update(readFileSync(join(folder, rel))).digest("hex");
+    if (actual !== said) blame("manifest.json", `${rel}: its digest is ${actual}, not the ${said} written down`);
+  }
+  for (const rel of Object.keys(digests).sort())
+    if (!seen.has(rel)) blame("manifest.json", `names ${rel}, and there is no such file`);
+  if (failures === before) say(`manifest.json: ${Object.keys(digests).length} files, every digest agrees`);
+}
+
 function checkFolder(folder: string): void {
   if (!existsSync(folder)) {
     blame(folder, "there is no such folder");
@@ -96,7 +143,7 @@ function checkFolder(folder: string): void {
   // The date in the name must hold for everything in the folder.
   const day = basename(folder);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) blame(folder, "is not named for a date");
-  for (const name of readdirSync(folder).filter((each) => each.endsWith(".json"))) {
+  for (const name of readdirSync(folder).filter((each) => each.endsWith(".json") && each !== "manifest.json")) {
     const at = (JSON.parse(readFileSync(join(folder, name), "utf8")) as { at?: string }).at;
     if (at !== undefined && !at.startsWith(day)) blame(name, `is dated ${at}, outside ${day}`);
   }
@@ -106,7 +153,8 @@ function checkFolder(folder: string): void {
     if (!text.includes("# fail 0")) blame(name, "does not say # fail 0");
     if (/^not ok /m.test(text)) blame(name, "has a test that failed");
   }
-  for (const name of readdirSync(folder).filter((each) => each.endsWith(".json"))) checkResult(folder, name);
+  for (const name of readdirSync(folder).filter((each) => each.endsWith(".json") && each !== "manifest.json")) checkResult(folder, name);
+  checkManifest(folder);
 }
 
 let ran = false;
