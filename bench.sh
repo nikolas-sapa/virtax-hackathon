@@ -21,6 +21,11 @@ RUN=${RUN:-$(date -u +%F)}
 # shellcheck disable=SC1091
 source "${VIRTAX_DIR:-$PWD/.virtax}/env"
 
+# The pin is 0.1.21, in infra/virtax-up.sh and in every workflow. A fresh rerun measures nothing on a cluster of
+# another version: it stops, and says so.
+version=$(cat "${VIRTAX_DIR:-$PWD/.virtax}/version")
+[ "$version" = "0.1.21" ] || stop "there is virtax $version here, not the pinned 0.1.21. Run infra/up.sh first"
+
 # The kill-tests' own settings, whatever this shell has set: a number means nothing if its settings can differ.
 # AGENT would put a real model, which costs money, in the place of the demo's fixes.
 unset ROUNDS SAVES HISTORIES SEED TEST AGENT AGENT_MODEL WAIT PERSON_S MODEL MODEL_VARIABLES CALM GROUP PICKS SLOW_MS

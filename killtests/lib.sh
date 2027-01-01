@@ -83,13 +83,15 @@ agents_used() { for model in "${fixes[@]}"; do sed -n 's/^tokens: //p' "$RESULTS
 
 median() { sort -n | awk '{v[NR]=$1} END {print (NR%2) ? v[(NR+1)/2] : (v[NR/2]+v[NR/2+1])/2}'; }
 
-# finish [JSON]: writes the result file, with the hardware every number was measured on.
+# finish [JSON]: writes the result file, with the hardware every number was measured on, and the build of the
+# cluster's release: the sha256 of the tarball that infra/virtax-up.sh downloaded. Empty when it is not there.
 finish() {
     jq -n --arg test "$TEST" --arg at "$(date -u +%FT%TZ)" --arg kernel "$(uname -r)" \
         --arg cpu "$(sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | head -1)" --arg cpus "$(nproc)" \
         --arg virt "$(systemd-detect-virt || true)" --arg virtax "$(cat "${VIRTAX_DIR:-$PWD/.virtax}/version")" \
+        --arg vxbuilt "$(sha256sum "${VIRTAX_DIR:-$PWD/.virtax}/vx-linux-x86_64.tar.gz" 2>/dev/null | cut -c1-64 || true)" \
         --arg run "${GITHUB_RUN_ID:-local}" --argjson numbers "${1:-null}" --slurpfile checks "$RESULTS/$TEST.checks" \
-        '{test:$test,at:$at,run:$run,host:{cpu:$cpu,cpus:($cpus|tonumber),kernel:$kernel,virtualization:$virt},virtax:$virtax,
+        '{test:$test,at:$at,run:$run,host:{cpu:$cpu,cpus:($cpus|tonumber),kernel:$kernel,virtualization:$virt},virtax:$virtax,virtax_build:$vxbuilt,
           pass:($checks|all(.pass)),checks:$checks,numbers:$numbers}' >"$RESULTS/$TEST.json"
     rm -f "$RESULTS/$TEST.checks"
     say "$TEST: $([ $failed = 0 ] && echo PASS || echo FAIL)"

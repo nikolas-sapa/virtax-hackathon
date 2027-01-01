@@ -31,10 +31,12 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts
       - if: ${{ !startsWith(inputs.models, 'agent') && !startsWith(inputs.models, 'job') && inputs.models != 'demo' && inputs.models != 'spread' }}
+        env: { VIRTAX_VERSION: 0.1.21 } # the pin, in infra/virtax-up.sh too
         run: infra/up.sh
       # Here the gateway itself has the key, from virtax's secret store, and the agent's machine never does.
       - if: startsWith(inputs.models, 'agent') || startsWith(inputs.models, 'job')
         env:
+          VIRTAX_VERSION: 0.1.21 # the pin, in infra/virtax-up.sh too
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           TEST: ${{ inputs.models == 'job-waiting' && matrix.time == 2 && '12-real-job-waiting' || startsWith(inputs.models, 'job') && '12-real-job' || '10-agent-memory' }}
         run: |

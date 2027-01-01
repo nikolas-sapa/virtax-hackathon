@@ -20,7 +20,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts
-      - run: infra/up.sh
+      - name: Install virtax and the gateway
+        env: { VIRTAX_VERSION: 0.1.21 } # the pin, in infra/virtax-up.sh too
+        run: infra/up.sh
       - name: Three copies, with a stand-in for the model
         timeout-minutes: 5
         run: |

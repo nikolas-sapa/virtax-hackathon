@@ -144,7 +144,7 @@ undo back MACHINE CHECKPOINT # or put the machine back, and forget what it asked
 
 ## Numbers
 
-Measured on GitHub's servers, and on our own on Google Cloud, which is slower. Both have 4 virtual CPUs. [All of them, with the command that measures each](docs/16-numbers.md).
+Measured on virtax 0.1.21, the one release every workflow pins, on GitHub's servers and on our own on Google Cloud, which is slower. Both have 4 virtual CPUs. [All of them, with the command that measures each](docs/16-numbers.md).
 
 | What | GitHub's servers | Our server |
 |---|---|---|
