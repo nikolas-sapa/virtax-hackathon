@@ -2,6 +2,7 @@
 import { request } from "node:http";
 import type { Guest } from "./gateway.ts";
 import type { Command, Effect, Event, Rewind, Segment, Waits } from "./ledger.ts";
+import type { Receipt } from "./receipt.ts";
 
 export interface Operator {
   run(command: Command): Promise<{ event: Event | null }>;
@@ -12,6 +13,8 @@ export interface Operator {
   undone(machine: string, checkpoint: string): Promise<{ left: Effect[] }>;
   /** Of messages and replies only who said them to whom, and never what. */
   ledger(): Promise<{ segments: Segment[]; effects: Effect[]; messages: { id: string; segment: string; to: string; method?: string; path?: string }[]; replies: { id: string; segment: string; message: string }[] }>;
+  /** One effect's row of the journal, with the digests a stranger checks, and the state at print time. */
+  receipt(id: string): Promise<Receipt>;
   checkpoint(id: string): Promise<{ path: Segment[]; releases: Effect[]; manifest: string; atOnce: Record<string, number>; refusedAgain: Effect[]; waits: Waits[]; asked: Effect[] }>;
   /** The machines of the group. `gone`: it was removed, and what it had saved can still be sent. `back`: how many of them are to go back first. */
   group(): Promise<{ machines: { name: string; machine: string; checkpoint?: string; unsaved: string[]; gone?: true }[]; back: number }>;
@@ -43,6 +46,7 @@ export function operator(socketPath: string): Operator {
     commit: (reviewed) => call("POST", "/commit", JSON.stringify(reviewed)),
     undone: (machine, checkpoint) => call("GET", `/undone/${machine}/${checkpoint}`),
     ledger: () => call("GET", "/ledger"),
+    receipt: (id) => call("GET", `/receipt/${encodeURIComponent(id)}`),
     checkpoint: (id) => call("GET", `/checkpoints/${id}`),
     group: () => call("GET", "/group"),
     guesses: () => call("GET", "/guesses"),

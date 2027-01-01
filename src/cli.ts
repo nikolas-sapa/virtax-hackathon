@@ -29,6 +29,10 @@ undo allow EFFECT                    take that back: the next time it asks, a pe
 undo back MACHINE CHECKPOINT         put the machine back, and discard what it asked for since
 undo fork CHECKPOINT                 another machine from there, on a branch of its own
 undo blame EFFECT                    who asked for the request, who heard of it, and what went back because of it
+undo receipt EFFECT                  one request's row of the journal, as JSON, with the digests a stranger
+                                     checks without the gateway: save it in a file and run
+                                     node killtests/verify-receipt.ts on it. It says held, committed, sent,
+                                     refused or undone — as the journal stood when the receipt was printed
 undo settle EFFECT sent|rejected [TRUE_ID…|ANSWER]
                                      say what became of an effect in doubt. For a guessed effect, name the true
                                      ids in the same places as the ones made up (undo ls shows the order), when
@@ -207,6 +211,18 @@ switch (verb) {
     } catch (error) {
       const { message } = error as Error;
       console.error(error instanceof Refused ? `undo: ${message}` : message);
+      process.exitCode = 1;
+    }
+    break;
+  }
+  case "receipt": {
+    try {
+      // Pure JSON on the way out, so `undo receipt eff_2 > receipt.json` is the whole ceremony. The file is
+      // checked without us, and without the gateway: node killtests/verify-receipt.ts receipt.json
+      console.log(JSON.stringify(await gateway.receipt(need(0)), null, 2));
+    } catch (error) {
+      const { message } = error as Error;
+      console.error(`undo: ${message.replace(/^the gateway refused: /, "")}`);
       process.exitCode = 1;
     }
     break;

@@ -18,12 +18,16 @@ const chainOf = (prev: string, seq: number, text: string): string =>
 
 export class Store {
   readonly ledger: Ledger = empty();
-  /** How the journal was found: `chained`, or `unchained (old format)` for one written before the chain. */
-  readonly chain: "chained" | "unchained (old format)";
   readonly #db: DatabaseSync;
   readonly #append: StatementSync;
   readonly #changed: () => void;
   #last: string;
+  /** Where in the journal each effect was asked for: the receipt hands out that one row. */
+  readonly #askedAt = new Map<string, number>();
+  /** The digest each row carries, by its place. The receipt needs the one before the effect's row too. */
+  readonly #digests = new Map<number, string>();
+  /** How many rows carry a digest: the journal is chained once one does. */
+  #digestRows = 0;
 
   constructor(file: string, changed = (): void => {}) {
     this.#changed = changed;
@@ -40,15 +44,18 @@ export class Store {
     let digests = 0;
     for (const row of this.#db.prepare("SELECT seq, event, digest FROM events ORDER BY seq").iterate() as Iterable<{ seq: number; event: string; digest: string | null }>) {
       running = chainOf(running, Number(row.seq), String(row.event));
+      const event = JSON.parse(String(row.event)) as Event;
       // A journal that has begun to be chained does not go back: a row without a digest after a chained one is a break.
       if (row.digest === null && digests > 0) throw new Error(`the journal is broken: entry ${row.seq} carries no digest`);
       if (row.digest !== null) {
         if (row.digest !== running) throw new Error(`the journal is broken: entry ${row.seq} does not hold the digest the rows before it make`);
         digests++;
       }
-      evolve(this.ledger, JSON.parse(String(row.event)) as Event);
+      if (event.is === "asked") this.#askedAt.set(event.effect, Number(row.seq));
+      this.#digests.set(Number(row.seq), running);
+      evolve(this.ledger, event);
     }
-    this.chain = digests === 0 ? "unchained (old format)" : "chained";
+    this.#digestRows = digests;
     this.#last = running;
     this.#append = this.#db.prepare("INSERT INTO events (seq, event, digest) VALUES (?, ?, ?)");
   }
@@ -59,6 +66,9 @@ export class Store {
     if (event) {
       this.#last = chainOf(this.#last, this.ledger.count + 1, JSON.stringify(event));
       this.#append.run(this.ledger.count + 1, JSON.stringify(event), this.#last);
+      if (event.is === "asked") this.#askedAt.set(event.effect, this.ledger.count + 1);
+      this.#digests.set(this.ledger.count + 1, this.#last);
+      this.#digestRows++;
       evolve(this.ledger, event);
       this.#changed();
     }
@@ -79,6 +89,9 @@ export class Store {
       events.forEach((event, at) => {
         last = chainOf(last, this.ledger.count + 1 + at, JSON.stringify(event));
         this.#append.run(this.ledger.count + 1 + at, JSON.stringify(event), last);
+        if (event.is === "asked") this.#askedAt.set(event.effect, this.ledger.count + 1 + at);
+        this.#digests.set(this.ledger.count + 1 + at, last);
+        this.#digestRows++;
       });
       this.#db.exec("COMMIT");
       this.#last = last;
@@ -90,6 +103,28 @@ export class Store {
     for (const event of events) evolve(this.ledger, event);
     this.#changed();
     return events;
+  }
+
+  /** The digest the journal's last row carries, right now. A receipt says it as the chain stood when it was printed. */
+  get head(): string {
+    return this.#last;
+  }
+
+  /** Whether the journal is chained: it is, once one row carries a digest. One written before the chain says
+   *  `unchained (old format)` until the next event is written, which gains its chain. */
+  get chain(): "chained" | "unchained (old format)" {
+    return this.#digestRows === 0 ? "unchained (old format)" : "chained";
+  }
+
+  /** The row of the journal an effect was asked for in, as the disk holds it: its own bytes, the digest it
+   *  carries, and the digest of the row before it, which is what its own digest is taken over. */
+  row(effect: string): { seq: number; event: string; digest: string | null; after: string } | undefined {
+    const seq = this.#askedAt.get(effect);
+    if (seq === undefined) return undefined;
+    const found = this.#db.prepare("SELECT seq, event, digest FROM events WHERE seq = ?").get(seq) as
+      { seq: number; event: string; digest: string | null } | undefined;
+    if (found === undefined) return undefined;
+    return { seq: Number(found.seq), event: String(found.event), digest: found.digest, after: this.#digests.get(Number(found.seq) - 1) ?? SEED };
   }
 
   close(): void {
