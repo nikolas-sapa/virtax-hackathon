@@ -1,0 +1,388 @@
+{
+  "test": "15-a-person-picks",
+  "what": "10 runs, each on a GitHub server of its own",
+  "run": "53122655059",
+  "commit": "f8bbd98",
+  "virtax": "0.1.21",
+  "passed": 10,
+  "of": 10,
+  "numbers": {
+    "save_ms_median": {
+      "median": 124.5,
+      "least": 88,
+      "most": 322
+    }
+  },
+  "runs": [
+    {
+      "at": "2027-01-01T10:04:35Z",
+      "host": {
+        "cpu": "Intel(R) Xeon(R) 6975P-C",
+        "cpus": 4,
+        "kernel": "7.0.0-1021-aws",
+        "virtualization": "amazon"
+      },
+      "pass": true,
+      "numbers": {
+        "model": "stand-in",
+        "save_ms_median": 88,
+        "picks": [
+          {
+            "refused": 1,
+            "went_back": 4,
+            "kept_running": 0,
+            "the_ai_worked_ms": 5334,
+            "from_the_no_until_all_run_again_ms": 906
+          },
+          {
+            "refused": 2,
+            "went_back": 3,
+            "kept_running": 1,
+            "the_ai_worked_ms": 5310,
+            "from_the_no_until_all_run_again_ms": 773
+          },
+          {
+            "refused": 3,
+            "went_back": 2,
+            "kept_running": 2,
+            "the_ai_worked_ms": 5293,
+            "from_the_no_until_all_run_again_ms": 567
+          }
+        ]
+      }
+    },
+    {
+      "at": "2027-01-01T10:11:14Z",
+      "host": {
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "model": "stand-in",
+        "save_ms_median": 322,
+        "picks": [
+          {
+            "refused": 1,
+            "went_back": 4,
+            "kept_running": 0,
+            "the_ai_worked_ms": 10655,
+            "from_the_no_until_all_run_again_ms": 1328
+          },
+          {
+            "refused": 2,
+            "went_back": 3,
+            "kept_running": 1,
+            "the_ai_worked_ms": 10669,
+            "from_the_no_until_all_run_again_ms": 1033
+          },
+          {
+            "refused": 3,
+            "went_back": 2,
+            "kept_running": 2,
+            "the_ai_worked_ms": 10674,
+            "from_the_no_until_all_run_again_ms": 766
+          }
+        ]
+      }
+    },
+    {
+      "at": "2027-01-01T10:14:45Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "model": "stand-in",
+        "save_ms_median": 123,
+        "picks": [
+          {
+            "refused": 1,
+            "went_back": 4,
+            "kept_running": 0,
+            "the_ai_worked_ms": 8663,
+            "from_the_no_until_all_run_again_ms": 1578
+          },
+          {
+            "refused": 2,
+            "went_back": 3,
+            "kept_running": 1,
+            "the_ai_worked_ms": 9626,
+            "from_the_no_until_all_run_again_ms": 1255
+          },
+          {
+            "refused": 3,
+            "went_back": 2,
+            "kept_running": 2,
+            "the_ai_worked_ms": 8692,
+            "from_the_no_until_all_run_again_ms": 1091
+          }
+        ]
+      }
+    },
+    {
+      "at": "2027-01-01T10:15:36Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "model": "stand-in",
+        "save_ms_median": 123,
+        "picks": [
+          {
+            "refused": 1,
+            "went_back": 4,
+            "kept_running": 0,
+            "the_ai_worked_ms": 8725,
+            "from_the_no_until_all_run_again_ms": 1537
+          },
+          {
+            "refused": 2,
+            "went_back": 3,
+            "kept_running": 1,
+            "the_ai_worked_ms": 8843,
+            "from_the_no_until_all_run_again_ms": 1221
+          },
+          {
+            "refused": 3,
+            "went_back": 2,
+            "kept_running": 2,
+            "the_ai_worked_ms": 8716,
+            "from_the_no_until_all_run_again_ms": 946
+          }
+        ]
+      }
+    },
+    {
+      "at": "2027-01-01T10:16:08Z",
+      "host": {
+        "cpu": "Intel(R) Xeon(R) 6975P-C",
+        "cpus": 4,
+        "kernel": "7.0.0-1021-aws",
+        "virtualization": "amazon"
+      },
+      "pass": true,
+      "numbers": {
+        "model": "stand-in",
+        "save_ms_median": 89,
+        "picks": [
+          {
+            "refused": 1,
+            "went_back": 4,
+            "kept_running": 0,
+            "the_ai_worked_ms": 5340,
+            "from_the_no_until_all_run_again_ms": 1011
+          },
+          {
+            "refused": 2,
+            "went_back": 3,
+            "kept_running": 1,
+            "the_ai_worked_ms": 5337,
+            "from_the_no_until_all_run_again_ms": 815
+          },
+          {
+            "refused": 3,
+            "went_back": 2,
+            "kept_running": 2,
+            "the_ai_worked_ms": 5396,
+            "from_the_no_until_all_run_again_ms": 619
+          }
+        ]
+      }
+    },
+    {
+      "at": "2027-01-01T10:16:53Z",
+      "host": {
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "model": "stand-in",
+        "save_ms_median": 288,
+        "picks": [
+          {
+            "refused": 1,
+            "went_back": 4,
+            "kept_running": 0,
+            "the_ai_worked_ms": 10541,
+            "from_the_no_until_all_run_again_ms": 1217
+          },
+          {
+            "refused": 2,
+            "went_back": 3,
+            "kept_running": 1,
+            "the_ai_worked_ms": 10590,
+            "from_the_no_until_all_run_again_ms": 998
+          },
+          {
+            "refused": 3,
+            "went_back": 2,
+            "kept_running": 2,
+            "the_ai_worked_ms": 9602,
+            "from_the_no_until_all_run_again_ms": 840
+          }
+        ]
+      }
+    },
+    {
+      "at": "2027-01-01T10:17:55Z",
+      "host": {
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "model": "stand-in",
+        "save_ms_median": 314,
+        "picks": [
+          {
+            "refused": 1,
+            "went_back": 4,
+            "kept_running": 0,
+            "the_ai_worked_ms": 10754,
+            "from_the_no_until_all_run_again_ms": 1438
+          },
+          {
+            "refused": 2,
+            "went_back": 3,
+            "kept_running": 1,
+            "the_ai_worked_ms": 10903,
+            "from_the_no_until_all_run_again_ms": 1087
+          },
+          {
+            "refused": 3,
+            "went_back": 2,
+            "kept_running": 2,
+            "the_ai_worked_ms": 10716,
+            "from_the_no_until_all_run_again_ms": 771
+          }
+        ]
+      }
+    },
+    {
+      "at": "2027-01-01T10:18:04Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "model": "stand-in",
+        "save_ms_median": 126,
+        "picks": [
+          {
+            "refused": 1,
+            "went_back": 4,
+            "kept_running": 0,
+            "the_ai_worked_ms": 8640,
+            "from_the_no_until_all_run_again_ms": 1626
+          },
+          {
+            "refused": 2,
+            "went_back": 3,
+            "kept_running": 1,
+            "the_ai_worked_ms": 8720,
+            "from_the_no_until_all_run_again_ms": 1278
+          },
+          {
+            "refused": 3,
+            "went_back": 2,
+            "kept_running": 2,
+            "the_ai_worked_ms": 8705,
+            "from_the_no_until_all_run_again_ms": 927
+          }
+        ]
+      }
+    },
+    {
+      "at": "2027-01-01T10:19:53Z",
+      "host": {
+        "cpu": "Intel(R) Xeon(R) 6975P-C",
+        "cpus": 4,
+        "kernel": "7.0.0-1021-aws",
+        "virtualization": "amazon"
+      },
+      "pass": true,
+      "numbers": {
+        "model": "stand-in",
+        "save_ms_median": 90,
+        "picks": [
+          {
+            "refused": 1,
+            "went_back": 4,
+            "kept_running": 0,
+            "the_ai_worked_ms": 5314,
+            "from_the_no_until_all_run_again_ms": 835
+          },
+          {
+            "refused": 2,
+            "went_back": 3,
+            "kept_running": 1,
+            "the_ai_worked_ms": 5283,
+            "from_the_no_until_all_run_again_ms": 710
+          },
+          {
+            "refused": 3,
+            "went_back": 2,
+            "kept_running": 2,
+            "the_ai_worked_ms": 5290,
+            "from_the_no_until_all_run_again_ms": 588
+          }
+        ]
+      }
+    },
+    {
+      "at": "2027-01-01T10:53:57Z",
+      "host": {
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "model": "stand-in",
+        "save_ms_median": 289,
+        "picks": [
+          {
+            "refused": 1,
+            "went_back": 4,
+            "kept_running": 0,
+            "the_ai_worked_ms": 9551,
+            "from_the_no_until_all_run_again_ms": 1314
+          },
+          {
+            "refused": 2,
+            "went_back": 3,
+            "kept_running": 1,
+            "the_ai_worked_ms": 10628,
+            "from_the_no_until_all_run_again_ms": 1059
+          },
+          {
+            "refused": 3,
+            "went_back": 2,
+            "kept_running": 2,
+            "the_ai_worked_ms": 10678,
+            "from_the_no_until_all_run_again_ms": 817
+          }
+        ]
+      }
+    }
+  ]
+}
