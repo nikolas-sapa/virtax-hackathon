@@ -37,6 +37,9 @@ mkdir -p "$RESULTS"
 histories() (
     # shellcheck disable=SC2034  # killtests/lib.sh reads TEST
     TEST=00-histories
+    # The histories run no machines behind the gateway, and the gateway the workflow set up here has no website
+    # among its routes: there is nothing for a canary to attest, so none is asked of it (NO_CANARY, killtests/lib.sh).
+    NO_CANARY=yes
     source killtests/lib.sh
     said=$RESULTS/histories.said
     : >"$said"

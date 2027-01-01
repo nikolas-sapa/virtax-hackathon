@@ -47,6 +47,10 @@ canary_started=
 canary_machine=
 
 canary() { # WHERE: one known request through the gateway, from a machine of this run's own
+    # A test that runs without the gateway's websites says NO_CANARY=yes (bench's histories runs none, and the
+    # gateway there has no website among its routes): the canary cannot be asked of it, and its verdict is its
+    # own checks.
+    [ "${NO_CANARY:-}" = yes ] && return 0
     canary_wanted=$((canary_wanted + 1))
     local key="$CANARY-$canary_wanted" said image
     # Started the way every machine of these tests is: from the server's own copy of the image (infra/image.sh),
@@ -57,14 +61,19 @@ canary() { # WHERE: one known request through the gateway, from a machine of thi
     # The canary's script takes the site first, then the key: the site is what it asks, the key is what it says.
     said=$(inside "$canary_machine" "node /canary.mjs '$CANARY_SITE' '$key'" 2>&1)
     canary_said=$(printf '%s' "$said" | tr '\n\t' '  ' | cut -c1-300)
-    # The gateway answers out of its ledger: its own mark on the wire (x-undo: guess / held / answer) behind an
-    # HTTP status, or the effect's id in the body of what it holds (202, which carries no mark when it holds
-    # without a guess). canary.ts prints what it got: `<status> <x-undo> <body>`, or `no answer …` when nothing
-    # answered at all. A machine that never asked is not the gateway watching, whatever its words of failure say:
-    # "no answer" holds the word "answer", so the mark is counted only behind a status the gateway itself sent.
+    # What counts as the gateway having seen it. From inside a machine nothing answers but the gateway: the
+    # machine reaches the gateway alone, and the site's name is the gateway's. Its ledger's answers say so in
+    # the body: the effect's id (what it holds), an id only the gateway mints for a guess (undoid…), or its own
+    # JSON with a "status" in it. What does not count: the machine's own silence ("no answer …" — its failure
+    # says the word answer too), and the gateway's refusal ({"error": …}), for nothing of ours was taken in, so
+    # nothing is attested. The relay in the machine passes a guess on without the x-undo mark, so the mark on
+    # the wire alone is not asked for; the body is.
     case $said in
-        [0-9][0-9][0-9]\ *effect_id*|[0-9][0-9][0-9]\ guess\ *|[0-9][0-9][0-9]\ held\ *|[0-9][0-9][0-9]\ answer\ *) canary_seen=$((canary_seen + 1));;
-        *) echo "the gateway did not see the canary $1 ($key). It answered: $said" | tee -a "$RESULTS/$TEST.canary" >&2; return 1 ;;
+        "no answer"*|*'"error"'*)
+            echo "the gateway did not see the canary $1 ($key). It answered: $said" | tee -a "$RESULTS/$TEST.canary" >&2; return 1 ;;
+        [0-9][0-9][0-9]\ *effect_id*|*undoid*|[0-9][0-9][0-9]\ *'"status"'*) canary_seen=$((canary_seen + 1));;
+        *)
+            echo "the gateway did not see the canary $1 ($key). It answered: $said" | tee -a "$RESULTS/$TEST.canary" >&2; return 1 ;;
     esac
 }
 
