@@ -21,7 +21,8 @@ export function numbersOf(value: unknown, path = ""): [string, number][] {
   return Object.entries(value).flatMap(([name, inner]) => numbersOf(inner, path ? `${path}.${name}` : name));
 }
 
-const cell = (text: string): string => text.replaceAll("|", "\\|").replace(/\s+/g, " ");
+// A cell may be missing (a serverless run records no virtax version); an empty cell, not a crash.
+const cell = (text: string | undefined): string => (text ?? "").replaceAll("|", "\\|").replace(/\s+/g, " ");
 const row = (cells: readonly string[]): string => `| ${cells.map(cell).join(" | ")} |`;
 
 /** How far the largest is above the smallest. One run has nothing to compare with. */
@@ -63,7 +64,9 @@ if (import.meta.main) {
   const home = process.argv[2]!;
   const runs = readdirSync(home, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name).sort().map((name) => {
     const files = readdirSync(join(home, name)).filter((file) => file.endsWith(".json")).sort();
-    return [name, files.map((file) => JSON.parse(readFileSync(join(home, name, file), "utf8")) as Result)] as const;
+    // runs/ also holds evidence of other shapes (raw fuzz counts and the like); the table reads only full results.
+    const results = files.map((file) => JSON.parse(readFileSync(join(home, name, file), "utf8")) as Result).filter((result) => typeof result?.at === "string" && result.host !== undefined);
+    return [name, results] as const;
   });
   process.stdout.write(table(runs));
 }
