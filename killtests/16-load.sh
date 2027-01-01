@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Kill-test 16: what holding everything costs. The judge's first scaling question. Three comparisons, each several
+# rounds, on a quiet server:
+#
+#   - a program calls a website as itself, from the server, over HTTPS: the baseline.
+#   - the same program in a machine of ours calls the same website through the gateway, which asks the true
+#     website at once and holds nothing (a pass-through route): what every request costs in the gateway's door.
+#   - the same, on a route with a guess: every request is held, the machine saved, and a guess served. The
+#     requests a second are then the captures a second under load, for every guess is a capture.
+#
+# Then: how many forks a point gives a second. Every number says the hardware it was measured on.
+TEST=16-load
+source "$(dirname "$0")/lib.sh"
+ROUNDS=${ROUNDS:-3}
+N=${N:-200}           # requests a round, plain and pass-through
+NHELD=${NHELD:-60}    # requests a round, held and guessed: each one saves the machine, so this is the slower one
+NCAPTURES=${NCAPTURES:-12}
+NFORKS=${NFORKS:-12}
+ROUNDS_FORKS=${ROUNDS_FORKS:-2}
+
+openssl req -x509 -newkey rsa:2048 -keyout "$RESULTS/site.key" -out "$RESULTS/site.pem" -days 2 -nodes -subj /CN=localhost >/dev/null 2>&1
+node killtests/load-site.ts 9300 9443 "$RESULTS/site.key" "$RESULTS/site.pem" &
+site=$!
+trap 'kill $site 2>/dev/null || true' EXIT
+for _ in $(seq 50); do curl -s -m 1 -o /dev/null http://127.0.0.1:9300/ && break; sleep 0.1; done
+
+machine=$(undo start load "$(infra/image.sh library/node:24-alpine)" -- sleep infinity)
+vx machine fs write "$machine" /tmp/load.mjs <killtests/load-client.mjs >/dev/null
+
+say "the same loop on the server itself, over HTTPS: the baseline"
+for _ in $(seq "$ROUNDS"); do plain() { node killtests/load-client.mjs https://127.0.0.1:9443/v1/charges "$N"; }; plain "$N"; done | tee "$RESULTS/plain.jsonl"
+
+say "in a machine of ours, through the gateway, which asks the true website at once and holds nothing"
+for _ in $(seq "$ROUNDS"); do
+    inside "$machine" "node /tmp/load.mjs https://api.pass.example/v1/charges $N > /tmp/said && cat /tmp/said" | grep -o '{.*}' | tee -a "$RESULTS/pass.jsonl"
+done
+
+say "in the machine, through the gateway, on a route with a guess: every request is held and the machine saved"
+inside "$machine" "rm -f /tmp/held.json; nohup node /tmp/load.mjs https://api.payments.example/v1/charges $NHELD /tmp/held.json >/tmp/held.said 2>&1 &"
+sleep 1
+captures_ms=()
+for i in $(seq "$NCAPTURES"); do
+    began=$(now_ms)
+    point=$(vx machine capture "$machine" --name "load-$i" --json | id)
+    vx point wait "$point" >/dev/null
+    captures_ms+=("$(($(now_ms) - began))")
+done
+for _ in $(seq 600); do [ "$(inside "$machine" 'test -f /tmp/held.json && echo yes' 2>/dev/null)" = yes ] && break; sleep 1; done
+inside "$machine" cat /tmp/held.json >"$RESULTS/held.last" || echo '{"url":"?","requests":0,"failed":1}' >"$RESULTS/held.last"
+inside "$machine" 'tail -5 /tmp/held.said' >"$RESULTS/held.said" || true
+held_failed=$(jq .failed "$RESULTS/held.last")
+
+say "forks from one point, one after another"
+checkpoint=$(undo checkpoint "$machine" before-forks 2>/dev/null)
+: >"$RESULTS/forks.jsonl"
+for _ in $(seq "$ROUNDS_FORKS"); do
+    : >"$RESULTS/fork.ids"
+    began=$(now_ms)
+    for _ in $(seq "$NFORKS"); do undo fork "$checkpoint" >>"$RESULTS/fork.ids"; done
+    forks_ms=$(($(now_ms) - began))
+    jq -n --argjson forks "$NFORKS" --argjson ms "$forks_ms" '{forks:$forks, ms:$ms, forks_per_s: (($forks / $ms) * 1000 * 100 | round / 100)}' >>"$RESULTS/forks.jsonl"
+    # The forks did their work: they go, and their disks with them.
+    while read -r fork; do
+        [ -n "$fork" ] || continue
+        vx machine stop "$fork" --force --wait >/dev/null 2>&1 || true
+        vx machine remove "$fork" --disks all >/dev/null 2>&1 || true
+    done <"$RESULTS/fork.ids"
+done
+
+plain_stats=$(jq -s '{rounds: length, req_per_s: (map(.req_per_s) | sort), median_ms: (map(.median_ms) | sort), p95_ms: (map(.p95_ms) | sort), failed: (map(.failed) | add)}' "$RESULTS/plain.jsonl")
+pass_stats=$(jq -s '{rounds: length, req_per_s: (map(.req_per_s) | sort), median_ms: (map(.median_ms) | sort), p95_ms: (map(.p95_ms) | sort), failed: (map(.failed) | add)}' "$RESULTS/pass.jsonl")
+held_stats=$(jq '{requests, failed, req_per_s, median_ms, p95_ms, slowest_ms}' "$RESULTS/held.last")
+captures_per_s=$(printf '%s\n' "${captures_ms[@]}" | jq -s '{runs: length, each_ms: sort, captures_per_s: ((1000 / .[length / 2 | floor]) * 100 | round / 100)}')
+forks_stats=$(jq -s '{runs: length, forks: (map(.forks) | add), forks_per_s: (map(.forks_per_s) | sort), ms: (map(.ms) | sort)}' "$RESULTS/forks.jsonl")
+
+# What one request costs in the gateway's door: the medians of the pass-through rounds against the plain ones.
+overhead=$(jq -n \
+    --argjson plain "$(jq -s 'map(.median_ms) | add / length' "$RESULTS/plain.jsonl")" \
+    --argjson pass "$(jq -s 'map(.median_ms) | add / length' "$RESULTS/pass.jsonl")" \
+    --argjson plain95 "$(jq -s 'map(.p95_ms) | add / length' "$RESULTS/plain.jsonl")" \
+    --argjson pass95 "$(jq -s 'map(.p95_ms) | add / length' "$RESULTS/pass.jsonl")" \
+    '{median_ms: (($pass - $plain) * 100 | round / 100), p95_ms: (($pass95 - $plain95) * 100 | round / 100)}')
+
+holds "the plain loop heard an answer to every request" test "$(jq .failed <<<"$plain_stats")" = 0
+holds "the pass-through loop heard an answer to every request" test "$(jq .failed <<<"$pass_stats")" = 0
+holds "the held loop heard a guess to every request" test "$held_failed" = 0
+holds "the guesses were answered, not held for ever" test "$(jq .req_per_s <<<"$held_stats")" -gt 0
+holds "a capture took less than ten seconds under load" test "$(printf '%s\n' "${captures_ms[@]}" | sort -n | tail -1)" -lt 10000
+holds "a fork took less than ten seconds" test "$(jq '.ms | max' <<<"$forks_stats")" -lt "$((10000 * NFORKS))"
+
+finish "$(jq -n --argjson plain "$plain_stats" --argjson pass "$pass_stats" --argjson held "$held_stats" \
+    --argjson captures "$captures_per_s" --argjson forks "$forks_stats" --argjson overhead "$overhead" \
+    --argjson n "$N" --argjson nheld "$NHELD" --argjson ncaptures "$NCAPTURES" --argjson nforks "$NFORKS" \
+    '{requests_per_round:$n, held_requests_per_round:$nheld, captures:$ncaptures, forks_per_round:$nforks,
+      plain:$plain, through_gateway_pass_through:$pass, through_gateway_held_and_guessed:$held,
+      captures_under_load:$captures_per_s, forks_from_one_point:$forks_stats, overhead_of_the_gateway:$overhead}')"
