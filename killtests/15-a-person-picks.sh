@@ -59,6 +59,10 @@ ended() { # waits for the AI's last word, and keeps what it did, which the scree
     jq -c 'select(.type == "result") | .total_cost_usd' "$job/pass-$passes.jsonl" >>"$job/costs"
 }
 
+believed() { # FILE: who each of the four is now, and what it believes
+    for name in "${names[@]}"; do jq -n --arg name "$name" --arg machine "${now[$name]}" --argjson believes "$(state "$name")" '{($name): {machine: $machine, believes: $believes}}'; done | jq -s add >"$1"
+}
+
 by_waiting() { # PICK: what comes of the orders without us, in $job/plain-*
     local plain=$job/plain.jsonl here=http://127.0.0.1 at each by answer mine=() port
     : >"$plain"; echo "$1" >"$plain.refuse"
@@ -109,6 +113,7 @@ for wish in $PICKS; do
     check "the AI believes that all three are paid" '["1 paid","2 paid","3 paid"]' "$(state shop | jq -c .report)"
     check "the others did what follows from that" '[1,2] [1] [3]' "$(state warehouse | jq -c '[.sold[].order]') $(state buyer | jq -c '[.ordered[].order]') $(state workshop | jq -c '[.booked[].order]')"
     check "and nobody outside has heard anything" 0 "$(lines_of "$bank")"
+    believed "$job/before.json"
 
     picked "$wish"
     say "now a person picks: the bank will refuse order $pick, and no machine knows"
@@ -117,6 +122,7 @@ for wish in $PICKS; do
     hold
     yes_to_all "$RESULTS/first" || stop "there is no line to type: $(cat "$RESULTS/first")"
     cat "$RESULTS/first.line"
+    cp "$RESULTS/first.line" "$job/yes"
     eval "$(cat "$RESULTS/first.line")" >"$RESULTS/commit.said" 2>&1 || true
     grep -q 'was guessed wrong' "$RESULTS/commit.said" || stop "the commit did not find the wrong guess: $(cat "$RESULTS/commit.said")"
     no=$(now_ms)
@@ -138,6 +144,7 @@ for wish in $PICKS; do
         check "order $pick was the last, so nothing is left to say yes to" "3 0" "$pick $(jq '[.machines[].releases | length] | add' "$RESULTS/second.json")"
     fi
     settled "order $pick"
+    believed "$job/after.json"
     by_waiting "$pick"
     for name in warehouse buyer workshop; do check "$name remembers what it would have by waiting" "$(cat "$job/plain-$name")" "$(state "$name" | remembered)"; done
     check "the bank, the courier, the factory and the mail company wrote down the same" "$(cat "$job/plain-companies")" "$(all_wrote "$bank")"
@@ -147,6 +154,9 @@ for wish in $PICKS; do
     # What the last round leaves is what the screen of the demo shows.
     [ "$round" = "$(wc -w <<<"$PICKS" | tr -d ' ')" ] || for name in "${names[@]}"; do vx machine stop "${now[$name]}" --force --wait >/dev/null; done
 done
+
+# For a person to read, of the last round: docs/agent-damage.md is made of it.
+node demo/told.ts keep "$RESULTS" "$([ -n "$AGENT" ] && echo "$model" || echo stand-in)" "$pick" >"$RESULTS/$TEST-told.json"
 
 watched | sed -n 's/.*while a program waited, in \([0-9]*\) ms$/\1/p' >"$RESULTS/saves"
 finish "$(printf '%s\n' "${results[@]}" | jq -s --arg model "$([ -n "$AGENT" ] && echo "$model" || echo stand-in)" --argjson save "$(median <"$RESULTS/saves")" \

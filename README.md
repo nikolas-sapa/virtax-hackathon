@@ -7,7 +7,7 @@
 
 > **100,000** random histories, 532,904 simulated crashes, and no promise broken. When a mistake had spread, three of four machines went back by themselves, and their programs answered again **1.1 seconds** after the no — the median of ten runs. [The numbers](#numbers)
 
-A shop hears “paid” and tells a warehouse to ship. Then the bank declines the card. **Undo restores the running machines that could have acted on the mistake, memory included. The others keep working.** The courier never gets the order.
+A shop hears “paid” and tells a warehouse to ship. Then the bank declines the card. **Undo restores the running machines that could have acted on the mistake, memory included. The others keep working.** The courier never gets the order. [One run with a real AI, word for word](docs/agent-damage.md).
 
 A virtax host service holds external actions such as payments and shipments for approval. On configured routes it saves the VM and gives the program a predicted answer so work can continue. If reality differs, the same process hears the actual answer after rollback.
 
@@ -132,7 +132,7 @@ demo/job.sh                           # the eight customers, with a stand-in tha
 demo/rehearse.sh                      # the stuck shop and its three copies
 ```
 
-With `REHEARSE_PAUSE=1` they wait for Enter between their parts. Claude Code itself runs in the first two either way. With `AGENT=yes` and an `ANTHROPIC_API_KEY` it asks a real model, which costs money: 20 to 81 cents each time for the eight customers, as it counts itself. The four machines cost 10 cents at most, in the one run that there was.
+With `REHEARSE_PAUSE=1` they wait for Enter between their parts. Claude Code itself runs in the first two either way. With `AGENT=yes` and an `ANTHROPIC_API_KEY` it asks a real model, which costs money: 20 to 81 cents each time for the eight customers, as it counts itself. The four machines cost 10 cents at most, in each of the two runs that there were.
 
 **By hand**, once one of them has run:
 
@@ -304,7 +304,7 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 - What an agent writes to its own model has left, also from a history that is undone. The model's company can read it. We refuse a question to Claude, `POST /v1/messages`, that asks Anthropic to [act for the agent](docs/18-security.md#the-hole-for-an-agents-model), such as to open a page.
 - Only what goes through the gateway is held. That is HTTP and HTTPS, not a mail server or a database outside the machine.
 - Each guess is a save, and our storage pool of 60 GiB has room for about 150. Longer work needs a larger one. `undo clean` reclaims obsolete histories and abandoned captures with expired tickets. Active histories still need storage.
-- Real AI models have done four jobs only, all ours: this shop, in five runs, [three refunds](docs/16-numbers.md#the-memory-of-an-ai-agent-goes-back), in twelve, [a job with traps](docs/16-numbers.md#a-job-with-traps), in thirteen, and [the shop with four machines](docs/19-a-belief-that-spread.md#a-person-picks), in ten, by [the workflow](.github/workflows/ten-times.yml) that runs one of each ten times on servers of its own. That says little of how they do elsewhere.
+- Real AI models have done four jobs only, all ours: this shop, in five runs, [three refunds](docs/16-numbers.md#the-memory-of-an-ai-agent-goes-back), in twelve, [a job with traps](docs/16-numbers.md#a-job-with-traps), in thirteen, and [the shop with four machines](docs/agent-damage.md), in two. The [ten runs](docs/bench/15-a-person-picks-ten-times.json) of that one had our stand-in for the model. That says little of how they do elsewhere.
 - The person who says no in our tests is a script that knows the truth. What a careless person lets through leaves.
 
 [The full list](docs/13-attack.md#what-we-still-cannot-promise).
@@ -317,4 +317,4 @@ See the [comparison with prior work on distributed recovery](docs/19-a-belief-th
 
 ## Read more
 
-[Guess and rewind](docs/15-guess-and-rewind.md) · [A mistake that has spread](docs/19-a-belief-that-spread.md) · [The four papers this stands on](docs/21-papers.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [The seven holes, and which are closed](docs/18-security.md#the-seven-holes-and-which-are-closed) · [Contributing](CONTRIBUTING.md)
+[A real AI did damage, and it was undone](docs/agent-damage.md) · [Guess and rewind](docs/15-guess-and-rewind.md) · [A mistake that has spread](docs/19-a-belief-that-spread.md) · [The four papers this stands on](docs/21-papers.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [The seven holes, and which are closed](docs/18-security.md#the-seven-holes-and-which-are-closed) · [Contributing](CONTRIBUTING.md)
