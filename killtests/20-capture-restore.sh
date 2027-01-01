@@ -101,7 +101,11 @@ back=
 for _ in $(seq 600); do back=$(open_now | grep -vxF "$(printf '%s\n' "$a" "$b" "$known")" || true); [ -n "$back" ] && break; sleep 0.1; done
 [ -n "$back" ] || stop "the machine that believed the guess was never put back"
 wait_reason "$back" /tmp/charge.said || { echo "-- the put-back program said:"; said_of "$back" /tmp/charge.said; stop "it never heard the person's no"; }
-check "it is the same process that asked, told the very same reason" "$pid $REASON" "$(inside "$back" 'sed -n 1,2p /tmp/charge.said' | paste -sd' ' - | grep -o "$pid.*")"
+said_back="$(inside "$back" 'sed -n 1,2p /tmp/charge.said' | paste -sd' ' -)"
+# The program that re-asks hears the refusal as the gateway says it (the JSON that carries the reason);
+# the copy, told from the ledger, hears the bare line. The reason is the same words either way.
+check "it is the same process that asked, and it heard the person's reason" "yes" \
+    "$(echo "$said_back" | grep -qF "$pid" && echo "$said_back" | grep -qF "$REASON" && echo yes || echo no)"
 check "the copy and the put-back machine heard the truth, word for word" 1 \
     "$(inside "$b" 'sed -n 2p /tmp/charge.said' | diff - <(inside "$back" 'sed -n 2p /tmp/charge.said') >/dev/null && echo 1 || echo 0)"
 check "the payment company has still heard nothing at all" 0 "$(wc -l <"$world" | tr -d ' ')"
