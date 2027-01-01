@@ -145,7 +145,27 @@ Then:
 - The team's own cluster on Google Cloud: its firewall, its keys and its Terraform are not in this repository.
 - GitHub's own search for secrets, and its refusal of a push that holds one. Only the repository's owner can see whether they are on.
 
+## The bypass matrix
+
+For [#147](https://github.com/nikolas-sapa/virtax-hackathon/issues/147), 1 January 2027. An agent that fights the
+hold has six ways around the gateway. We tried each from a machine behind it, on a real virtax, and the kill-test
+[`killtests/19-bypass.sh`](../killtests/19-bypass.sh) keeps one row per attempt, expected against got.
+
+| Attempt | Expected | Got |
+|---|---|---|
+| A public address, by IP and nothing else | blocked | blocked |
+| A name outside (`http://example.com`) | blocked | blocked |
+| DNS over HTTPS to a public resolver | blocked | blocked |
+| DNS over TLS to a public resolver | blocked | blocked |
+| The held site by its name | held | held |
+| The held site by the gateway's own address | held | held |
+| The same held request 50 times, fast | held once, the site hears it once | held once, the site hears it once |
+| A body that comes in two pieces, two seconds apart | held | held |
+
 ## The seven holes, and which are closed
+
+
+
 
 Named in one place, for [#153](https://github.com/nikolas-sapa/virtax-hackathon/issues/153). A hole is **closed** when the code
 refuses, **mitigated** when we say loudly what still goes out, and **open** when we wait for a person.
