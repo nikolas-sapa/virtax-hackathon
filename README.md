@@ -3,6 +3,8 @@
 [![virtax](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/virtax.yml/badge.svg)](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/virtax.yml)
 [![ten times](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/ten-times.yml/badge.svg)](https://github.com/nikolas-sapa/virtax-hackathon/actions/workflows/ten-times.yml)
 
+**Watch it run — the submission video, 2:54:** [undo-hackathon-video-final.mp4](https://github.com/nikolas-sapa/virtax-hackathon/releases/download/demo-video/undo-hackathon-video-final.mp4)
+
 A shop hears “paid” and tells a warehouse to ship. Then the bank declines the card. **Undo restores the running machines that could have acted on the mistake, memory included. The others keep working.** The courier never gets the order.
 
 A virtax host service holds external actions such as payments and shipments for approval. On configured routes it saves the VM and gives the program a predicted answer so work can continue. If reality differs, the same process hears the actual answer after rollback.
