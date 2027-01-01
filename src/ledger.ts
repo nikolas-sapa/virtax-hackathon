@@ -49,6 +49,16 @@ export interface Effect {
   /** The fields of the true answer that the route says do not matter, which the reviewer sees too. */
   readonly ignored?: readonly string[] | undefined;
   readonly equivalentStatuses?: readonly number[];
+  /** When it was asked, in milliseconds: the gateway's clock, written here because the ledger keeps none of its own.
+   *  With `ttl` this is the age a grant may reach while it waits for a person. */
+  readonly at?: number;
+  /** How long this request may sit held before its grant expires, in milliseconds: six hours unless the route says otherwise. */
+  readonly ttl?: number;
+  /** How often the same request under its key may be asked again before the grant is spent. */
+  readonly uses?: number;
+  /** How many times the answer of a guessed ask has been given out for this grant: once for the ask itself,
+   *  once for every ask again under its key. What bounds it is `uses`. */
+  served?: number;
   /** The true answer against the guess. Missing when nobody can tell, such as after a timeout: a person decides. */
   verdict?: "right" | "wrong";
   /** A program was given the true answer, on a copy or on the machine that asked: this request no longer blocks the
@@ -135,7 +145,9 @@ export interface Ledger {
 export type Command =
   /** `name`: what other machines call it. It is then in a group: it is never copied, and goes back only when it must. */
   | { do: "begin"; machine: string; name?: string }
-  | { do: "ask"; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; equivalentStatuses?: readonly number[]; repeat?: boolean; atOnce?: true }
+  | { do: "ask"; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; equivalentStatuses?: readonly number[]; repeat?: boolean; atOnce?: true;
+      /** The gateway writes when it was asked and what grant it was born with: the ledger keeps no clock and knows no routes. */
+      at?: number; ttl?: number; uses?: number }
   /** On a route that says so, a request goes out and is not held. It is written down before it does. */
   | { do: "ask-at-once"; machine: string; what: string }
   /** A machine of a group says something to another, by its name. */
@@ -152,7 +164,11 @@ export type Command =
   | { do: "undo"; machine: string; checkpoint: string }
   /** A person says that a machine of a group was removed and does not come back. Its name is free again. */
   | { do: "forget"; machine: string }
-  | { do: "commit"; checkpoint: string; manifest: string }
+  | { do: "commit"; checkpoint: string; manifest: string;
+      /** When the person committed (the gateway's clock): the TTL of what this releases is checked against it. */
+      at?: number;
+      /** Even though a grant in it has expired: the person read the refusal and says it may go anyway. */
+      even?: boolean }
   | { do: "send"; effect: string }
   /** Sends one in doubt again. Only for a receiver that honours the key, so that twice does it once. */
   | { do: "retry"; effect: string }
@@ -171,7 +187,8 @@ export type Command =
 
 export type Event =
   | { is: "begun"; segment: string; machine: string; name?: string }
-  | { is: "asked"; effect: string; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; equivalentStatuses?: readonly number[]; atOnce?: true; like?: string; repeats?: string; no?: string; refused?: string }
+  | { is: "asked"; effect: string; machine: string; key?: string; route: string; body: string; web?: Web; guess?: string; ignored?: readonly string[] | undefined; equivalentStatuses?: readonly number[]; atOnce?: true; like?: string; repeats?: string; no?: string; refused?: string; at?: number; ttl?: number; uses?: number }
+  | { is: "asked-again"; effect: string }
   | { is: "asked-at-once"; segment: string; what: string }
   | { is: "posted"; message: string; machine: string; key: string; to: string; body: string; web?: Web }
   | { is: "replied"; reply: string; machine: string; message: string; answer: string }
@@ -195,7 +212,7 @@ export type Event =
 
 export type Code =
   | "unknown-machine" | "gate-closed" | "gate-open" | "not-found" | "wrong-state" | "key-reused" | "already-left"
-  | "manifest-changed" | "not-an-ancestor" | "below-commit" | "too-much" | "too-large" | "half-read" | "save-first" | "gone";
+  | "manifest-changed" | "not-an-ancestor" | "below-commit" | "too-much" | "too-large" | "half-read" | "save-first" | "gone" | "expired";
 
 export class Refused extends Error {
   readonly code: Code;
@@ -211,6 +228,12 @@ export const empty = (): Ledger => ({ segments: new Map(), effects: new Map(), m
 
 /** What one agent may ask for over its whole history, all branches together: the ledger is on the server's disk. */
 export const MOST = { effects: 10_000, characters: 16 * 1024 * 1024, atOnce: 10_000 };
+
+/** What a grant is by default, when the route says nothing: how long a held request may wait for a person, in
+ *  seconds — six hours, so an overnight review still goes — and how often the same request under its key may be
+ *  asked again before the grant is spent. A route's `ttl` and `uses` say otherwise; the gateway stamps them on
+ *  the effect when it is asked. */
+export const GRANT = { ttl: 6 * 60 * 60, uses: 3 };
 
 /** Effects in these states reached the network, or may have: no undo takes them back. */
 const LEFT: ReadonlySet<EffectState> = new Set(["sending", "sent", "unknown"]);
@@ -714,10 +737,25 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       const before = key === undefined ? undefined : history.find((effect) => effect.key === key);
       if (before) {
         if (!sameRequest(before, command)) throw new Refused("key-reused", `the key ${key} was used for another request`, before.id);
-        return undefined;
+        // The same ask again: an answer that was lost, or a machine that went back and asks once more. Its
+        // answer is served from what we kept, and a guessed one is a grant given out again — so each of these
+        // is written down, and a grant that was given out `uses` times gives no more: the next ask is refused,
+        // and what it held waits for a person. The count is on the disk, so no restart spends it anew.
+        if (before.guess !== undefined && command.uses !== undefined && (before.served ?? 0) >= command.uses)
+          throw new Refused("too-much", `the grant for the key ${key} was given out ${before.served} times and a grant may be used ${command.uses} times; what it held waits for a person`);
+        return before.guess === undefined ? undefined : { is: "asked-again", effect: before.id };
       }
       const relatives = relativesOf(ledger, segment.id);
       within(ledger, segment.id, command);
+      // A grant is asked again only so often: the same request under its key, whether an answer was lost or a
+      // machine was put back and its relay asks once more. The key already made one replay one ask (above); this
+      // caps how many asks the grant may be spent on. Past it, the next ask is refused, and what is held waits
+      // for a person. Without a key there is no count: each ask is an effect of its own, as it always was.
+      if (command.uses !== undefined && key !== undefined) {
+        const spent = relatives.filter((each) => each.key === key && sameRequest(each, command)).length;
+        if (spent >= command.uses)
+          throw new Refused("too-much", `the key ${key} was asked for ${spent} times and a grant may be used ${command.uses} times; what is held waits for a person`);
+      }
       const left = relatives.find((effect) => LEFT.has(effect.state) && sameRequest(effect, command) && segmentOf(ledger, effect.segment).state === "void");
       if (left && !command.repeat) throw new Refused("already-left", "the same request already left on a history that was undone", left.id);
       // Its machine may have gone back to before the no, or be a copy: then it cannot know, and we do.
@@ -735,6 +773,8 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
         ...(command.ignored === undefined || known !== undefined ? {} : { ignored: command.ignored }), ...(command.atOnce === undefined ? {} : { atOnce: true }),
         ...(like ? { like: like.id } : {}), ...(left ? { repeats: left.id } : {}),
         ...(no ? { no: no.id } : {}), ...(known === undefined ? {} : { refused: known }),
+        ...(command.at === undefined ? {} : { at: command.at }), ...(command.ttl === undefined ? {} : { ttl: command.ttl }),
+        ...(command.uses === undefined ? {} : { uses: command.uses }),
       };
     }
 
@@ -859,6 +899,14 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
     case "commit": {
       if (segmentOf(ledger, command.checkpoint).state !== "sealed") throw new Refused("wrong-state", `${command.checkpoint} is not a checkpoint one can commit`);
       if (manifestOf(ledger, command.checkpoint) !== command.manifest) throw new Refused("manifest-changed", "what this commit releases is not what was reviewed");
+      // A grant does not wait for ever. What sat held past its TTL is not released by this commit: the refusal
+      // names the way out, and a person who means it says so with --even-expired. The gateway stamps the time on
+      // every commit it is given; without it there is nothing to check, for the ledger keeps no clock.
+      const late = command.at === undefined || command.even ? undefined
+        : toRelease(ledger, command.checkpoint).find((effect) => effect.at !== undefined && command.at! - effect.at > (effect.ttl ?? GRANT.ttl * 1000));
+      if (late)
+        throw new Refused("expired",
+          `the grant for ${late.id} has expired: it waited ${Math.max(1, Math.round((command.at! - late.at!) / 60_000))} minutes of the ${Math.round((late.ttl ?? GRANT.ttl * 1000) / 60_000)} minutes its route allows; \`undo refuse ${late.id} "the reason"\` says no, or commit again with --even-expired to send it anyway`);
       const first = memberOf(ledger, command.checkpoint);
       const so = first && isGone(ledger, first) ? "its machine was removed, so this can never be sent" : "its machine goes back first";
       // It would give up the other branches for one that is about to go back itself.
@@ -916,8 +964,15 @@ export function decide(ledger: Ledger, command: Command): Event | undefined {
       // Its program was told "held" and went on. Nobody would hear the no.
       if (effect.guess === undefined) throw new Refused("wrong-state", `the program that asked for ${effect.id} was not given a guess, and does not wait for an answer: go back to a checkpoint before it instead`);
       if (!command.always) return { is: "refused", effect: effect.id, reason: command.reason };
-      // The same request may be held already, in a copy or a second time.
-      const also = relativesOf(ledger, effect.segment).filter((each) => each !== effect && each.state === "held" && each.guess !== undefined && sameRequest(each, effect)).map((each) => each.id);
+      // With `always`, the no is a revocation: it cancels the grant for EVERYONE who could still use it. Within
+      // this agent's own copies and histories that was already so (docs/11: the ledger gives the same answer at
+      // once to the very same request, whenever this agent asks it again). What it missed was the identical
+      // request held on ANOTHER machine — in a group, a second machine that asked the same thing. Those are
+      // refused here too, wherever they are held. What has no guess is not: its program was told "held" and
+      // would never hear the no; a person puts that machine back instead.
+      const also = command.always
+        ? [...ledger.effects.values()].filter((each) => each !== effect && each.state === "held" && each.guess !== undefined && sameRequest(each, effect)).map((each) => each.id)
+        : [];
       return { is: "refused", effect: effect.id, reason: command.reason, always: true, ...(also.length ? { also } : {}) };
     }
     case "allow": {
@@ -995,10 +1050,17 @@ export function evolve(ledger: Ledger, event: Event): void {
       const { is: _, effect: id, refused, ...asked } = event;
       // An at-once effect is approved from the start: the person who named its site approved it, once for all.
       const effect: Effect = { id, segment: ledger.open.get(asked.machine)!, ...asked, state: asked.atOnce ? "approved" : "held" };
+      // Its answer may be given out once: the guess, when the ask carries one. Every ask again under its key counts one more.
+      if (asked.guess !== undefined) effect.served = 1;
       ledger.effects.set(id, effect);
       if (refused !== undefined) sayNo(effect, refused);
       return;
     }
+    case "asked-again":
+      // The same ask under its key, answered from what we keep. A guessed answer given out once more.
+      const again = ledger.effects.get(event.effect)!;
+      again.served = (again.served ?? 0) + 1;
+      return;
     case "asked-at-once": {
       const segment = ledger.segments.get(event.segment)!;
       segment.atOnce = { ...segment.atOnce, [event.what]: (segment.atOnce?.[event.what] ?? 0) + 1 };

@@ -5,8 +5,9 @@ import type { Command, Effect, Event, Rewind, Segment, Waits } from "./ledger.ts
 
 export interface Operator {
   run(command: Command): Promise<{ event: Event | null }>;
-  /** Releases exactly what was reviewed in each of these, or nothing at all. */
-  commit(reviewed: readonly { checkpoint: string; manifest: string }[]): Promise<{ committed: number }>;
+  /** Releases exactly what was reviewed in each of these, or nothing at all. `even`: a grant in one of them has
+   *  expired, and the person says it may go anyway. */
+  commit(reviewed: readonly { checkpoint: string; manifest: string; even?: boolean }[]): Promise<{ committed: number }>;
   /** What the undo of `machine` to `checkpoint` could not take back. */
   undone(machine: string, checkpoint: string): Promise<{ left: Effect[] }>;
   /** Of messages and replies only who said them to whom, and never what. */
