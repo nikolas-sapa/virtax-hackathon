@@ -11,6 +11,8 @@ Measured on two kinds of server, each with 4 CPUs that are themselves virtual:
 
 Kill-tests 13 and 14 ran on virtax 0.1.21. They and kill-tests 6 and 9 need [routes of their own](../killtests/routes.sh), and `./bench.sh` runs them all with the routes they need.
 
+Every run of `./bench.sh` from now on pins virtax 0.1.21, in `infra/virtax-up.sh` and in every workflow, and [bench.sh](../bench.sh) refuses a cluster of another version. Each result it writes says the version and the sha256 of the release it ran.
+
 Where the baseline is `—`, we measured no alternative and give the number as it is. The agent and the fixes are scripts, not a model, except [here](#with-real-ai-models).
 Raw results: [docs/bench](bench).
 

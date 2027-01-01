@@ -39,6 +39,7 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts --omit=dev
       - name: Install virtax and the gateway
+        env: { VIRTAX_VERSION: 0.1.21 } # the pin, in infra/virtax-up.sh too
         run: df -h / && source killtests/routes.sh ${{ matrix.test }} && infra/up.sh
       - name: ${{ matrix.test }}
         timeout-minutes: ${{ (matrix.test == '10-agent-memory' || matrix.test == '11-a-person-says-no' || matrix.test == '12-real-job' || matrix.test == '13-a-group' || matrix.test == '14-three-ways' || matrix.test == '15-a-person-picks') && 12 || 5 }}
