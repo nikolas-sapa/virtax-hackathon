@@ -202,6 +202,17 @@ refuses, **mitigated** when we say loudly what still goes out, and **open** when
    `undo clean`, long before it is full. **Mitigated** — `undo clean` is still by hand.
    ([`src/controller.ts`](../src/controller.ts))
 
+## The journal, chained
+
+1 January 2027, for #133. Every row the gateway writes into the journal now carries the digest of the chain so far:
+each row commits the one before it, and the whole is made again from the rows and checked whenever the journal is read.
+A row rewritten after the fact no longer makes the digest the rows after it hold, and the journal is refused loudly when
+it is read. A journal rebuilt whole from the start, with a new chain, is not detectable here — that is what the n-version
+verifier watches. The chain protects the record's integrity, not its secrecy: nothing in it is encrypted.
+
+A journal written before the chain verifies as `unchained (old format)`, with a warning, and gains its chain with the next
+event the gateway writes.
+
 ## What a fork inherits
 
 1 January 2027, for [#141](https://github.com/nikolas-sapa/virtax-hackathon/issues/141), answered by
@@ -217,14 +228,3 @@ twice, once from the kernel's pool and once from a seed the disk carries, and th
 The gateway does not mend it either, and does not need to: it reads who owns the wire, not what a machine remembers, so a
 fork's copied memory cannot speak for the machine it was forked from
 ([`test/gateway.test.ts`](../test/gateway.test.ts), "a fork's copied memory cannot speak for the machine it was forked from").
-
-## The journal, chained
-
-1 January 2027, for #133. Every row the gateway writes into the journal now carries the digest of the chain so far:
-each row commits the one before it, and the whole is made again from the rows and checked whenever the journal is read.
-A row rewritten after the fact no longer makes the digest the rows after it hold, and the journal is refused loudly when
-it is read. A journal rebuilt whole from the start, with a new chain, is not detectable here — that is what the n-version
-verifier watches. The chain protects the record's integrity, not its secrecy: nothing in it is encrypted.
-
-A journal written before the chain verifies as `unchained (old format)`, with a warning, and gains its chain with the next
-event the gateway writes.
