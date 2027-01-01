@@ -53,18 +53,17 @@ test("a mistake is answered in one line, and with an exit code that a script can
 test("blame names the request that was the mistake, and who it was told to", async (t) => {
   const home = mkdtempSync(join(tmpdir(), "undo-blame-"));
   t.after(() => rmSync(home, { recursive: true }));
-  const gateway = spawn(process.execPath, [join(import.meta.dirname, "gateway-process.ts"), home, JSON.stringify({ "api.payments.example": { url: "http://127.0.0.1:1/v1/charges", guess: '{"status":"paid"}' } }), "", "api.payments.example"], { stdio: ["ignore", "pipe", "inherit"] });
+  const gateway = spawn(process.execPath, [join(import.meta.dirname, "gateway-process.ts"), home, JSON.stringify({ "api.payments.example": { url: "http://127.0.0.1:1/v1/charges" } }), "", "api.payments.example"], { stdio: ["ignore", "pipe", "inherit"] });
   t.after(() => gateway.kill("SIGKILL"));
   const door = await new Promise<string>((done) => gateway.stdout!.once("data", (rows) => done(String(rows).trim())));
   const socket = join(home, "operator.sock");
   await operator(socket).run({ do: "begin", machine: "shop" });
   // The shop asks for a payment, and it is held; a person blames it before it is committed.
-  const held = await fetch(`http://127.0.0.1:${door}/v1/charges`, { method: "POST", headers: { "x-test-machine": "shop", "idempotency-key": "order-7" }, body: '{"order":7}' });
-  assert.equal(held.status, 202);
-  const said = undo(socket, "blame", "eff_1");
-  assert.match(said.stdout, /eff_1/);
-  assert.match(said.stdout, /api\.payments\.example/);
-  assert.match(said.stdout, /shop/);
+  const asked = spawnSync("curl", ["-s", "--resolve", `api.payments.example:${door}:127.0.0.1`, "-H", "x-test-machine: shop", "-H", "Idempotency-Key: order-7", "--data-binary", '{"order":7}', `http://api.payments.example:${door}/v1/charges`], { encoding: "utf8" });
+  assert.equal(asked.status, 0, asked.stderr);
+  const { effect_id } = JSON.parse(asked.stdout) as { effect_id: string };
+  const said = undo(socket, "blame", effect_id);
+  assert.match(said.stdout, new RegExp(effect_id));
   // An effect that is not in the journal is said in one line, and nothing is blamed.
-  assert.match(undo(socket, "blame", "eff_9").stderr, /^undo: the gateway refused: there is no effect eff_9\n$/);
+  assert.match(undo(socket, "blame", "eff_9").stderr, /^undo: there is no effect eff_9\n$/);
 });

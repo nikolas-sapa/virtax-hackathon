@@ -9,7 +9,6 @@ import { atOnceAccount, leftAccount, line, shown, waitsAccount, word } from "./s
 
 const USAGE = `undo start NAME IMAGE [--cpus N] [--memory GIB] [--as HOST] [-- ARGS…]
                                      start an agent's machine that can reach nothing but the gateway;
-                                     start an agent's machine that can reach nothing but the gateway;
                                      run programs that call websites in it once this has returned.
                                      --as: what the other machines of its group call it, such as
                                      warehouse.internal. The gateway must know that name (GROUP in infra/up.sh)
