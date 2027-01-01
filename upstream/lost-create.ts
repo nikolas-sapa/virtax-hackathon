@@ -9,11 +9,9 @@
 // and asks again when there is nothing.
 //
 //   node upstream/lost-create.ts memory                 against the control plane in memory of the package, virtax/testing
-//   VIRTAX_API=… VIRTAX_API_KEY=… node upstream/lost-create.ts real        a real one, by way of lost-create.sh: the SDK asks the API
-//                                                                 where its leader is and calls that, so what it sends there has
-//                                                                 to lead to port 17400, where this listens
+//   VIRTAX_API=… VIRTAX_API_KEY=… node upstream/lost-create.ts real
 import { randomUUID } from "node:crypto";
-import { type Socket, connect as dial, createServer } from "node:net";
+import { type AddressInfo, Socket, connect as dial, createServer } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { GiB, VirtaxError, connect } from "virtax";
 
@@ -23,14 +21,13 @@ const PORT = 7400; // where every SDK looks for the API
 const LATE_MS = 1000;
 const memory = where === "memory" ? await (await import("virtax/testing")).control({ dial: false }) : undefined;
 const [host, port] = memory ? ["127.0.0.1", memory.server.port] : [process.env["VIRTAX_API"]!, PORT];
-const here = memory ? "127.0.0.1" : host;
-/** What goes on to the API comes from here, so that it is not led back to us. */
-const FROM = "127.0.0.3";
 
+/** On our own connections to the API: these are not led back to us. */
+const OURS = { ours: true };
 let cuts = 0, made = 0;
 let way: "pass" | "answered" | "late" = "pass";
 const proxy = createServer((client: Socket) => {
-  const api = dial({ port, host, ...(memory ? {} : { localAddress: FROM }) });
+  const api = dial({ port, host, ...OURS });
   let cut = false;
   client.on("error", () => undefined);
   api.on("error", () => client.destroy());
@@ -48,9 +45,16 @@ const proxy = createServer((client: Socket) => {
     setTimeout(() => api.destroy(), LATE_MS + 3000);
   });
 });
-await new Promise<void>((resolve) => proxy.listen(memory ? PORT : 17400, "127.0.0.1", resolve));
+await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+// The SDK asks the API where its leader is, and calls that. So every connection of this process to the API's port, at any address, comes to us.
+const direct = Socket.prototype.connect as (...to: unknown[]) => Socket;
+Socket.prototype.connect = function (this: Socket, ...to: unknown[]) {
+  const options = (Array.isArray(to[0]) ? to[0][0] : to[0]) as { host?: string; port?: number | string; ours?: boolean };
+  if (Number(options.port) === PORT && !options.ours) Object.assign(options, { host: "127.0.0.1", port: (proxy.address() as AddressInfo).port });
+  return direct.apply(this, to);
+} as typeof Socket.prototype.connect;
 
-const client = await connect({ endpoint: here, apiKey: process.env["VIRTAX_API_KEY"] ?? "in-memory" });
+const client = await connect({ endpoint: host, apiKey: process.env["VIRTAX_API_KEY"] ?? "in-memory" });
 const kinds = {
   network: { make: (name: string) => client.network.create({ name }), all: async (name: string) => (await client.network.list()).filter((one) => one.name === name), remove: (one: never) => client.network.remove(one) },
   disk: { make: (name: string) => client.disk.create({ name, size: GiB(1) }), all: async (name: string) => (await client.disk.list()).filter((one) => one.name === name), remove: (one: never) => client.disk.remove(one) },
