@@ -175,3 +175,14 @@ refuses, **mitigated** when we say loudly what still goes out, and **open** when
    silence when it was full, and only a save that failed said why. Now every save says loudly how much room is left, and names
    `undo clean`, long before it is full. **Mitigated** — `undo clean` is still by hand.
    ([`src/controller.ts`](../src/controller.ts))
+
+## The journal, chained
+
+1 January 2027, for #133. Every row the gateway writes into the journal now carries the digest of the chain so far:
+each row commits the one before it, and the whole is made again from the rows and checked whenever the journal is read.
+A row rewritten after the fact no longer makes the digest the rows after it hold, and the journal is refused loudly when
+it is read. A journal rebuilt whole from the start, with a new chain, is not detectable here — that is what the n-version
+verifier watches. The chain protects the record's integrity, not its secrecy: nothing in it is encrypted.
+
+A journal written before the chain verifies as `unchained (old format)`, with a warning, and gains its chain with the next
+event the gateway writes.
