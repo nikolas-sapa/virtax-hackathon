@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=24" },
+  "bin": { "undo": "src/cli.ts" },
+  "files": ["src", "infra", "README.md"],
   "scripts": {
     "check": "tsc",
     "test": "node --test --test-timeout=60000 'test/*.test.ts'",
