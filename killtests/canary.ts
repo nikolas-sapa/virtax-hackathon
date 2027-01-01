@@ -2,9 +2,14 @@
 // gateway must answer out of its own ledger: the effect it made for our key, with its id. Anything else, and
 // nothing this run says of itself is worth anything, for the gateway was not watching.
 const [site, key] = process.argv.slice(2) as [string, string];
-const asked = await fetch(`https://${site}/canary`, {
-  method: "POST",
-  headers: { "Idempotency-Key": key },
-  body: JSON.stringify({ canary: key }),
-});
-console.log(asked.status, asked.headers.get("x-undo"), await asked.text());
+try {
+  const asked = await fetch(`https://${site}/canary`, {
+    method: "POST",
+    headers: { "Idempotency-Key": key },
+    body: JSON.stringify({ canary: key }),
+  });
+  console.log(asked.status, asked.headers.get("x-undo"), await asked.text());
+} catch (error) {
+  // The machine could not ask at all. What happened is the diagnosis: print it where the run reads it.
+  console.log("no answer", String(error));
+}

@@ -55,7 +55,7 @@ canary() { # WHERE: one known request through the gateway, from a machine of thi
     # only through the gateway, so any answer of its shapes means the gateway was watching.
     case $said in
         *effect_id*|*" guess"*|*" held"*|*" answer"*|*" guess"|" held"|" answer") canary_seen=$((canary_seen + 1));;
-        *) echo "the gateway did not see the canary $1 ($key). It answered: $said" >&2; return 1 ;;
+        *) echo "the gateway did not see the canary $1 ($key). It answered: $said" | tee -a "$RESULTS/$TEST.canary" >&2; return 1 ;;
     esac
 }
 
