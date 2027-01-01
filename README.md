@@ -170,6 +170,7 @@ Measured on virtax 0.1.21, the one release every workflow pins, on GitHub's serv
 | Saving a small running machine, 12 times | median 79 ms, slowest 192 ms | median 233 ms, slowest 1,103 ms |
 | Saving the shop of the demo for each guess | median 188 ms. The slowest one of a run took 0.7 to 2.3 seconds, 10 runs | median 428 ms, slowest 2.7 seconds, 1 run |
 | A copy of a running machine, until it can be used | 204 ms. A new machine from nothing takes 1,271 ms | 290 ms, and 1,617 ms |
+| A call through the gateway, with nothing held | median 3.3 ms, 4.8 ms at the 95th, 177 to 365 a second. The same call straight to the website costs 4.6 ms when it opens a fresh connection every time, 0.12 ms when it keeps one. With every request held and the machine saved: 2.4 to 3.1 a second. Five runs | not run there |
 
 A copy of a running machine, next to a new one from nothing (GitHub's servers):
 

@@ -42,6 +42,34 @@ Raw results: [docs/bench](bench).
 | Asking for an effect until it is safely held, 2,192 runs | median 1.74 ms, 7.9 ms at the 99th percentile | median 7.07 ms, 17.5 ms at the 99th percentile, 1,239 runs | — | [`docs/bench/03-outbox.json`](bench/03-outbox.json) | `killtests/03-outbox.sh` |
 | Three copies of the running shop made at once, until all three run, one run | 1,097 ms | 1,740 ms | — | [`docs/bench/04-three-copies.json`](bench/04-three-copies.json) | `killtests/04-three-copies.sh` |
 | An undo until the session is readable again, 5 runs | median 205 ms | median 322 ms | — | [`docs/bench/02-session.json`](bench/02-session.json) | `killtests/02-session.sh` |
+| **On a real virtax:** what a call costs in the gateway's door, with nothing held. A program that knows nothing of us calls a website, 200 times a round, 3 rounds, 5 runs | median 3.3 ms, 4.8 ms at the 95th, 177 to 365 calls a second. The same call straight to the website on the same server: median 4.6 ms when it opens a fresh connection every call, 0.12 ms when it keeps one | not run there | a fresh connection: its TLS handshake costs about what the door costs | [`killtests/16-load.sh`](../killtests/16-load.sh), [the result](bench/16-load.json), [all five runs](bench/16-load-runs.json) | `gh workflow run load.yml`; on a running cluster, `killtests/16-load.sh` |
+| **On a real virtax:** the same traffic, and every request held and the machine saved; then captures and forks while traffic runs | the gateway saved 2.4 to 3.1 machines a second, the save 301 to 364 ms at the median; a capture while traffic runs: 6.0 to 11.5 a second, each 73 to 224 ms; forks from one point, one after another: 1.4 to 2.2 a second, 120 forks over the five runs | not run there | — | [the same](bench/16-load-runs.json) | the same |
+
+## What holding everything costs
+
+Kill-test 16. A stand-in website runs on the server, and the same Python loop calls it three ways. Straight to the
+website, over HTTPS, from the server itself. In a machine of ours, through the gateway, on a pass-through route,
+which asks the true website at once and holds nothing. And in the machine, on a route with a guess: every request
+is held, the machine saved, and a guess served — that is what holding everything costs, for every request pays a
+save. Then, with traffic running: how many captures a second `vx machine capture` takes, and how many forks a
+second come from one point, twelve one after another, twice.
+
+Five runs, each on a GitHub server of its own, each number the median of three rounds; the spread across the runs
+is what you read above. The server was quiet, an `AMD EPYC 7763`, 4 virtual CPUs, virtax 0.1.21. The machine ran
+Python, as only where the relay runs is a guess given: a machine without python3 has its programs held the
+ordinary way, and waited for ever until we gave it one.
+
+What it shows, and what not:
+
+- The gateway's door costs a call about what a fresh TLS connection costs, and against a fresh connection
+  nothing at all: the relay keeps its connection up, so the call through the gateway was the cheaper one at the
+  median. What we did not measure: the gateway of a busy server, many machines on one gateway, or a call held
+  behind a person who is slow.
+- The saves of the guessed traffic are the saves of [kill-test 5](bench/05-normal-programs.json), 149 ms at the
+  median there, 301 to 364 here: a machine whose history grows saves slower.
+- The captures a second are `vx machine capture`, a point to fork from, taken while the guessed traffic ran.
+  A fork is `undo fork`, until it says the fork is there; that it runs as the same process is what
+  [kill-test 4](../killtests/04-three-copies.sh) checks.
 
 ## With real AI models
 

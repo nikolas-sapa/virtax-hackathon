@@ -1,0 +1,536 @@
+{
+  "runs": [
+    {
+      "run": "53147292232",
+      "at": "2027-01-01T13:51:58Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "virtax": "0.1.21",
+      "pass": true,
+      "numbers": {
+        "requests_per_round": 200,
+        "held_requests_per_round": 60,
+        "captures": 12,
+        "forks_per_round": 12,
+        "plain": {
+          "rounds": 3,
+          "req_per_s": [
+            124.26,
+            124.81,
+            126.84
+          ],
+          "median_ms": [
+            7.38,
+            7.46,
+            7.5
+          ],
+          "p95_ms": [
+            8.15,
+            8.2,
+            8.81
+          ],
+          "failed": 0
+        },
+        "through_gateway_pass_through": {
+          "rounds": 3,
+          "req_per_s": [
+            197.04,
+            218.39,
+            223.8
+          ],
+          "median_ms": [
+            4.24,
+            4.39,
+            4.82
+          ],
+          "p95_ms": [
+            5.43,
+            5.69,
+            6.7
+          ],
+          "failed": 0
+        },
+        "through_gateway_held_and_guessed": {
+          "requests": 60,
+          "failed": 0,
+          "req_per_s": 3.07,
+          "median_ms": 310.7,
+          "p95_ms": 426.85,
+          "slowest_ms": 989.74
+        },
+        "captures_under_load": {
+          "runs": 12,
+          "each_ms": [
+            73,
+            75,
+            75,
+            77,
+            78,
+            79,
+            80,
+            83,
+            85,
+            87,
+            93,
+            95
+          ],
+          "captures_per_s": 11.49
+        },
+        "forks_from_one_point": {
+          "runs": 2,
+          "forks": 24,
+          "forks_per_s": [
+            1.37,
+            1.38
+          ],
+          "ms": [
+            8678,
+            8754
+          ]
+        },
+        "overhead_of_the_gateway": {
+          "median_ms": -2.96,
+          "p95_ms": -2.45
+        }
+      }
+    },
+    {
+      "run": "53147873794",
+      "at": "2027-01-01T13:56:58Z",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "virtax": "0.1.21",
+      "pass": true,
+      "numbers": {
+        "requests_per_round": 200,
+        "held_requests_per_round": 60,
+        "captures": 12,
+        "forks_per_round": 12,
+        "plain": {
+          "rounds": 3,
+          "req_per_s": [
+            202.25,
+            209.16,
+            217.9
+          ],
+          "median_ms": [
+            4.08,
+            4.13,
+            4.16
+          ],
+          "p95_ms": [
+            5.0,
+            5.39,
+            8.27
+          ],
+          "failed": 0
+        },
+        "through_gateway_pass_through": {
+          "rounds": 3,
+          "req_per_s": [
+            301.15,
+            327.55,
+            333.65
+          ],
+          "median_ms": [
+            2.79,
+            2.89,
+            3.0
+          ],
+          "p95_ms": [
+            3.77,
+            4.14,
+            4.29
+          ],
+          "failed": 0
+        },
+        "through_gateway_held_and_guessed": {
+          "requests": 60,
+          "failed": 0,
+          "req_per_s": 2.85,
+          "median_ms": 309.05,
+          "p95_ms": 637.4,
+          "slowest_ms": 1033.89
+        },
+        "captures_under_load": {
+          "runs": 12,
+          "each_ms": [
+            101,
+            113,
+            116,
+            120,
+            121,
+            122,
+            124,
+            131,
+            138,
+            140,
+            142,
+            166
+          ],
+          "captures_per_s": 6.02
+        },
+        "forks_from_one_point": {
+          "runs": 2,
+          "forks": 24,
+          "forks_per_s": [
+            2.09,
+            2.1
+          ],
+          "ms": [
+            5723,
+            5742
+          ]
+        },
+        "overhead_of_the_gateway": {
+          "median_ms": -1.23,
+          "p95_ms": -2.15
+        }
+      }
+    },
+    {
+      "run": "53148431965",
+      "at": "2027-01-01T14:02:52Z",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "virtax": "0.1.21",
+      "pass": true,
+      "numbers": {
+        "requests_per_round": 200,
+        "held_requests_per_round": 60,
+        "captures": 12,
+        "forks_per_round": 12,
+        "plain": {
+          "rounds": 3,
+          "req_per_s": [
+            191.77,
+            199.26,
+            212.12
+          ],
+          "median_ms": [
+            4.15,
+            4.58,
+            4.59
+          ],
+          "p95_ms": [
+            5.27,
+            5.56,
+            7.42
+          ],
+          "failed": 0
+        },
+        "through_gateway_pass_through": {
+          "rounds": 3,
+          "req_per_s": [
+            251.81,
+            274.76,
+            300.89
+          ],
+          "median_ms": [
+            3.13,
+            3.28,
+            3.73
+          ],
+          "p95_ms": [
+            4.09,
+            4.81,
+            5.95
+          ],
+          "failed": 0
+        },
+        "through_gateway_held_and_guessed": {
+          "requests": 60,
+          "failed": 0,
+          "req_per_s": 2.85,
+          "median_ms": 316.7,
+          "p95_ms": 518.97,
+          "slowest_ms": 1002.35
+        },
+        "captures_under_load": {
+          "runs": 12,
+          "each_ms": [
+            124,
+            125,
+            125,
+            125,
+            126,
+            126,
+            137,
+            140,
+            150,
+            176,
+            184,
+            192
+          ],
+          "captures_per_s": 7.94
+        },
+        "forks_from_one_point": {
+          "runs": 2,
+          "forks": 24,
+          "forks_per_s": [
+            1.85,
+            1.89
+          ],
+          "ms": [
+            6341,
+            6488
+          ]
+        },
+        "overhead_of_the_gateway": {
+          "median_ms": -1.06,
+          "p95_ms": -1.13
+        }
+      }
+    },
+    {
+      "run": "53149152004",
+      "at": "2027-01-01T14:11:28Z",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "virtax": "0.1.21",
+      "pass": true,
+      "numbers": {
+        "requests_per_round": 200,
+        "held_requests_per_round": 60,
+        "captures": 12,
+        "forks_per_round": 12,
+        "plain": {
+          "rounds": 3,
+          "req_per_s": [
+            245.91,
+            247.07,
+            247.35
+          ],
+          "median_ms": [
+            3.98,
+            4.0,
+            4.04
+          ],
+          "p95_ms": [
+            4.3,
+            4.34,
+            4.48
+          ],
+          "failed": 0
+        },
+        "plain_one_connection_kept": {
+          "rounds": 3,
+          "req_per_s": [
+            10452.9,
+            10996.16,
+            12158.47
+          ],
+          "median_ms": [
+            0.06,
+            0.06,
+            0.08
+          ],
+          "p95_ms": [
+            0.13,
+            0.13,
+            0.18
+          ],
+          "failed": 0
+        },
+        "through_gateway_pass_through": {
+          "rounds": 3,
+          "req_per_s": [
+            309.77,
+            359.18,
+            364.96
+          ],
+          "median_ms": [
+            2.57,
+            2.61,
+            2.91
+          ],
+          "p95_ms": [
+            3.53,
+            3.69,
+            4.33
+          ],
+          "failed": 0
+        },
+        "through_gateway_held_and_guessed": {
+          "requests": 60,
+          "failed": 0,
+          "req_per_s": 2.99,
+          "median_ms": 300.87,
+          "p95_ms": 570.09,
+          "slowest_ms": 977.57
+        },
+        "captures_under_load": {
+          "runs": 12,
+          "each_ms": [
+            106,
+            109,
+            112,
+            113,
+            116,
+            117,
+            117,
+            124,
+            144,
+            145,
+            154,
+            159
+          ],
+          "captures_per_s": 6.49
+        },
+        "forks_from_one_point": {
+          "runs": 2,
+          "forks": 24,
+          "forks_per_s": [
+            2.12,
+            2.15
+          ],
+          "ms": [
+            5591,
+            5664
+          ]
+        },
+        "overhead_of_the_gateway": {
+          "median_ms_against_a_fresh_connection": -1.31,
+          "p95_ms_against_a_fresh_connection": -0.52,
+          "median_ms_against_a_kept_connection": 2.63,
+          "p95_ms_against_a_kept_connection": 3.7
+        }
+      }
+    },
+    {
+      "run": "53150050817",
+      "at": "2027-01-01T14:18:28Z",
+      "host": {
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "virtax": "0.1.21",
+      "pass": true,
+      "numbers": {
+        "requests_per_round": 200,
+        "held_requests_per_round": 60,
+        "captures": 12,
+        "forks_per_round": 12,
+        "plain": {
+          "rounds": 3,
+          "req_per_s": [
+            147.36,
+            149.59,
+            151.93
+          ],
+          "median_ms": [
+            6.46,
+            6.65,
+            6.81
+          ],
+          "p95_ms": [
+            7.04,
+            7.08,
+            7.42
+          ],
+          "failed": 0
+        },
+        "plain_one_connection_kept": {
+          "rounds": 3,
+          "req_per_s": [
+            4884.54,
+            6069.15,
+            6760.24
+          ],
+          "median_ms": [
+            0.12,
+            0.12,
+            0.18
+          ],
+          "p95_ms": [
+            0.18,
+            0.28,
+            0.32
+          ],
+          "failed": 0
+        },
+        "through_gateway_pass_through": {
+          "rounds": 3,
+          "req_per_s": [
+            177.4,
+            208.67,
+            208.74
+          ],
+          "median_ms": [
+            4.4,
+            4.5,
+            5.1
+          ],
+          "p95_ms": [
+            6.36,
+            7.58,
+            7.66
+          ],
+          "failed": 0
+        },
+        "through_gateway_held_and_guessed": {
+          "requests": 60,
+          "failed": 0,
+          "req_per_s": 2.39,
+          "median_ms": 364.45,
+          "p95_ms": 704.09,
+          "slowest_ms": 1141.21
+        },
+        "captures_under_load": {
+          "runs": 12,
+          "each_ms": [
+            141,
+            144,
+            144,
+            146,
+            148,
+            150,
+            156,
+            169,
+            191,
+            192,
+            220,
+            224
+          ],
+          "captures_per_s": 7.09
+        },
+        "forks_from_one_point": {
+          "runs": 2,
+          "forks": 24,
+          "forks_per_s": [
+            1.54,
+            1.56
+          ],
+          "ms": [
+            7712,
+            7811
+          ]
+        },
+        "overhead_of_the_gateway": {
+          "median_ms_against_a_fresh_connection": -1.97,
+          "p95_ms_against_a_fresh_connection": 0.02,
+          "median_ms_against_a_kept_connection": 4.53,
+          "p95_ms_against_a_kept_connection": 6.94
+        }
+      }
+    }
+  ]
+}
