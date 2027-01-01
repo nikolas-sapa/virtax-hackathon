@@ -8,8 +8,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { type Effect, MOST } from "../src/ledger.ts";
-import { CONNECTIONS, guarded } from "../src/gateway.ts";
+import { CONNECTIONS, guarded, machinesDoor } from "../src/gateway.ts";
 import { operator } from "../src/operator.ts";
+import { Store } from "../src/store.ts";
 
 /** The outside world: counts what arrives, by Idempotency-Key, and what it was asked with. */
 async function receiver(t: TestContext, answer: () => number = () => 200, said: () => string = () => "ok", sse = false): Promise<{ url: string; arrived: Map<string, string[]>; with: Map<string, string[]> }> {
@@ -974,4 +975,33 @@ test("what left at once is named by the undo of the branch that asked for it", a
   assert.equal(arrived.size, 1);
   // `undo review` of a checkpoint names what was asked on it and before it; what was asked after it, on a
   // branch that is gone, the undo itself names, as the deepEqual above says. The ledger forgets neither.
+});
+
+// The only call to virtax that the gateway makes while it works. The controller's are broken in the every-call tests.
+test("while virtax does not say which machine asks, nothing is taken, and asking again is taken once", async (t) => {
+  const home = mkdtempSync(join(tmpdir(), "undo-"));
+  const store = new Store(join(home, "ledger.db"));
+  store.run({ do: "begin", machine: "a" });
+  let whoIs: () => Promise<string | undefined> = async () => "a";
+  const server = createServer(machinesDoor(store, { pay: { url: "http://127.0.0.1:9/" } } as never, () => whoIs()));
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+    store.close();
+    rmSync(home, { recursive: true });
+  });
+  const ask = async (): Promise<number> =>
+    (await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/effects/pay`, { method: "POST", headers: { "idempotency-key": "k" }, body: "{}", signal: AbortSignal.timeout(300) })).status;
+
+  whoIs = async () => { throw new Error("virtax is not there"); };
+  assert.equal(await ask(), 500, "refused, or its answer lost");
+  whoIs = async () => undefined;
+  assert.equal(await ask(), 503, "it knows no such machine");
+  whoIs = () => new Promise(() => undefined);
+  await assert.rejects(ask(), /timeout/, "no answer: the program gives up by itself");
+  assert.equal(store.ledger.effects.size, 0, "nothing was taken from anybody");
+  whoIs = async () => "a";
+  assert.deepEqual([await ask(), await ask()], [202, 202]);
+  assert.equal(store.ledger.effects.size, 1, "and then once");
 });

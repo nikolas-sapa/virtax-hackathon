@@ -10,7 +10,7 @@ A point: the whole machine — memory, disks, and what its programs believe — 
 
 **2. What if the gateway dies in the middle of a hold?**
 
-The ledger goes to disk before anyone hears of anything, and each step can be done again (doc 11, "The ledger"). A killed gateway is restarted, reads the ledger, and finishes what was left. We kill it on purpose: [kill-test 3](13-attack.md#kill-test-3-the-boxd-test-passes-thinly) kills the gateway and the undo at every step that matters, and the promises still hold. What a crash cannot mend — a guessed HTTP 200 that the world has already answered differently — is named `unknown`, never guessed.
+The ledger goes to disk before anyone hears of anything, and each step can be done again (doc 11, "The ledger"). A killed gateway is restarted, reads the ledger, and finishes what was left. We kill it on purpose: [kill-test 3](13-attack.md#kill-test-3-the-boxd-test-passes-thinly) kills the gateway and the undo at every step that matters, and the promises still hold. We also break [every call that we make to virtax](16-numbers.md#every-call-to-virtax-broken), in five ways each, against its in-memory control plane. What a crash cannot mend — a guessed HTTP 200 that the world has already answered differently — is named `unknown`, never guessed.
 
 **3. What can't you undo?**
 

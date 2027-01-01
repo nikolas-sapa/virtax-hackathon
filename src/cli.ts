@@ -257,9 +257,17 @@ switch (verb) {
     break;
   }
   case "clean": {
-    const { machines, checkpoints } = await withMachines((c) => c.clean());
-    for (const id of [...machines, ...checkpoints]) console.log(id);
-    console.error(`removed ${machines.length} machines and ${checkpoints.length} saves`);
+    await withMachines(async (c) => {
+      const { machines, checkpoints } = await c.clean();
+      for (const id of [...machines, ...checkpoints]) console.log(id);
+      console.error(`removed ${machines.length} machines and ${checkpoints.length} saves`);
+      const left = await c.leftBehind();
+      for (const id of left.networks) console.log(id);
+      if (left.networks.length) console.error(`removed ${left.networks.length} networks that something cut short had left behind`);
+      // It may hold somebody's work, or be part of a start that is under way: a person decides.
+      const unknown = [...left.machines, ...left.disks];
+      if (unknown.length) console.error(`NOT removed, and in no history: ${unknown.join(", ")}. A start, an undo or a copy that was cut short leaves such things behind. If nobody is starting or copying a machine now and you need nothing in them, remove them with vx`);
+    });
     break;
   }
   default:

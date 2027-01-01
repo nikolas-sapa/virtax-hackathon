@@ -14,6 +14,8 @@ const LABEL = "undo-for-agents";
 /** On a machine made from a checkpoint: which one, and for which undone machine. How a rerun finds it. */
 const FROM = "undo-from";
 export const INSTEAD_OF = "undo-instead-of";
+/** On a network: when we made it, in milliseconds. virtax does not say. */
+const MADE = "undo-made";
 
 /** Inside a machine: our authority's certificate, guest/cut.c, and, when a route names a guess, the relay. */
 const CA = "/etc/undo/ca.pem";
@@ -46,6 +48,9 @@ const FOR_THE_PERSON = 3;
 /** Saves left before the pool is full, at which every save says so loudly: virtax says nothing, and the person must
  *  run `undo clean`, or the next saves wait for ever. */
 const NEAR_FULL = 5;
+/** A machine is made soon after its network. One that is this old and has none belongs, as good as surely, to something that was cut
+ *  short. Were it not so, that start or copy would fail and say so, and could be said again. */
+const ABANDONED_MS = 60 * 60_000;
 /** Labels the save that is made at the start of a machine and removed at once. */
 const FIRST = "first-save";
 /** The label of a save that the watcher makes. */
@@ -66,22 +71,24 @@ export class Controller {
   readonly #takeOver: number;
   readonly #patience: number;
   readonly #glance: number;
+  readonly #abandoned: number;
   readonly #at: (step: string) => void | Promise<void>;
   #saving = 0;
   /** `at`: told of each step that a kill could fall on. A test stops it there. */
-  constructor(client: Client, gateway: Operator, { takeOver = TAKE_OVER_MS, patience = PATIENCE_MS, glance = 5_000, at = crashPoint as (step: string) => void | Promise<void> } = {}) {
+  constructor(client: Client, gateway: Operator, { takeOver = TAKE_OVER_MS, patience = PATIENCE_MS, glance = 5_000, abandoned = ABANDONED_MS, at = crashPoint as (step: string) => void | Promise<void> } = {}) {
     this.#client = client;
     this.#gateway = gateway;
     this.#takeOver = takeOver;
     this.#patience = patience;
     this.#glance = glance;
+    this.#abandoned = abandoned;
     this.#at = at;
   }
 
   /** The image, fetched if it is not here. When its registry refuses, virtax asks again for ever and says so on the disk only. */
   async #image(reference: string): Promise<OciImage> {
     const { disk: disks, image } = this.#client;
-    const disk = await disks.fromImage(reference);
+    const disk = await disks.fromImage(reference, { labels: { [LABEL]: "disk" } });
     let why: string | undefined;
     const looking = setInterval(() => {
       void disks.get(disk).then(({ waiting }) => {
@@ -412,6 +419,33 @@ export class Controller {
     return { machines: gone, checkpoints };
   }
 
+  /** What a start, an undo or a copy left behind when it was cut short, and the ledger knows nothing of. A network holds nothing, so an
+   *  old one that no machine is on is removed. A machine or a disk may hold somebody's work, or belong to a start that is under
+   *  way now: those are only named, and a person decides. */
+  async leftBehind(): Promise<{ networks: string[]; machines: string[]; disks: string[] }> {
+    const { disk, machine, network, point } = this.#client;
+    // Disks before the saves and machines that they may become part of, networks before machines, and machines before the ledger: what was made meanwhile is then seen in the later one.
+    const unused = await disk.list({ unused: true, labels: { [LABEL]: "disk" } });
+    // virtax calls a disk unused when no machine has it. Those of a save are needed all the same.
+    const saved = new Set((await point.list()).flatMap(({ disks }): string[] => Object.values(disks)));
+    const made = await network.list({ labels: { [LABEL]: "network" } });
+    const machines = await machine.list();
+    const attached = new Set(machines.flatMap(({ devices }) => devices.flatMap((device) => (device.kind === "block" ? [device.disk as string] : []))));
+    const used = new Set(machines.flatMap(({ devices }) => devices.flatMap((device) => (device.kind === "net" ? [device.network as string] : []))));
+    const networks: string[] = [];
+    for (const { id, labels } of made) {
+      const since = Number(labels?.[MADE]);
+      if (used.has(id) || !since || Date.now() - since < this.#abandoned) continue;
+      await network.remove(id).then(() => void networks.push(id), (error: unknown) => console.error(`${id} was not removed: ${(error as Error).message}`));
+    }
+    const known = new Set((await this.#gateway.ledger()).segments.map((segment) => segment.machine));
+    return {
+      networks,
+      machines: machines.filter(({ id, labels }) => labels?.[LABEL] === "machine" && !known.has(id)).map(({ id }) => id),
+      disks: unused.map(({ id }) => id).filter((id) => !saved.has(id) && !attached.has(id)),
+    };
+  }
+
   #sealed(segments: Segment[], checkpoint: string): Segment & { point: string } {
     const segment = segments.find(({ id }) => id === checkpoint);
     if (segment?.state !== "sealed" || !segment.point) throw new Error(`${checkpoint} is not a checkpoint`);
@@ -421,7 +455,7 @@ export class Controller {
   async #net(name: string, device: string, labels: Record<string, string> = {}): Promise<Device> {
     // A network of its own: machines on one network reach each other whatever their egress says, so a branch
     // could otherwise send through another. `egress` is always given, false: left out, it lets everything out.
-    const network = await this.#client.network.create({ name, labels: { ...labels, [LABEL]: "network" } });
+    const network = await this.#client.network.create({ name, labels: { ...labels, [LABEL]: "network", [MADE]: String(Date.now()) } });
     return this.#client.machine.device.net({ name: device, network, egress: false });
   }
 
@@ -434,7 +468,11 @@ export class Controller {
       const devices: Device[] = [];
       for (const device of point.shape.devices) {
         if (device.kind === "net") devices.push(await this.#net(name, device.name, labels));
-        else if (device.name !== "boot") devices.push(machine.device.block({ ...device, disk: await disk.copy(point.disks[device.name]!) }));
+        else if (device.name !== "boot") {
+          // A person added it, with labels of their own, or none. With ours too, `leftBehind` finds a copy that no machine came for.
+          const saved = await disk.get(point.disks[device.name]!);
+          devices.push(machine.device.block({ ...device, disk: await disk.copy(saved, { labels: { ...saved.labels, [LABEL]: "disk" } }) }));
+        }
       }
       await this.#at("undo-networked");
       return machine.create({ name, labels: all, from: await image.point(point), devices });
