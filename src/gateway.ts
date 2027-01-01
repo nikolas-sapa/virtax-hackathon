@@ -21,6 +21,7 @@ import { askAtOnce as askTheSite } from "./at-once.ts";
 import { type Group, HUB, groupDoor } from "./group.ts";
 import { type Code, type Command, type Effect, type Ledger, Refused, type Web, askedAtOnce, canStandIn, effectsOn, forTheMachine, groupNow, leftBehind, manifestOf, path, refusedAgain, toFinish, toRelease, toRewind, toSave, truthOf, waitsOn } from "./ledger.ts";
 import { Lines, hungUp } from "./lines.ts";
+import { receiptOf } from "./receipt.ts";
 import { type Routes, Sender, askAtOnce, crashPoint, filled, idPlaces, matchesStatus, trueIds, verdict } from "./sender.ts";
 import { Store } from "./store.ts";
 
@@ -377,6 +378,11 @@ export function operatorsDoor(store: Store, sender: Sender, guest?: Guest, lines
       }
       if (request.method === "GET" && request.url === "/guesses") return reply(response, 200, guessesNow(ledger));
       if (request.method === "GET" && request.url === "/group") return reply(response, 200, { machines: groupNow(ledger), back: toRewind(ledger).filter(({ name }) => name !== undefined).length });
+      const receipt = /^\/receipt\/(\w+)$/.exec(request.url ?? "")?.[1];
+      if (request.method === "GET" && receipt) {
+        const said = receiptOf(store, receipt);
+        return said === undefined ? reply(response, 404, { error: "not-found", message: `there is no effect ${receipt}` }) : reply(response, 200, said);
+      }
       const checkpoint = /^\/checkpoints\/(\w+)$/.exec(request.url ?? "")?.[1];
       if (request.method === "GET" && checkpoint) {
         // `asked`: what left at once, without a commit, from this history and before it — the audit of the sites

@@ -210,6 +210,33 @@ verifier watches. The chain protects the record's integrity, not its secrecy: no
 A journal written before the chain verifies as `unchained (old format)`, with a warning, and gains its chain with the next
 event the gateway writes.
 
+## The receipt
+
+1 January 2027, for #69. The chain says a rewritten row is caught when the journal is read; it said nothing to a stranger
+who holds one request and not the whole journal. `undo receipt EFFECT` prints one: a JSON file with the effect's row
+exactly as the journal holds it — its bytes, its place, the digest it carries, the digest of the row before it — the state
+the ledger said the effect was in when the receipt was printed (held, committed, sent, refused, undone, as it stands), and
+the instruction: sha256 over those bytes, compared with the digest. A receipt for a refused or undone request says so; it
+does not dress a no up as a yes.
+
+Checking it needs no gateway, no model, no server:
+
+```
+undo receipt eff_12 > receipt.json
+node killtests/verify-receipt.ts receipt.json
+```
+
+The verifier shares no code with the gateway, so a mistake in the writer is not copied into the checker. It says `valid`
+only when the bytes make the digest, and says invalid — not an error — when one byte of the record or of the digest itself
+was changed. Tests: [test/receipt.test.ts](../test/receipt.test.ts) prints a receipt through the real gateway, saves it as
+a stranger would, and checks it; the same receipt with one byte changed does not hold.
+
+What a receipt proves: that these exact bytes were one row of a journal chained this way, and that the digest it carries
+is the one the journal carried at that place. What it does not prove: that the digest of the row before it was true (a
+receipt carries that digest as a claim; only the whole journal says it), that the rows after the effect's were not
+rewritten, or that the site ever received the request — the receipt is the record, not the site's own confirmation. That
+is #134's reconciliation: what the site said back, against what was recorded here.
+
 ## What a fork inherits
 
 1 January 2027, for [#141](https://github.com/nikolas-sapa/virtax-hackathon/issues/141), answered by
