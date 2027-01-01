@@ -1,0 +1,107 @@
+TAP version 13
+# {"histories":18000,"first_seed":4000000,"machines_back":32233,"together":6667,"saves":106190,"crashes":29050,"left":68150,"chains":24204,"removed":35742}
+# Subtest: a wrong guess that has spread is not settled when the program asks once more
+ok 1 - a wrong guess that has spread is not settled when the program asks once more
+  ---
+  duration_ms: 3.227125
+  type: 'test'
+  ...
+# Subtest: a wrong guess that has spread is not settled when a person says so
+ok 2 - a wrong guess that has spread is not settled when a person says so
+  ---
+  duration_ms: 1.88625
+  type: 'test'
+  ...
+# Subtest: a program that heard the truth before its machine was saved can hear it again
+ok 3 - a program that heard the truth before its machine was saved can hear it again
+  ---
+  duration_ms: 0.184458
+  type: 'test'
+  ...
+# Subtest: what a machine of a group may not do is refused
+ok 4 - what a machine of a group may not do is refused
+  ---
+  duration_ms: 13.085417
+  type: 'test'
+  ...
+# Subtest: a machine that was removed leaves its group: what it had not saved is given up, and its name is free
+ok 5 - a machine that was removed leaves its group: what it had not saved is given up, and its name is free
+  ---
+  duration_ms: 0.740834
+  type: 'test'
+  ...
+# Subtest: what a removed machine had built on another's guess is given up when that was wrong, and the ledger says so
+ok 6 - what a removed machine had built on another's guess is given up when that was wrong, and the ledger says so
+  ---
+  duration_ms: 0.325792
+  type: 'test'
+  ...
+# Subtest: a removed machine's guess was wrong: whoever heard of it goes back, and it does not
+ok 7 - a removed machine's guess was wrong: whoever heard of it goes back, and it does not
+  ---
+  duration_ms: 0.2815
+  type: 'test'
+  ...
+# Subtest: 18000 random histories of a group keep every promise
+ok 8 - 18000 random histories of a group keep every promise
+  ---
+  duration_ms: 71469.370417
+  type: 'test'
+  ...
+# Subtest: the checks notice a group with the fault given-after-the-seal
+ok 9 - the checks notice a group with the fault given-after-the-seal
+  ---
+  duration_ms: 45.446084
+  type: 'test'
+  ...
+# Subtest: the checks notice a group with the fault own-line-only
+ok 10 - the checks notice a group with the fault own-line-only
+  ---
+  duration_ms: 2391.242292
+  type: 'test'
+  ...
+# Subtest: the checks notice a group with the fault never-given-again
+ok 11 - the checks notice a group with the fault never-given-again
+  ---
+  duration_ms: 6.814292
+  type: 'test'
+  ...
+# Subtest: the checks notice a group with the fault sender-must-ask-again
+ok 12 - the checks notice a group with the fault sender-must-ask-again
+  ---
+  duration_ms: 480.783125
+  type: 'test'
+  ...
+# Subtest: the checks notice a group with the fault undo-by-hand
+ok 13 - the checks notice a group with the fault undo-by-hand
+  ---
+  duration_ms: 83.235834
+  type: 'test'
+  ...
+# Subtest: the checks notice a group with the fault written-during-a-save
+ok 14 - the checks notice a group with the fault written-during-a-save
+  ---
+  duration_ms: 30.029416
+  type: 'test'
+  ...
+# Subtest: the checks notice a group with the fault one-machine-back
+ok 15 - the checks notice a group with the fault one-machine-back
+  ---
+  duration_ms: 1.991125
+  type: 'test'
+  ...
+# Subtest: the checks notice a group with the fault group-is-copied
+ok 16 - the checks notice a group with the fault group-is-copied
+  ---
+  duration_ms: 590.063667
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 75299.891541

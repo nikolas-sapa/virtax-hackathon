@@ -27,7 +27,7 @@ It runs on [virtax](https://virtax.dev), which captures the memory and disks of 
 
 **When a guess was wrong.** The bank says no, and by then the agent has told other machines. The gateway knows who heard from whom. Every machine that could have heard of the mistake goes back to just before it did, with its files, its running programs and its memory, the AI's included. The others never stop. Then the agent hears the truth, and carries on.
 
-**Why it is hard.** The machines and the outside world must still agree when something crashes half-way. We checked 100,000 random histories with 525,454 simulated crashes, and no promise was broken. On a real virtax we also kill the gateway and the undo at every step that matters.
+**Why it is hard.** The machines and the outside world must still agree when something crashes half-way. We checked 100,000 random histories with 532,904 simulated crashes, and no promise was broken ([the numbers, and how to get them again](docs/bench/runs/2027-01-01/manifest.md)). On a real virtax we also kill the gateway and the undo at every step that matters.
 
 **Who can use it.** Programs that call websites over HTTP or HTTPS, without changing them: Claude Code, `curl`, Python, Node. A person says once which requests may get a guess.
 
@@ -164,7 +164,7 @@ Measured on virtax 0.1.21, the one release every workflow pins, on GitHub's serv
 | The stuck shop, with a killed gateway and a declined card | right in 10 of 10 runs | right in 10 of 10 runs, on [a faster disk](docs/16-numbers.md#the-disk-matters) than the rest of this column |
 | A real AI does a job with money and e-mails, and never waits for approval | nothing wrong left in 10 of 10 runs | not run there |
 | Four machines that talk to each other, and a declined card that three of them had heard was paid | right in 10 of 10 runs. With the gateway killed twice, in 1 of 1 | not run there |
-| Random histories of saves, undos, copies, a person's no's and crashes, checked after every step | 100,000 histories, 130,252 no's, 525,454 crashes, 0 broken promises | 0 broken promises, before a person could say no: 100,000 histories, 518,163 crashes |
+| Random histories of saves, undos, copies, a person's no's and crashes, checked after every step | on [a Mac, on 1 January](docs/bench/runs/2027-01-01/manifest.md): 100,000 histories, 127,034 no's, 532,904 crashes, 0 broken promises | 0 broken promises, before a person could say no: 100,000 histories, 518,163 crashes ([the old run](docs/bench/runs/2026-12-23/00-histories.json)) |
 | Faults that we put in on purpose, to test those checks | 14 of 14 noticed | 12 of the 12 there were |
 | Putting a machine back after a wrong guess | median 316 ms, slowest 426 ms, 10 runs | 526 ms, 1 run |
 | Saving a small running machine, 12 times | median 79 ms, slowest 192 ms | median 233 ms, slowest 1,103 ms |
