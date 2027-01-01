@@ -5,8 +5,8 @@
 //   answered   the request arrives, and the answer is lost
 //   late       the connection breaks at once, and the request arrives a second later, as after a stall in the network
 //
-// Then it does what the documentation says: "look with get or list before you try again", by a name that nobody else uses,
-// and asks again when there is nothing.
+// Then it does what virtax's documentation says for a change whose outcome is unknown: it looks with `list`, by a name that
+// nobody else uses, before it tries again. And it asks again when there is nothing.
 //
 //   node upstream/lost-create.ts memory                 against the control plane in memory of the package, virtax/testing
 //   VIRTAX_API=… VIRTAX_API_KEY=… node upstream/lost-create.ts real

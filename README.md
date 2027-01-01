@@ -256,6 +256,8 @@ sequenceDiagram
 - **Exec and files** put the websites' names and our certificate into the machine. After an undo they close the connections that are dead.
 - **Copy-on-write disks** make the disk of a copy cost nothing until something is written.
 
+**What we found in it.** When the connection breaks during a create, the request may still arrive later. A caller that looks for the thing first finds nothing yet, asks again, and has two. We showed it for networks and disks on a real virtax, 0.1.21 and 0.1.30, [twenty times out of twenty](docs/16-numbers.md#a-create-that-arrives-late), with a delay that we made. `undo clean` names the machines and disks that nobody knows of.
+
 ## How it is built
 
 The hard part is that the machine and the outside world must always agree, also when something dies half-way.

@@ -292,6 +292,25 @@ Now `undo clean` removes such a network when it is an hour old, for it holds not
 **What it does not show.** virtax here is the one that its makers give for tests, in memory: it has no disks that are slow and no servers that fail. That a copy of a disk keeps our label, by which `undo clean` finds it, we have seen only there. Only one call is broken in each run, and only the first time it is made from its place.
 And most of our calls have no time limit: if virtax never answers one, the command waits until somebody stops it, and the watcher leaves that machine alone until it is started again. Said again after that, all came right.
 
+## A create that arrives late
+
+[Breaking every call](#every-call-to-virtax-broken) left us with machines and disks that nobody knew of. So we looked at what a caller can do about it. When the outcome of a change is unknown, virtax's docs say to check with `get` or `list` before
+trying again, and to give each create a label of its own to find it by. For a connection that broke they say nothing, and a caller would do the same. [`upstream/lost-create.ts`](../upstream/lost-create.ts) does: it stands between virtax's SDK and the API,
+breaks the connection of one create, looks by a name that nobody else uses, and asks again when there is nothing.
+On GitHub's servers on 1 January, with a real virtax, ten times each, and the same on [0.1.21](bench/lost-create-0.1.21.json) and [0.1.30](bench/lost-create-0.1.30.json), the newest that day:
+
+| | Found by looking | Made twice |
+|---|---|---|
+| A network, and only the answer is lost | 10 | 0 |
+| A network, and the create arrives a second later | 0 | 10 |
+| A disk, and only the answer is lost | 10 | 0 |
+| A disk, and the create arrives a second later | 0 | 10 |
+
+The create of a network or a disk takes no id or key of the caller's, and names need not differ, so virtax cannot know that it is the same one. **What it does not show:** we made the delay, and have not seen one happen by itself. And we did not
+measure machines. Theirs takes no key either, but by virtax's docs a second one with the same disk is refused, so a caller that brings its own disk is safe there.
+
+Again: `node upstream/lost-create.ts memory` needs no server, and [this workflow](../.github/workflows/upstream.yml) does it on a real one.
+
 ## When a run is cut short
 
 What it started stays on the server, and the next run can fail with "the cluster's only worker has to change and runs machines". Each machine
