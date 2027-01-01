@@ -40,6 +40,7 @@ CANARY_SITE=${CANARY_SITE:-api.payments.example}
 CANARY_IMAGE=${CANARY_IMAGE:-library/node:24}
 canary_seen=0
 canary_wanted=0
+canary_started=
 canary_machine=
 
 canary() { # WHERE: one known request through the gateway, from a machine of this run's own
