@@ -115,7 +115,10 @@ sudo pkill -KILL -u virtax-undo || true
 after=
 for _ in $(seq 180); do undo ls >"$RESULTS/after-restart" 2>/dev/null && after=yes && break; sleep 1; done
 [ -n "$after" ] || stop "the gateway did not come back, and the journal could not be read"
-check "the journal read back whole still says the no" 1 "$(grep -cF "A PERSON SAID NO" "$RESULTS/after-restart")"
+# The review says the no in several places now (the grant's asked-again rows name it too); the check
+# asks for the substance: it is said, and the reason is beside it.
+check "the journal read back whole still says the no" "yes" \
+    "$([ "$(grep -cF "A PERSON SAID NO" "$RESULTS/after-restart")" -ge 1 ] && echo yes || echo no)"
 check "and why, in its own words" 1 "$(grep -cF "must not be made" "$RESULTS/after-restart")"
 check "the capture it went back to still stands" 1 "$(awk -v cp="$checkpoint" '$1 == cp && $2 == "sealed"' "$RESULTS/after-restart" | wc -l | tr -d ' ')"
 check "and the copy's own history is still in it" yes "$(grep -qF "$b" "$RESULTS/after-restart" && echo yes || echo no)"
