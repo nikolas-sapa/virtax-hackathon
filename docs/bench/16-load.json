@@ -1,0 +1,171 @@
+{
+  "test": "16-load",
+  "at": "2027-01-01T14:18:28Z",
+  "run": "53150050817",
+  "host": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+  },
+  "virtax": "0.1.21",
+  "virtax_build": "a20f353194aa25dc6cea55ca4836cb338bdca8cc7418c6bdef5cd4d4d70d0ee1",
+  "pass": true,
+  "checks": [
+    {
+      "name": "the loop with the guesses runs",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the plain loop heard an answer to every request",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the kept-connection loop heard an answer to every request",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the pass-through loop heard an answer to every request",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the held loop heard a guess to every request",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the guesses were answered, not held for ever",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "a capture took less than ten seconds under load",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "a fork took less than ten seconds",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    }
+  ],
+  "numbers": {
+    "requests_per_round": 200,
+    "held_requests_per_round": 60,
+    "captures": 12,
+    "forks_per_round": 12,
+    "plain": {
+      "rounds": 3,
+      "req_per_s": [
+        147.36,
+        149.59,
+        151.93
+      ],
+      "median_ms": [
+        6.46,
+        6.65,
+        6.81
+      ],
+      "p95_ms": [
+        7.04,
+        7.08,
+        7.42
+      ],
+      "failed": 0
+    },
+    "plain_one_connection_kept": {
+      "rounds": 3,
+      "req_per_s": [
+        4884.54,
+        6069.15,
+        6760.24
+      ],
+      "median_ms": [
+        0.12,
+        0.12,
+        0.18
+      ],
+      "p95_ms": [
+        0.18,
+        0.28,
+        0.32
+      ],
+      "failed": 0
+    },
+    "through_gateway_pass_through": {
+      "rounds": 3,
+      "req_per_s": [
+        177.4,
+        208.67,
+        208.74
+      ],
+      "median_ms": [
+        4.4,
+        4.5,
+        5.1
+      ],
+      "p95_ms": [
+        6.36,
+        7.58,
+        7.66
+      ],
+      "failed": 0
+    },
+    "through_gateway_held_and_guessed": {
+      "requests": 60,
+      "failed": 0,
+      "req_per_s": 2.39,
+      "median_ms": 364.45,
+      "p95_ms": 704.09,
+      "slowest_ms": 1141.21
+    },
+    "captures_under_load": {
+      "runs": 12,
+      "each_ms": [
+        141,
+        144,
+        144,
+        146,
+        148,
+        150,
+        156,
+        169,
+        191,
+        192,
+        220,
+        224
+      ],
+      "captures_per_s": 7.09
+    },
+    "forks_from_one_point": {
+      "runs": 2,
+      "forks": 24,
+      "forks_per_s": [
+        1.54,
+        1.56
+      ],
+      "ms": [
+        7712,
+        7811
+      ]
+    },
+    "overhead_of_the_gateway": {
+      "median_ms_against_a_fresh_connection": -1.97,
+      "p95_ms_against_a_fresh_connection": 0.02,
+      "median_ms_against_a_kept_connection": 4.53,
+      "p95_ms_against_a_kept_connection": 6.94
+    }
+  }
+}

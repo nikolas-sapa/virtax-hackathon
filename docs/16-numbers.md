@@ -18,8 +18,8 @@ Raw results: [docs/bench](bench).
 
 | Metric | On GitHub's servers | On our own | Baseline | Source file | Rerun command |
 |---|---|---|---|---|---|
-| Random histories of asking, checkpoint, undo, fork, commit, a person's no and crash, checked after every step against books the ledger cannot read | on [a Mac, on 1 January](bench/runs/2027-01-01/manifest.md): 0 broken promises in 100,000 histories with 532,904 crashes and 127,034 no's ([the result](bench/runs/2027-01-01/00-histories.json)) | 0 broken promises, before a person could say no: 100,000 histories, 518,163 crashes ([the old run](bench/runs/2026-12-23/00-histories.json)) | fourteen faults put in on purpose, eight of them about guesses: each one noticed | [`test/histories.test.ts`](../test/histories.test.ts) | `HISTORIES=25000 SEED=1000000 node --test test/histories.test.ts` (also seeds 2, 3 and 4 million; [how ours was made](bench/runs/2027-01-01/manifest.md)) |
-| The same, for a group of machines that talk to each other, on [a Mac, on 1 January](bench/runs/2027-01-01/manifest.md) | 0 broken promises in 72,000 histories of three and four machines, with 129,048 machines put back and 116,365 crashes ([the result](bench/runs/2027-01-01/group-histories.json)) | not run there | five faults put in on purpose: each one noticed | [`test/group.test.ts`](../test/group.test.ts) | `HISTORIES=18000 SEED=1000000 node --test test/group.test.ts` (also seeds 2, 3 and 4 million; [how ours was made](bench/runs/2027-01-01/manifest.md)) |
+| Random histories of asking, checkpoint, undo, fork, commit, a person's no and crash, checked after every step against books the ledger cannot read | in four committed runs, one per seed, on [a Mac, on 1 January](bench/runs/2027-01-01/manifest.md): 0 broken promises in 100,000 histories with 532,904 crashes and 127,034 no's ([the result](bench/runs/2027-01-01/00-histories.json)) | 0 broken promises in 1 run, before a person could say no: 100,000 histories, 518,163 crashes ([the old run](bench/runs/2026-12-23/00-histories.json)) | fourteen faults put in on purpose, eight of them about guesses: each one noticed | [`test/histories.test.ts`](../test/histories.test.ts) | `HISTORIES=25000 SEED=1000000 node --test test/histories.test.ts` (also seeds 2, 3 and 4 million; [how ours was made](bench/runs/2027-01-01/manifest.md)) |
+| The same, for a group of machines that talk to each other, on [a Mac, on 1 January](bench/runs/2027-01-01/manifest.md) | in four committed runs, one per seed: 0 broken promises in 72,000 histories of three and four machines, with 129,048 machines put back and 116,365 crashes ([the result](bench/runs/2027-01-01/group-histories.json)) | not run there | five faults put in on purpose: each one noticed | [`test/group.test.ts`](../test/group.test.ts) | `HISTORIES=18000 SEED=1000000 node --test test/group.test.ts` (also seeds 2, 3 and 4 million; [how ours was made](bench/runs/2027-01-01/manifest.md)) |
 | The gateway killed with SIGKILL at each step that matters | nothing sent twice under two keys, nothing lost silently | not run there | — | [`test/gateway.test.ts`](../test/gateway.test.ts) | `npm test` |
 | The checker itself attacked: 17 named tampers of the journal and the manifests, each with an expected verdict, read back the way the store reads back | 16 caught, 1 honest miss, in every run of `npm test`: a commit marked twice reads back the same, and the store's own key on its rows is what stops that ([the miss](../test/tamper.test.ts)) | the same | — | [`test/tamper.test.ts`](../test/tamper.test.ts) | `npm test` |
 | An independent reader of [the committed results](bench/runs), built from the spec alone, sharing no code with what wrote them | both committed runs verify: every total is the sum of its raw lines, every seed named has its tap file, and every tap says it passed; it proves the files agree, not that the runs happened | the same | — | [`killtests/verify-evidence.ts`](../killtests/verify-evidence.ts) | `node killtests/verify-evidence.ts docs/bench/runs/2027-01-01 docs/bench/runs/2026-12-23` |
@@ -28,7 +28,7 @@ Raw results: [docs/bench](bench).
 | **On a real virtax:** a Python program that asks once, with no time limit, and was guessed wrong | 10 of 10 runs: the same process got the true answer, without an error | 1 of 1 | — | [`docs/bench/06-guess-ten-times.json`](bench/06-guess-ten-times.json) | `killtests/06-guess.sh` |
 | **On a real virtax:** four machines that talk to each other, and a declined card that three of them had heard was paid, with the gateway killed twice | 10 of 10 runs: the three went back by themselves, the fourth kept running, and the end is the same as when everybody waits, but for the ids of the charges in their memory | not run there | three of the programs without us | [`docs/bench/13-a-group-ten-times.json`](bench/13-a-group-ten-times.json) | `killtests/13-a-group.sh` |
 | **On a real virtax:** the same mistake in a group of four machines, [handled in three ways](19-a-belief-that-spread.md#the-same-mistake-in-three-ways) | 10 of 10 runs: nobody believes it any more, nothing left for it, and the fourth machine lost no work | not run there | an error to the one that asked: 2 machines still wrong and 1 parcel sent. All four put back: 15.2 s of the fourth machine's work lost at the median | [`docs/bench/14-three-ways-ten-times.json`](bench/14-three-ways-ten-times.json) | `killtests/14-three-ways.sh` |
-| **On a real virtax:** an AI and three programs in four machines, and a person who picks [which payment is refused](19-a-belief-that-spread.md#a-person-picks) after all have acted | 10 of 10 runs: four, three or two machines went back, by the pick, and ran again after 1.2, 1.0 and 0.7 s, and the save of a guess took 124.5 ms at the median, 88 to 322 ms. The end is the same as when everybody waits | not run there | none | [`docs/bench/15-a-person-picks-ten-times.json`](bench/15-a-person-picks-ten-times.json) | `killtests/15-a-person-picks.sh` |
+| **On a real virtax:** an AI and three programs in four machines, and a person who picks [which payment is refused](19-a-belief-that-spread.md#a-person-picks) after all have acted | 10 of 10 runs: four, three or two machines went back, by the pick, and ran again after 1.3, 1.0 and 0.8 s at the median, slowest 1.6, 1.3 and 1.1 s, and the save of a guess took 124.5 ms at the median, 88 to 322 ms. The end is the same as when everybody waits | not run there | none | [`docs/bench/15-a-person-picks-ten-times.json`](bench/15-a-person-picks-ten-times.json) | `killtests/15-a-person-picks.sh` |
 | Three orders on guesses through three machines, with 9 saves, 10 runs | median 4,980 ms, 4,577 to 5,891 ms | not run there | [without the save at a machine's start](19-a-belief-that-spread.md#the-first-save-is-made-early), 10 runs: median 6,672 ms, 3,626 to 7,385 ms | [`docs/bench/14-three-ways-ten-times.json`](bench/14-three-ways-ten-times.json) | `killtests/14-three-ways.sh` |
 | From the bank's no until all three programs answered again, 10 runs | median 1,064 ms, slowest 1,365 ms | not run there | all four put back: median 1,319 ms | [`docs/bench/14-three-ways-ten-times.json`](bench/14-three-ways-ten-times.json) | `killtests/14-three-ways.sh` |
 | Three orders on guesses through three machines, with 12 saves, 10 runs | median 4,518 ms, 4,123 to 6,074 ms | not run there | — | [`docs/bench/13-a-group-ten-times.json`](bench/13-a-group-ten-times.json) | `killtests/13-a-group.sh` |
@@ -38,12 +38,70 @@ Raw results: [docs/bench](bench).
 | **On a real virtax:** an agent that never stops asking, through 12 undos, with the gateway killed 3 times and the undo command 6 times | the receiver got steps 1 to 2,192, once each and in order; 1,560 undone ones never left | steps 1 to 1,239; 4,470 undone ones never left | — | [`docs/bench/03-outbox.json`](bench/03-outbox.json) | `killtests/03-outbox.sh` |
 | **On a real virtax:** an unchanged Python loop, with no key and no time limit, calling a website over HTTPS through 12 undos that each broke a call off | the website got steps 1 to 1,775, once each and in order; with the gateway killed 3 more times, the one request made twice was marked for the reviewer | steps 1 to 915, and one marked | — | [`docs/bench/05-normal-programs.json`](bench/05-normal-programs.json) | `killtests/05-normal-programs.sh` |
 | **On a real virtax:** an agent's session that exists only in memory, damaged and undone | the same process goes on from the same thought | the same | — | [`docs/bench/02-session.json`](bench/02-session.json) | `killtests/02-session.sh` |
-| A fork of a running machine, until it is usable | 204 ms | 290 ms; cold boot 1,617 ms | a new machine from nothing: 1,271 ms cold boot | [`docs/bench/01-platform.json`](bench/01-platform.json) | `killtests/01-platform.sh` |
-| A checkpoint of the running agent, 12 runs | median 79 ms, slowest 192 ms | median 233 ms, slowest 1,103 ms | — | [`docs/bench/03-outbox.json`](bench/03-outbox.json) | `killtests/03-outbox.sh` |
-| An undo, until virtax reports the machine running, 6 runs | median 128 ms, slowest 132 ms | median 416 ms, slowest 422 ms | — | [`docs/bench/03-outbox.json`](bench/03-outbox.json) | `killtests/03-outbox.sh` |
-| Asking for an effect until it is safely held, 2,192 runs | median 1.74 ms, 7.9 ms at the 99th percentile | median 7.07 ms, 17.5 ms at the 99th percentile, 1,239 runs | — | [`docs/bench/03-outbox.json`](bench/03-outbox.json) | `killtests/03-outbox.sh` |
+| A fork of a running machine, until it is usable, 1 run | 204 ms | 290 ms, 1 run; cold boot 1,617 ms | a new machine from nothing: 1,271 ms cold boot, 1 run | [`docs/bench/01-platform.json`](bench/01-platform.json) | `killtests/01-platform.sh` |
+| A checkpoint of the running agent, 12 saves in one run | median 79 ms, slowest 192 ms | median 233 ms, slowest 1,103 ms, 1 run | — | [`docs/bench/03-outbox.json`](bench/03-outbox.json) | `killtests/03-outbox.sh` |
+| An undo, until virtax reports the machine running, 6 undos in one run | median 128 ms, slowest 132 ms | median 416 ms, slowest 422 ms, 1 run | — | [`docs/bench/03-outbox.json`](bench/03-outbox.json) | `killtests/03-outbox.sh` |
+| Asking for an effect until it is safely held, 2,192 asks in one run | median 1.74 ms, 7.9 ms at the 99th percentile | median 7.07 ms, 17.5 ms at the 99th percentile, 1,239 asks in one run | — | [`docs/bench/03-outbox.json`](bench/03-outbox.json) | `killtests/03-outbox.sh` |
 | Three copies of the running shop made at once, until all three run, one run | 1,097 ms | 1,740 ms | — | [`docs/bench/04-three-copies.json`](bench/04-three-copies.json) | `killtests/04-three-copies.sh` |
-| An undo until the session is readable again, 5 runs | median 205 ms | median 322 ms | — | [`docs/bench/02-session.json`](bench/02-session.json) | `killtests/02-session.sh` |
+| An undo until the session is readable again, 5 undos in one run | median 205 ms | median 322 ms, 1 run | — | [`docs/bench/02-session.json`](bench/02-session.json) | `killtests/02-session.sh` |
+| **On a real virtax:** a lie that spreads from one machine to N more, in a chain, and every machine that could have heard of it goes back while one that could not never stops ([below](#a-lie-that-spreads-by-the-size-of-the-fleet)) | N = 16: 17 machines back, all answering again in 5.8 s, the slowest one in 5.5 s; the one that could not have heard never paused for more than 79 ms | not run there | warmscene, forkex and uchron cannot run this benchmark at all | [`docs/bench/spread-bench-N16.json`](bench/spread-bench-N16.json) | `gh workflow run spread-bench.yml` |
+
+## A lie that spreads, by the size of the fleet
+
+The shop of the spread benchmark charges one card that the bank really declines. The gateway guesses "paid", and the
+news runs down a chain of machines: the shop tells the first, the first tells the next, and so on to the Nth. Then a
+person says yes, the bank says no, and every machine that could have heard of it goes back at once, to just before it
+first could have heard, memory included. One more machine in the group never hears anything, and keeps counting.
+
+Each row is one run on a GitHub server (4 virtual CPUs, virtax 0.1.21), from [the workflow](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/53150824517)
+that [runs the benchmark](../.github/workflows/spread-bench.yml). It is one run, not ten: the point of this table is
+how the cost grows with N, and [the raw results](bench/spread-bench-N2.json) say so. The un-tell is counted from the
+bank's no to the moment every program of the fleet answers again, out of the memory that came back. The saves fan out
+over the fleet as the lie spreads: one before each machine hears what carries a guess, and their cost is the
+watcher's journal.
+
+| Machines that heard the lie | Machines in all | The lie took to spread | Saves as it spread (median one) | Un-tell, from the no to all answering | Slowest one of them | The one that never heard, longest pause |
+|---|---|---|---|---|---|---|
+| 2 | 4 | 1,736 ms | 3 (127 ms) | 1,436 ms | 1,046 ms | 56 ms |
+| 4 | 6 | 3,597 ms | 5 (378 ms) | 6,446 ms | 6,107 ms | 57 ms |
+| 8 | 10 | 5,129 ms | 9 (283 ms) | 2,845 ms | 2,518 ms | 68 ms |
+| 16 | 18 | 12,094 ms | 17 (392 ms) | 5,812 ms | 5,466 ms | 79 ms |
+
+warmscene, forkex and uchron cannot run this benchmark at all: warmscene only reads what happened, forkex only counts
+it after the fact, and uchron repairs the history afterwards — none of them holds what a machine says to another, so
+none of them can un-tell a fleet while it runs.
+
+To run it again: `gh workflow run spread-bench.yml -f ns="2 4 8 16"`, or `BENCH_N=16 killtests/spread-bench.sh` on a
+server with virtax and the gateway of `killtests/routes.sh spread-bench`. The times are of the runners, not of our
+server; the per-machine times of each run are in the raw results.
+| **On a real virtax:** what a call costs in the gateway's door, with nothing held. A program that knows nothing of us calls a website, 200 times a round, 3 rounds, 5 runs | median 3.3 ms, 4.8 ms at the 95th, 177 to 365 calls a second. The same call straight to the website on the same server: median 4.6 ms when it opens a fresh connection every call, 0.12 ms when it keeps one | not run there | a fresh connection: its TLS handshake costs about what the door costs | [`killtests/16-load.sh`](../killtests/16-load.sh), [the result](bench/16-load.json), [all five runs](bench/16-load-runs.json) | `gh workflow run load.yml`; on a running cluster, `killtests/16-load.sh` |
+| **On a real virtax:** the same traffic, and every request held and the machine saved; then captures and forks while traffic runs | the gateway saved 2.4 to 3.1 machines a second, the save 301 to 364 ms at the median; a capture while traffic runs: 6.0 to 11.5 a second, each 73 to 224 ms; forks from one point, one after another: 1.4 to 2.2 a second, 120 forks over the five runs | not run there | — | [the same](bench/16-load-runs.json) | the same |
+
+## What holding everything costs
+
+Kill-test 16. A stand-in website runs on the server, and the same Python loop calls it three ways. Straight to the
+website, over HTTPS, from the server itself. In a machine of ours, through the gateway, on a pass-through route,
+which asks the true website at once and holds nothing. And in the machine, on a route with a guess: every request
+is held, the machine saved, and a guess served — that is what holding everything costs, for every request pays a
+save. Then, with traffic running: how many captures a second `vx machine capture` takes, and how many forks a
+second come from one point, twelve one after another, twice.
+
+Five runs, each on a GitHub server of its own, each number the median of three rounds; the spread across the runs
+is what you read above. The server was quiet, an `AMD EPYC 7763`, 4 virtual CPUs, virtax 0.1.21. The machine ran
+Python, as only where the relay runs is a guess given: a machine without python3 has its programs held the
+ordinary way, and waited for ever until we gave it one.
+
+What it shows, and what not:
+
+- The gateway's door costs a call about what a fresh TLS connection costs, and against a fresh connection
+  nothing at all: the relay keeps its connection up, so the call through the gateway was the cheaper one at the
+  median. What we did not measure: the gateway of a busy server, many machines on one gateway, or a call held
+  behind a person who is slow.
+- The saves of the guessed traffic are the saves of [kill-test 5](bench/05-normal-programs.json), 149 ms at the
+  median there, 301 to 364 here: a machine whose history grows saves slower.
+- The captures a second are `vx machine capture`, a point to fork from, taken while the guessed traffic ran.
+  A fork is `undo fork`, until it says the fork is there; that it runs as the same process is what
+  [kill-test 4](../killtests/04-three-copies.sh) checks.
 
 ## With real AI models
 
