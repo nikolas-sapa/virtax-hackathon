@@ -56,7 +56,7 @@ done
 for machine in "$source_machine" "$first_fork" "$second_fork"; do
     inside "$machine" "cat /root/runs.jsonl" >"$RESULTS/$machine.runs"
 done
-check "the source drew before the fork, and all three drew after it" 4 "$(cat "$RESULTS"/*.runs | jq -r 'select(.gen == "urandom")' | sort -u | wc -l)"
+check "the source drew before the fork, and all three drew after it" 4 "$(cat "$RESULTS"/*.runs | jq -c 'select(.gen == "urandom")' | sort -u | wc -l)"
 values_drawn=$(cat "$RESULTS"/*.runs | jq -r 'select(.gen == "urandom") | .values[]' | sort -u | wc -l)
 check "no value came twice in the four runs of $N" "$((4 * N))" "$values_drawn"
 check "the three machines drew the very same values from the seed the disk carries" 1 \
