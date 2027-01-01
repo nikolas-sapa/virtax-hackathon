@@ -18,7 +18,9 @@ undo review CHECKPOINT [--json]      what a commit would release, in full, and w
 undo review --group [--json]         the same for the last save of each machine of the group, in one look
 undo commit CHECKPOINT MANIFEST [CHECKPOINT MANIFEST…]
                                      release exactly what was reviewed, and give up every other branch.
-                                     Of several, as in a group, all are committed or none
+                                     Of several, as in a group, all are committed or none.
+                                     --even-expired: a grant in it ran out while it waited for you, and you
+                                     send it anyway. Without it, an expired grant is refused and says so
 undo refuse EFFECT REASON            say no to one request that was answered with a guess, before it is committed.
                                      Its machine goes back to the moment it asked, by itself, and is told the
                                      reason. What it asked for before stays, and what it asked for since is gone
@@ -27,6 +29,10 @@ undo allow EFFECT                    take that back: the next time it asks, a pe
 undo back MACHINE CHECKPOINT         put the machine back, and discard what it asked for since
 undo fork CHECKPOINT                 another machine from there, on a branch of its own
 undo blame EFFECT                    who asked for the request, who heard of it, and what went back because of it
+undo receipt EFFECT                  one request's row of the journal, as JSON, with the digests a stranger
+                                     checks without the gateway: save it in a file and run
+                                     node killtests/verify-receipt.ts on it. It says held, committed, sent,
+                                     refused or undone — as the journal stood when the receipt was printed
 undo settle EFFECT sent|rejected [TRUE_ID…|ANSWER]
                                      say what became of an effect in doubt. For a guessed effect, name the true
                                      ids in the same places as the ones made up (undo ls shows the order), when
@@ -147,8 +153,10 @@ switch (verb) {
     break;
   }
   case "commit": {
-    if (rest.length < 2 || rest.length % 2) need(rest.length);
-    const reviewed = Array.from({ length: rest.length / 2 }, (_, at) => ({ checkpoint: need(2 * at), manifest: need(2 * at + 1) }));
+    const even = rest.includes("--even-expired");
+    const words = rest.filter((word) => word !== "--even-expired");
+    if (words.length < 2 || words.length % 2) need(rest.length);
+    const reviewed = Array.from({ length: words.length / 2 }, (_, at) => ({ checkpoint: words[2 * at]!, manifest: words[2 * at + 1]!, ...(even ? { even: true } : {}) }));
     try {
       await gateway.commit(reviewed);
     } catch (error) {
@@ -203,6 +211,18 @@ switch (verb) {
     } catch (error) {
       const { message } = error as Error;
       console.error(error instanceof Refused ? `undo: ${message}` : message);
+      process.exitCode = 1;
+    }
+    break;
+  }
+  case "receipt": {
+    try {
+      // Pure JSON on the way out, so `undo receipt eff_2 > receipt.json` is the whole ceremony. The file is
+      // checked without us, and without the gateway: node killtests/verify-receipt.ts receipt.json
+      console.log(JSON.stringify(await gateway.receipt(need(0)), null, 2));
+    } catch (error) {
+      const { message } = error as Error;
+      console.error(`undo: ${message.replace(/^the gateway refused: /, "")}`);
       process.exitCode = 1;
     }
     break;
