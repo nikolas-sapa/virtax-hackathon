@@ -9,8 +9,9 @@
 // and asks again when there is nothing.
 //
 //   node upstream/lost-create.ts memory                 against the control plane in memory of the package, virtax/testing
-//   VIRTAX_API=… VIRTAX_API_KEY=… node upstream/lost-create.ts real        a real one. The SDK calls 127.0.0.2:7400, so that has to lead
-//                                                                 to port 17400, where this listens: see lost-create.sh
+//   VIRTAX_API=… VIRTAX_API_KEY=… node upstream/lost-create.ts real        a real one, by way of lost-create.sh: the SDK asks the API
+//                                                                 where its leader is and calls that, so what it sends there has
+//                                                                 to lead to port 17400, where this listens
 import { randomUUID } from "node:crypto";
 import { type Socket, connect as dial, createServer } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -22,11 +23,14 @@ const PORT = 7400; // where every SDK looks for the API
 const LATE_MS = 1000;
 const memory = where === "memory" ? await (await import("virtax/testing")).control({ dial: false }) : undefined;
 const [host, port] = memory ? ["127.0.0.1", memory.server.port] : [process.env["VIRTAX_API"]!, PORT];
-const here = memory ? "127.0.0.1" : "127.0.0.2";
+const here = memory ? "127.0.0.1" : host;
+/** What goes on to the API comes from here, so that it is not led back to us. */
+const FROM = "127.0.0.3";
 
+let cuts = 0, made = 0;
 let way: "pass" | "answered" | "late" = "pass";
 const proxy = createServer((client: Socket) => {
-  const api = dial(port, host);
+  const api = dial({ port, host, ...(memory ? {} : { localAddress: FROM }) });
   let cut = false;
   client.on("error", () => undefined);
   api.on("error", () => client.destroy());
@@ -36,6 +40,7 @@ const proxy = createServer((client: Socket) => {
   client.on("data", (bytes) => {
     if (way === "pass" || cut) return void (cut || api.write(bytes));
     cut = true;
+    cuts++;
     const late = way === "late";
     way = "pass"; // for every connection after this one
     setTimeout(() => api.write(bytes), late ? LATE_MS : 0);
@@ -61,6 +66,7 @@ for (const [kind, { make, all, remove }] of Object.entries(kinds)) {
       const code = await make(name).then(() => "it came", (error: unknown) => (error instanceof VirtaxError ? `${error.failure.class}, ${error.failure.code}` : String(error)));
       codes[code] = (codes[code] ?? 0) + 1;
       asked++;
+      if (cuts !== ++made) throw new Error(`no connection was broken: ${code}. This run shows nothing`);
       if ((await all(name)).length) found++;
       else await make(name);
       await sleep(LATE_MS + 500);
