@@ -50,8 +50,11 @@ canary() { # WHERE: one known request through the gateway, from a machine of thi
     [ -n "$canary_machine" ] || canary_machine=$(undo start canary "$image" -- sleep infinity)
     vx machine fs write "$canary_machine" /canary.mjs <"$(dirname "${BASH_SOURCE[0]}")/canary.ts" >/dev/null
     said=$(inside "$canary_machine" "node /canary.mjs '$key' '$CANARY_SITE'")
+    # The gateway answers out of its ledger: the id in the body (effect_id), or its own mark on the wire
+    # (x-undo: guess / held / answer), which canary.ts prints. From inside the machine the site resolves
+    # only through the gateway, so any answer of its shapes means the gateway was watching.
     case $said in
-        *effect_id*) canary_seen=$((canary_seen + 1));;
+        *effect_id*|*" guess"*|*" held"*|*" answer"*|*" guess"|" held"|" answer") canary_seen=$((canary_seen + 1));;
         *) echo "the gateway did not see the canary $1 ($key). It answered: $said" >&2; return 1 ;;
     esac
 }
