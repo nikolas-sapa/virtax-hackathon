@@ -1,0 +1,248 @@
+{
+  "test": "13-a-group",
+  "what": "10 runs, each on a GitHub server of its own",
+  "run": "53122655059",
+  "commit": "f8bbd98",
+  "virtax": "0.1.21",
+  "passed": 10,
+  "of": 10,
+  "numbers": {
+    "machines": {
+      "median": 4,
+      "least": 4,
+      "most": 4
+    },
+    "went_back": {
+      "median": 3,
+      "least": 3,
+      "most": 3
+    },
+    "three_orders_on_guesses_ms": {
+      "median": 4518,
+      "least": 4123,
+      "most": 6074
+    },
+    "saves_for_a_guess": {
+      "median": 12,
+      "least": 12,
+      "most": 12
+    },
+    "save_ms_median": {
+      "median": 109,
+      "least": 93.5,
+      "most": 449
+    },
+    "from_the_no_until_all_three_answer_again_ms": {
+      "median": 3702,
+      "least": 3457,
+      "most": 3984
+    },
+    "longest_pause_of_the_fourth_ms": {
+      "median": 56,
+      "least": 53,
+      "most": 60
+    }
+  },
+  "runs": [
+    {
+      "at": "2027-01-01T10:03:09Z",
+      "host": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "machines": 4,
+        "went_back": 3,
+        "three_orders_on_guesses_ms": 4387,
+        "saves_for_a_guess": 12,
+        "save_ms_median": 169.5,
+        "rewind_ms_median": null,
+        "from_the_no_until_all_three_answer_again_ms": 3659,
+        "longest_pause_of_the_fourth_ms": 53
+      }
+    },
+    {
+      "at": "2027-01-01T10:03:38Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "machines": 4,
+        "went_back": 3,
+        "three_orders_on_guesses_ms": 4330,
+        "saves_for_a_guess": 12,
+        "save_ms_median": 96,
+        "rewind_ms_median": null,
+        "from_the_no_until_all_three_answer_again_ms": 3556,
+        "longest_pause_of_the_fourth_ms": 59
+      }
+    },
+    {
+      "at": "2027-01-01T10:04:14Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "machines": 4,
+        "went_back": 3,
+        "three_orders_on_guesses_ms": 4537,
+        "saves_for_a_guess": 12,
+        "save_ms_median": 97,
+        "rewind_ms_median": null,
+        "from_the_no_until_all_three_answer_again_ms": 3630,
+        "longest_pause_of_the_fourth_ms": 56
+      }
+    },
+    {
+      "at": "2027-01-01T10:04:19Z",
+      "host": {
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "machines": 4,
+        "went_back": 3,
+        "three_orders_on_guesses_ms": 6074,
+        "saves_for_a_guess": 12,
+        "save_ms_median": 449,
+        "rewind_ms_median": null,
+        "from_the_no_until_all_three_answer_again_ms": 3745,
+        "longest_pause_of_the_fourth_ms": 57
+      }
+    },
+    {
+      "at": "2027-01-01T10:05:09Z",
+      "host": {
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "machines": 4,
+        "went_back": 3,
+        "three_orders_on_guesses_ms": 4499,
+        "saves_for_a_guess": 12,
+        "save_ms_median": 180,
+        "rewind_ms_median": null,
+        "from_the_no_until_all_three_answer_again_ms": 3560,
+        "longest_pause_of_the_fourth_ms": 53
+      }
+    },
+    {
+      "at": "2027-01-01T10:09:08Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "machines": 4,
+        "went_back": 3,
+        "three_orders_on_guesses_ms": 4659,
+        "saves_for_a_guess": 12,
+        "save_ms_median": 108.5,
+        "rewind_ms_median": null,
+        "from_the_no_until_all_three_answer_again_ms": 3785,
+        "longest_pause_of_the_fourth_ms": 59
+      }
+    },
+    {
+      "at": "2027-01-01T10:11:30Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "machines": 4,
+        "went_back": 3,
+        "three_orders_on_guesses_ms": 4123,
+        "saves_for_a_guess": 12,
+        "save_ms_median": 93.5,
+        "rewind_ms_median": null,
+        "from_the_no_until_all_three_answer_again_ms": 3984,
+        "longest_pause_of_the_fourth_ms": 54
+      }
+    },
+    {
+      "at": "2027-01-01T10:12:07Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "machines": 4,
+        "went_back": 3,
+        "three_orders_on_guesses_ms": 4307,
+        "saves_for_a_guess": 12,
+        "save_ms_median": 109.5,
+        "rewind_ms_median": null,
+        "from_the_no_until_all_three_answer_again_ms": 3775,
+        "longest_pause_of_the_fourth_ms": 56
+      }
+    },
+    {
+      "at": "2027-01-01T10:51:22Z",
+      "host": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "machines": 4,
+        "went_back": 3,
+        "three_orders_on_guesses_ms": 4544,
+        "saves_for_a_guess": 12,
+        "save_ms_median": 97.5,
+        "rewind_ms_median": null,
+        "from_the_no_until_all_three_answer_again_ms": 3865,
+        "longest_pause_of_the_fourth_ms": 60
+      }
+    },
+    {
+      "at": "2027-01-01T10:52:00Z",
+      "host": {
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "cpus": 4,
+        "kernel": "7.0.0-1024-azure",
+        "virtualization": "microsoft"
+      },
+      "pass": true,
+      "numbers": {
+        "machines": 4,
+        "went_back": 3,
+        "three_orders_on_guesses_ms": 5655,
+        "saves_for_a_guess": 12,
+        "save_ms_median": 231.5,
+        "rewind_ms_median": null,
+        "from_the_no_until_all_three_answer_again_ms": 3457,
+        "longest_pause_of_the_fourth_ms": 54
+      }
+    }
+  ]
+}
