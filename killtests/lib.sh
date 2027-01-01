@@ -51,6 +51,7 @@ canary() { # WHERE: one known request through the gateway, from a machine of thi
     # gateway there has no website among its routes): the canary cannot be asked of it, and its verdict is its
     # own checks.
     [ "${NO_CANARY:-}" = yes ] && return 0
+    canary_started=1 # the run's canary has begun: inside() asks for no second one
     canary_wanted=$((canary_wanted + 1))
     local key="$CANARY-$canary_wanted" said image
     # Started the way every machine of these tests is: from the server's own copy of the image (infra/image.sh),
