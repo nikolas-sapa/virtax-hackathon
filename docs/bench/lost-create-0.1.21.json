@@ -1,0 +1,46 @@
+{
+ "against": "a real virtax",
+ "at": "2027-01-01T18:14:39.407Z",
+ "results": [
+  {
+   "what": "network",
+   "how": "answered",
+   "wanted": 10,
+   "said": {
+    "unavailable, connection-lost": 10
+   },
+   "found_by_looking": 10,
+   "made_twice": 0
+  },
+  {
+   "what": "network",
+   "how": "late",
+   "wanted": 10,
+   "said": {
+    "unavailable, connection-lost": 10
+   },
+   "found_by_looking": 0,
+   "made_twice": 10
+  },
+  {
+   "what": "disk",
+   "how": "answered",
+   "wanted": 10,
+   "said": {
+    "unavailable, connection-lost": 10
+   },
+   "found_by_looking": 10,
+   "made_twice": 0
+  },
+  {
+   "what": "disk",
+   "how": "late",
+   "wanted": 10,
+   "said": {
+    "unavailable, connection-lost": 10
+   },
+   "found_by_looking": 0,
+   "made_twice": 10
+  }
+ ]
+}
