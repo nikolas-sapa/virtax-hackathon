@@ -19,6 +19,8 @@ const NOT_BROKEN: Record<string, string> = {
   "src/watcher.ts connect": "before it, nothing was done. The service is started again",
   "src/gateway.ts hostServiceRuntime": "before it, nothing was done. virtax starts the service again",
   "src/gateway.ts runtime.whoIs": "the gateway asks it, and not the controller: see gateway.test.ts",
+  "src/journal.ts hostServiceRuntime": "before it, nothing was done. virtax starts the service again, as it does the gateway's",
+  "src/journal.ts runtime.whoIs": "the journal asks it, and not the controller: see contact-journal.test.ts. The scenes run the controller, the gateway and the watcher, and not the journal; a call of its that never comes back leaves the line unwritten, which is silence, and docs/19 says what that is worth",
 };
 
 test("every place in src/ that calls virtax is broken in some scene, or it is said here why not", { timeout: 60_000 }, async (t) => {
