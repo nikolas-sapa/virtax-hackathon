@@ -268,43 +268,6 @@ The gateway does not mend it either, and does not need to: it reads who owns the
 fork's copied memory cannot speak for the machine it was forked from
 ([`test/gateway.test.ts`](../test/gateway.test.ts), "a fork's copied memory cannot speak for the machine it was forked from").
 
-<<<<<<< HEAD
-## A hold that survives a move
-
-1 January 2027, for [#145](https://github.com/nikolas-sapa/virtax-hackathon/issues/145), answered by
-[kill-test 20](../killtests/20-capture-restore.sh).
-
-**The promise is: a machine mid-hold can be moved, and the hold's promise survives.** virtax can do this truly:
-[`vx machine move`](https://docs.virtax.dev/build/move.md) takes a running machine to another worker without stopping it,
-its memory copied while it runs, and it keeps its id, its addresses and its open connections. But a move needs a second
-worker, and a move to the worker the machine is already on does nothing
-([docs.virtax.dev/build/move.md](https://docs.virtax.dev/build/move.md)). We run one server. So a true cross-server
-live-migration was **not run** — not played down, not stood in for silently. What one server can show, and now has, is the
-round-trip a capture makes possible:
-
-1. A machine's program asks to charge a card. The gateway holds the payment, saves the machine at that instant (the
-   capture), and the program is given the guess "paid".
-2. The capture is started again as a new machine. It runs the same process, still blocked on the read it was saved in,
-   and it is never given the guess: a copy asks again with the relay's key, and waits for the truth
-   ([`src/ledger.ts`](../src/ledger.ts), `wentOn`; [`guest/relay.py`](../guest/relay.py)).
-3. A person says no to the payment. The copy hears the reason on the connection it never closed — same machine, same
-   process, never rewound, never replaced. The original, which believed the guess, goes back to the same capture and
-   hears the very same reason, as in [doc 15](15-guess-and-rewind.md). The payment company is asked never.
-4. Then the gateway is killed and comes back. The journal is read back from disk, its hash-chain made again from the rows
-   ([`src/store.ts`](../src/store.ts)), and it still tells the whole story: the no, why, the capture, and the copy's
-   history. A rewritten row would be refused at the read, so these checks passing after the restart is the journal
-   agreeing across the round-trip.
-
-What this does not show: the machine running without a stop. A capture holds the machine still for an instant and the copy
-starts from that instant, so there is a gap — a real move has none, and keeps even the open connections, so the program
-would not have to ask again at all. The command for whoever has two hosts:
-
-```bash
-vx machine move "$M" --to worker-2 --wait   # and, if the worker it moved to goes down before it runs there:
-vx machine back "$M"
-```
-
-=======
 ## What a grant is
 
 1 January 2027, for [#135](https://github.com/nikolas-sapa/virtax-hackathon/issues/135). A held request leaves only when three
@@ -345,4 +308,3 @@ still *begin*; what has begun is the audit's to name, not the grant's to recall.
 
 Tried in [`test/grants.test.ts`](../test/grants.test.ts): the expiry and both ways out, the count and its surviving a restart, the
 retry that hears the refusal instead of the guess, and the always-no that reaches the other machine's identical request.
->>>>>>> main
