@@ -5,6 +5,8 @@
 
 **Watch it run — the submission video, 2:54:** [undo-hackathon-video-final.mp4](https://github.com/nikolas-sapa/virtax-hackathon/releases/download/demo-video/undo-hackathon-video-final.mp4)
 
+> **100,000** random histories, 525,454 simulated crashes, and no promise broken. When a mistake had spread, three of four machines went back by themselves, and their programs answered again **1.1 seconds** after the no — the median of ten runs. [The numbers](#numbers)
+
 A shop hears “paid” and tells a warehouse to ship. Then the bank declines the card. **Undo restores the running machines that could have acted on the mistake, memory included. The others keep working.** The courier never gets the order.
 
 A virtax host service holds external actions such as payments and shipments for approval. On configured routes it saves the VM and gives the program a predicted answer so work can continue. If reality differs, the same process hears the actual answer after rollback.
@@ -15,7 +17,7 @@ A virtax host service holds external actions such as payments and shipments for 
 
 It runs on [virtax](https://virtax.dev), which captures the memory and disks of running machines. We made it for virtax's holiday hackathon, December 2026.
 
-**Contents:** [In one minute](#the-project-in-one-minute) · [What it can do](#what-it-can-do) · [See it](#see-it) · [Try it](#try-it) · [Numbers](#numbers) · [How it works](#how-it-works) · [How it is built](#how-it-is-built) · [What it promises](#what-it-promises) · [What is new](#what-is-new) · [Read more](#read-more)
+**Contents:** [In one minute](#the-project-in-one-minute) · [What it can do](#what-it-can-do) · [Why not them](#why-not-them) · [See it](#see-it) · [Try it](#try-it) · [Numbers](#numbers) · [How it works](#how-it-works) · [How it is built](#how-it-is-built) · [What it promises](#what-it-promises) · [What is new](#what-is-new) · [Read more](#read-more)
 
 ## The project in one minute
 
@@ -25,7 +27,7 @@ It runs on [virtax](https://virtax.dev), which captures the memory and disks of 
 
 **When a guess was wrong.** The bank says no, and by then the agent has told other machines. The gateway knows who heard from whom. Every machine that could have heard of the mistake goes back to just before it did, with its files, its running programs and its memory, the AI's included. The others never stop. Then the agent hears the truth, and carries on.
 
-**Why it is hard.** The machines and the outside world must still agree when something crashes half-way. We checked 100,000 random histories with 525,454 simulated crashes, and no promise was broken. On a real virtax we also kill the gateway and the undo at every step that matters.
+**Why it is hard.** The machines and the outside world must still agree when something crashes half-way. We checked 100,000 random histories with 532,904 simulated crashes, and no promise was broken ([the numbers, and how to get them again](docs/bench/runs/2027-01-01/manifest.md)). On a real virtax we also kill the gateway and the undo at every step that matters.
 
 **Who can use it.** Programs that call websites over HTTP or HTTPS, without changing them: Claude Code, `curl`, Python, Node. A person says once which requests may get a guess.
 
@@ -91,6 +93,17 @@ claude-haiku-5-5  it holds  0 orders and would charge 16 times: its charges are 
 
 Haiku repaired its shop, and then killed it with a check of its own: "The shop process is gone, and I caused it." It was a copy, so nothing was lost.
 
+## Why not them
+
+Six neighbours each do half of this job:
+
+- **vessi** forks a pod to start faster. We rewind the machine that is running, so a mistake that has already spread is taken back.
+- **uchron** repairs the history after the trust is broken. The data that left is still gone. We hold the door, and nothing leaves at all.
+- **warmscene** mines the points from outside to show what happened. We change what happens.
+- **forkex** counts, after the fact, which calls a rollback undid. With us the mistaken call never leaves in the first place.
+- **fakespot** stops the stolen secret at the door. We answer ahead on a guess, and un-tell every machine that believed it.
+- **heimdall** makes sure nothing wrong leaves, and admits it can never take a delivery back. We hold what has not left, and rewind what has.
+
 ## See it
 
 `demo/spread.sh` shows [a mistake that has spread](#what-it-can-do), and lets you pick which one. An AI runs a small bicycle shop and charges three cards. It hears "paid" at once and tells the others, and they act on it. **When all of that has happened, you pick the payment that the bank will refuse.** The screen marks everything that is false now, in every machine. Then the bank says no, and those machines go back by themselves: all four if you picked the bicycle, three for the helmet, two for the repair. The picture at the top of this page is the same screen in a replay without machines.
@@ -144,14 +157,14 @@ undo back MACHINE CHECKPOINT # or put the machine back, and forget what it asked
 
 ## Numbers
 
-Measured on GitHub's servers, and on our own on Google Cloud, which is slower. Both have 4 virtual CPUs. [All of them, with the command that measures each](docs/16-numbers.md).
+Measured on virtax 0.1.21, the one release every workflow pins, on GitHub's servers and on our own on Google Cloud, which is slower. Both have 4 virtual CPUs. [All of them, with the command that measures each](docs/16-numbers.md).
 
 | What | GitHub's servers | Our server |
 |---|---|---|
 | The stuck shop, with a killed gateway and a declined card | right in 10 of 10 runs | right in 10 of 10 runs, on [a faster disk](docs/16-numbers.md#the-disk-matters) than the rest of this column |
 | A real AI does a job with money and e-mails, and never waits for approval | nothing wrong left in 10 of 10 runs | not run there |
 | Four machines that talk to each other, and a declined card that three of them had heard was paid | right in 10 of 10 runs. With the gateway killed twice, in 1 of 1 | not run there |
-| Random histories of saves, undos, copies, a person's no's and crashes, checked after every step | 100,000 histories, 130,252 no's, 525,454 crashes, 0 broken promises | 0 broken promises, before a person could say no: 100,000 histories, 518,163 crashes |
+| Random histories of saves, undos, copies, a person's no's and crashes, checked after every step | on [a Mac, on 1 January](docs/bench/runs/2027-01-01/manifest.md): 100,000 histories, 127,034 no's, 532,904 crashes, 0 broken promises | 0 broken promises, before a person could say no: 100,000 histories, 518,163 crashes ([the old run](docs/bench/runs/2026-12-23/00-histories.json)) |
 | Faults that we put in on purpose, to test those checks | 14 of 14 noticed | 12 of the 12 there were |
 | Putting a machine back after a wrong guess | median 316 ms, slowest 426 ms, 10 runs | 526 ms, 1 run |
 | Saving a small running machine, 12 times | median 79 ms, slowest 192 ms | median 233 ms, slowest 1,103 ms |
@@ -276,4 +289,4 @@ See the [comparison with prior work on distributed recovery](docs/19-a-belief-th
 
 ## Read more
 
-[Guess and rewind](docs/15-guess-and-rewind.md) · [A mistake that has spread](docs/19-a-belief-that-spread.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [Contributing](CONTRIBUTING.md)
+[Guess and rewind](docs/15-guess-and-rewind.md) · [A mistake that has spread](docs/19-a-belief-that-spread.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [The seven holes, and which are closed](docs/18-security.md#the-seven-holes-and-which-are-closed) · [Contributing](CONTRIBUTING.md)

@@ -1,0 +1,113 @@
+TAP version 13
+# {"histories":25000,"first_seed":1000000,"refused":377682,"crashes":133155,"delivered":31809,"said_no":31560,"remembered":10069}
+# Subtest: 25000 random histories keep every promise
+ok 1 - 25000 random histories keep every promise
+  ---
+  duration_ms: 19598.006833
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault no-gate
+ok 2 - the checks notice a ledger with the fault no-gate
+  ---
+  duration_ms: 0.365375
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault send-before-write
+ok 3 - the checks notice a ledger with the fault send-before-write
+  ---
+  duration_ms: 0.455834
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault undo-keeps-held
+ok 4 - the checks notice a ledger with the fault undo-keeps-held
+  ---
+  duration_ms: 1.1335
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault commit-keeps-branches
+ok 5 - the checks notice a ledger with the fault commit-keeps-branches
+  ---
+  duration_ms: 30.347959
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault forget-what-left
+ok 6 - the checks notice a ledger with the fault forget-what-left
+  ---
+  duration_ms: 1.776666
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault half-read
+ok 7 - the checks notice a ledger with the fault half-read
+  ---
+  duration_ms: 1.861042
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault guess-unsaid
+ok 8 - the checks notice a ledger with the fault guess-unsaid
+  ---
+  duration_ms: 0.422875
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault wrong-guess-kept
+ok 9 - the checks notice a ledger with the fault wrong-guess-kept
+  ---
+  duration_ms: 9.540667
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault mapping-lost
+ok 10 - the checks notice a ledger with the fault mapping-lost
+  ---
+  duration_ms: 17.422
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault made-up-sent
+ok 11 - the checks notice a ledger with the fault made-up-sent
+  ---
+  duration_ms: 191.650291
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault copy-keeps-guess
+ok 12 - the checks notice a ledger with the fault copy-keeps-guess
+  ---
+  duration_ms: 37.661584
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault told-frees-all
+ok 13 - the checks notice a ledger with the fault told-frees-all
+  ---
+  duration_ms: 39.932542
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault no-unwritten
+ok 14 - the checks notice a ledger with the fault no-unwritten
+  ---
+  duration_ms: 2.760125
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault no-after-commit
+ok 15 - the checks notice a ledger with the fault no-after-commit
+  ---
+  duration_ms: 37.809875
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault always-forgotten
+ok 16 - the checks notice a ledger with the fault always-forgotten
+  ---
+  duration_ms: 0.641
+  type: 'test'
+  ...
+# Subtest: the checks notice a ledger with the fault always-only-one
+ok 17 - the checks notice a ledger with the fault always-only-one
+  ---
+  duration_ms: 2.124083
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20141.876958

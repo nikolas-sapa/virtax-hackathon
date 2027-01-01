@@ -605,6 +605,8 @@ test("the watcher leaves the last room in the storage pool to a person, and a fu
   store.run({ do: "ask", machine: agent.id, key: "k", route: "site", body: "{}", guess: "paid" });
   assert.deepEqual((await once(gateway, controller)).did, []);
   assert.match(said.join("\n"), /room for 3 more saves, and the last ones are for a person.*undo clean/);
+  // Long before it is full, every save says so loudly, and names `undo clean`.
+  assert.match(said.join("\n"), /about 3 more saves.*undo clean.*makes room/);
   // What the program asked for can still be reviewed and sent.
   for (; room > 0; room--) assert.equal((await controller.checkpoint(agent.id)).savesLeft, room - 1);
   await assert.rejects(controller.checkpoint(agent.id), /room for 0 more saves.*undo clean/);
@@ -615,6 +617,18 @@ test("the watcher leaves the last room in the storage pool to a person, and a fu
   const other = await controller.fork([...store.ledger.segments.values()].find(({ state }) => state === "sealed")!.id);
   const both = await Promise.allSettled([agent.id, other.id].map((id) => controller.checkpoint(id, "guess")));
   assert.deepEqual(both.map(({ status }) => status).sort(), ["fulfilled", "rejected"], "and the last three are still for the person");
+});
+
+test("a pool that is nearly full is said loudly on every save, and the save happens", async (t) => {
+  const { client, controller, agent, said } = await setUp(t);
+  const totals = await client.cluster.totals();
+  const GIB = 2 ** 30, SAVE = 200 * 2 ** 20;
+  // Of 60 GiB virtax keeps 30 in reserve, and of 200 GiB it keeps 64. Four saves are left, and the save happens.
+  t.mock.method(client.cluster, "totals", async () => ({ ...totals, pool: 60 * GIB, poolUsed: (60 - Math.min(30, 64)) * GIB - 4 * SAVE }));
+  const { checkpoint, savesLeft } = await controller.checkpoint(agent.id);
+  assert.equal(savesLeft, 3);
+  assert.match(said.join("\n"), /about 4 more saves.*undo clean.*makes room/);
+  assert.ok(checkpoint, "the save happened, and is not waited for in silence");
 });
 
 test("a machine is saved once at its start, and nothing of that is left", async (t) => {

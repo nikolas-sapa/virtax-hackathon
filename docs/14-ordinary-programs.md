@@ -37,6 +37,14 @@ the moment we take a request and the moment the program has its answer, the copy
 `src/lines.ts` does this. `test/histories.test.ts` has ordinary programs in its random histories, and notices when rule 2 is
 taken out.
 
+**A program that tries again says so.** When a program asks for a thing again, it sends the very request again with an
+`Idempotency-Key` header, the same one each time it asks. The gateway keeps what a request was born with, and the very
+same request again, under the same key, is answered from what we kept: the thing is done once. Without a key, or under
+another, a retry is a new ask, and the thing may be done twice. A program that needs what the website would say cannot
+have it said twice to the website without a key. The asks that go out at once, such as a question to a model, are kept
+in the gateway's memory alone, and a retry of one asks again after the gateway has been killed
+([doc 18, hole 6](18-security.md#the-seven-holes-and-which-are-closed)).
+
 ### A copy would wait for ever
 
 A copy has another network address than the machine it came from. The Linux kernel leaves the old connections open, though

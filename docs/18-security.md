@@ -136,3 +136,34 @@ Then:
 - virtax itself, and the wall between a machine and the server. We trust it.
 - The team's own cluster on Google Cloud: its firewall, its keys and its Terraform are not in this repository.
 - GitHub's own search for secrets, and its refusal of a push that holds one. Only the repository's owner can see whether they are on.
+
+## The seven holes, and which are closed
+
+Named in one place, for [#153](https://github.com/nikolas-sapa/virtax-hackathon/issues/153). A hole is **closed** when the code
+refuses, **mitigated** when we say loudly what still goes out, and **open** when we wait for a person.
+
+1. **A route to another company's model is a tunnel.** The gateway reads questions to `POST /v1/messages` only, and refuses what
+   would make the model's company act for the agent. On any other route, or to another company, what the agent writes to its model
+   has left, and no undo takes it back. **Open on `main`; the pass-through route for [#155](https://github.com/nikolas-sapa/virtax-hackathon/issues/155) closes it.**
+   Each ask is written down before its first byte leaves, and `undo review` counts them
+   ([`src/at-once.ts`](../src/at-once.ts), [`src/outside-tools.ts`](../src/outside-tools.ts)).
+2. **A guess is right because a person says so.** The guess is written in the route's config by a hand, and nothing checks by
+   machine that it was a sound prediction of what the world would say. **Open.** The truth comes back and the machine is put back
+   to it ([`src/sender.ts`](../src/sender.ts), [`src/controller.ts`](../src/controller.ts)).
+3. **A read is refused, not passed.** Only what changes something is held, so a program that `GET`s before it `POST`s breaks,
+   unless its route names that read at once. **Open, on purpose.** ([`src/at-once.ts`](../src/at-once.ts), [`src/gateway.ts`](../src/gateway.ts))
+4. **A person's no holds up everything behind it.** While the no stands, every ask on that history is told to wait, and the
+   programs in the machine go on waiting until `undo pass` says the no was heard. The machine does this to itself. **Open.**
+   ([`src/ledger.ts`](../src/ledger.ts))
+5. **A commit is ordered, not atomic.** The ledger goes first and the world goes after, so a crash between the two leaves an
+   effect that was written down and may have left. **Open.** ([`src/sender.ts`](../src/sender.ts))
+6. **A blind retry of a lost answer did the thing twice.** Now the gateway keeps the answers of the asks that go out at once, by
+   the key a retry was born with: the very same request again, under the same key, is answered from what we kept, and the website
+   does not hear it twice. They are in the gateway's memory alone — killed, it starts empty, and a retry then asks again. Without
+   a key, a retry is a new ask: [send an `Idempotency-Key`](14-ordinary-programs.md#programs-send-no-key). A retry after the
+   website said nothing asks again, as it must. **Closed for an ask under a key; the docs say what still goes out.**
+   ([`src/at-once.ts`](../src/at-once.ts), test in [`test/at-once.test.ts`](../test/at-once.test.ts))
+7. **The storage pool filled, and virtax said nothing.** With room for about 150 saves on a pool of 60 GiB, the saves waited in
+   silence when it was full, and only a save that failed said why. Now every save says loudly how much room is left, and names
+   `undo clean`, long before it is full. **Mitigated** — `undo clean` is still by hand.
+   ([`src/controller.ts`](../src/controller.ts))

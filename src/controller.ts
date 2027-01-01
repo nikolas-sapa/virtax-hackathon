@@ -43,6 +43,9 @@ const SAVE_BYTES = 200 * 2 ** 20;
 const RESERVE_BYTES = 64 * 2 ** 30;
 /** The watcher leaves the last saves to the person, who needs one for each review. */
 const FOR_THE_PERSON = 3;
+/** Saves left before the pool is full, at which every save says so loudly: virtax says nothing, and the person must
+ *  run `undo clean`, or the next saves wait for ever. */
+const NEAR_FULL = 5;
 /** Labels the save that is made at the start of a machine and removed at once. */
 const FIRST = "first-save";
 /** The label of a save that the watcher makes. */
@@ -224,6 +227,8 @@ export class Controller {
   async checkpoint(machine: string, label?: string, tried = 0): Promise<{ checkpoint: string; ms: number; savesLeft: number | undefined }> {
     const began = performance.now();
     const room = this.#room(await this.#pool());
+    if (room !== undefined && room <= NEAR_FULL)
+      console.error(`virtax's storage pool has room for about ${room} more saves. \`undo clean\` makes room if there are histories that are over`);
     if (room !== undefined && room < (label === GUESS ? 1 + FOR_THE_PERSON : 1))
       throw new Error(`virtax's storage pool has room for ${Math.max(0, room)} more saves${label === GUESS ? ", and the last ones are for a person. The programs in the machine wait for the true answers now" : ""}. A larger pool makes room, and \`undo clean\` does if there are histories that are over`);
     this.#saving += 1;

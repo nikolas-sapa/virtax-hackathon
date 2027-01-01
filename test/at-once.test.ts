@@ -230,3 +230,16 @@ test("one agent cannot ask for ever, whatever it was put back from", () => {
   run({ do: "begin", machine: "b" });
   assert.ok(run({ do: "ask-at-once", machine: "b", what: "POST x/y" }), "another agent goes on");
 });
+
+test("a blind retry of the very same question, under the key it was born with, is answered from what we kept, and the model hears it once", async (t) => {
+  const { ask, whole, arrived } = await setUp(t);
+  const body = JSON.stringify({ model: "m", messages: [{ role: "user", content: "one" }] });
+  const first = await whole(await ask("a", body, { headers: { "idempotency-key": "one" } }));
+  const second = await whole(await ask("a", body, { headers: { "idempotency-key": "one" } }));
+  assert.equal(second, first, "the very answer, and not a second one");
+  assert.equal(arrived.length, 1, "the model heard it once");
+  await whole(await ask("a", body, { headers: { "idempotency-key": "two" } }));
+  assert.equal(arrived.length, 2, "another key asks again");
+  await whole(await ask("a", body));
+  assert.equal(arrived.length, 3, "without a key it asks again, as it ever did");
+});
