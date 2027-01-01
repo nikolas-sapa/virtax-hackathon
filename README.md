@@ -168,6 +168,7 @@ Measured on virtax 0.1.21, the one release every workflow pins, on GitHub's serv
 | A real AI does a job with money and e-mails, and never waits for approval | nothing wrong left in 10 of 10 runs | not run there |
 | Four machines that talk to each other, and a declined card that three of them had heard was paid | right in 10 of 10 runs. With the gateway killed twice, in 1 of 1 | not run there |
 | Random histories of saves, undos, copies, a person's no's and crashes, checked after every step | on [a Mac, on 1 January](docs/bench/runs/2027-01-01/manifest.md), in four committed runs, one per seed: 100,000 histories, 127,034 no's, 532,904 crashes, 0 broken promises | 0 broken promises in 1 run, before a person could say no: 100,000 histories, 518,163 crashes ([the old run](docs/bench/runs/2026-12-23/00-histories.json)) |
+| Every call that our controller and watcher make to virtax, [broken in five ways](docs/16-numbers.md#every-call-to-virtax-broken) | on a Mac, against virtax's in-memory control plane, not a real one: 1,000 breaks at 61 places, nothing lost and nothing sent unasked | not run there |
 | Faults that we put in on purpose, to test those checks | 14 of 14 noticed | 12 of the 12 there were |
 | Putting a machine back after a wrong guess | median 316 ms, slowest 426 ms, 10 runs | 526 ms, 1 run |
 | Saving a small running machine, 12 saves in one run | median 79 ms, slowest 192 ms | median 233 ms, slowest 1,103 ms, 1 run |
