@@ -140,7 +140,7 @@ With `REHEARSE_PAUSE=1` they wait for Enter between their parts. Claude Code its
 source .virtax/env
 undo() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY "$(command -v node)" src/cli.ts "$@"; }
 
-undo start NAME IMAGE        # a machine that can reach nothing but the gateway
+undo start NAME IMAGE        # a machine that can reach nothing but the gateway; small images work: alpine and busybox
 undo checkpoint MACHINE      # save it, memory and disks
 undo fork CHECKPOINT         # a copy that goes on from there; as many as you like
 undo review CHECKPOINT       # all that would be sent, in full
