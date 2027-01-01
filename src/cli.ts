@@ -3,9 +3,12 @@
 import { GiB, VirtaxError, connect } from "virtax";
 import { Controller, NoImage, StillThere } from "./controller.ts";
 import { operator } from "./operator.ts";
+import { Refused } from "./ledger.ts";
+import { blame, blameAccount } from "./blame.ts";
 import { atOnceAccount, leftAccount, line, shown, waitsAccount, word } from "./show.ts";
 
 const USAGE = `undo start NAME IMAGE [--cpus N] [--memory GIB] [--as HOST] [-- ARGS…]
+                                     start an agent's machine that can reach nothing but the gateway;
                                      start an agent's machine that can reach nothing but the gateway;
                                      run programs that call websites in it once this has returned.
                                      --as: what the other machines of its group call it, such as
@@ -24,6 +27,7 @@ undo refuse EFFECT REASON --always   the same, and whenever this agent asks the 
 undo allow EFFECT                    take that back: the next time it asks, a person decides again
 undo back MACHINE CHECKPOINT         put the machine back, and discard what it asked for since
 undo fork CHECKPOINT                 another machine from there, on a branch of its own
+undo blame EFFECT                    who asked for the request, who heard of it, and what went back because of it
 undo settle EFFECT sent|rejected [TRUE_ID…|ANSWER]
                                      say what became of an effect in doubt. For a guessed effect, name the true
                                      ids in the same places as the ones made up (undo ls shows the order), when
@@ -190,6 +194,17 @@ switch (verb) {
         console.error("NOT all of it was sent. Say what became of an unknown one with `undo settle`, or let the rest go on past a rejected one with `undo pass`.");
         process.exitCode = 1;
       }
+    }
+    break;
+  }
+  case "blame": {
+    const { segments, effects, messages } = await gateway.ledger();
+    try {
+      console.log(blameAccount(blame({ segments, effects, messages }, need(0))));
+    } catch (error) {
+      const { message } = error as Error;
+      console.error(error instanceof Refused ? `undo: ${message}` : message);
+      process.exitCode = 1;
     }
     break;
   }
