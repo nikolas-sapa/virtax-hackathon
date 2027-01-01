@@ -157,10 +157,13 @@ for name in "${names[@]}"; do born[$name]=$(state "$name" | jq -r .born); done
 
 say "a yes for the group: every machine that asks for a save is saved, one after the other"
 hold
-began_fanout=$(now_ms)
 fan_out "$RESULTS/first"
-fan_out_ms=$(($(now_ms) - began_fanout))
-saves=$(wc -l <"$RESULTS/first.unsaved" | tr -d ' ')
+# The saves fan out over the fleet as the lie spreads: one before each machine hears what carries a guess. What
+# they cost is in the watcher's journal, as in kill-test 14.
+watched | sed -n 's/.*while a program waited, in \([0-9]*\) ms$/\1/p' >"$RESULTS/fanout.saves"
+saves=$(wc -l <"$RESULTS/fanout.saves" | tr -d ' ')
+save_median=$(median <"$RESULTS/fanout.saves")
+save_slowest=$(sort -n "$RESULTS/fanout.saves" | tail -1)
 count_before=$(state quiet | jq .count)
 guessed_id=$(state shop | jq -r '.orders[0].charge')
 
@@ -203,9 +206,11 @@ per=$(for name in shop "${hearers[@]}"; do
 done | jq -s 'add')
 slowest=$(jq '[.[]] | max' <<<"$per")
 quiet_ms=$(state quiet | jq .longest_pause_ms)
-finish "$(jq -n --argjson n "$N" --argjson spread "$spread_ms" --argjson fanout "$fan_out_ms" --argjson saves "$saves" \
+finish "$(jq -n --argjson n "$N" --argjson spread "$spread_ms" --argjson saves "$saves" \
+    --argjson savemedian "$save_median" --argjson saveslowest "$save_slowest" \
     --argjson untell "$all_answered_ms" --argjson truth "$truth_ms" --argjson rewound "$((N + 1))" --argjson untouched 1 \
     --argjson slowest "$slowest" --argjson per "$per" --argjson quietpause "$quiet_ms" \
-    '{n:$n, machines:($n+2), lie_spread_ms:$spread, checkpoint_fan_out_ms:$fanout, saves:$saves,
+    '{n:$n, machines:($n+2), lie_spread_ms:$spread, checkpoint_saves:$saves, checkpoint_save_ms_median:$savemedian,
+      checkpoint_save_ms_slowest:$saveslowest,
       untell_ms:$untell, truth_reaches_last_ms:$truth, machines_rewound:$rewound, machines_untouched:$untouched,
       slowest_rewind_ms:$slowest, untouched_longest_pause_ms:$quietpause, per_machine_rewind_ms:$per}')"
