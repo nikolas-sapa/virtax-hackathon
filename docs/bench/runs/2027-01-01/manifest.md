@@ -5,7 +5,7 @@
 **Machine.** A MacBook Air with an Apple M3 and 8 cores, macOS 27.0.1, Node 26.11.1. No virtax: both
 tests need no server, so they run anywhere.
 
-**Command.** One seed at a time, one after the other. The histories, as [`bench.sh`](../../../bench.sh) runs them:
+**Command.** One seed at a time, one after the other. The histories, as [`bench.sh`](../../../../bench.sh) runs them:
 
     HISTORIES=25000 SEED=1000000 node --test --test-reporter=tap test/histories.test.ts
     HISTORIES=25000 SEED=2000000 node --test --test-reporter=tap test/histories.test.ts
