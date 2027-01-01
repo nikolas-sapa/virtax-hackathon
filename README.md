@@ -181,6 +181,20 @@ xychart-beta
     bar [204, 1271]
 ```
 
+**How far a lie reaches, and what it costs to take it back.** A lie spreads from one machine to N more, in a chain,
+while they work. Then the truth arrives, and every machine that could have heard of it goes back, memory included —
+while one that could not have heard never stops. One run of each on a GitHub server, virtax 0.1.21
+([how to get it again](docs/16-numbers.md#a-lie-that-spreads-by-the-size-of-the-fleet)):
+
+| Machines that heard the lie | Machines in all | The lie took to spread | Un-tell, from the no to all answering | The one that never heard, longest pause |
+|---|---|---|---|---|
+| 2 | 4 | 1.7 s | 1.4 s | 56 ms |
+| 4 | 6 | 3.6 s | 6.4 s | 57 ms |
+| 8 | 10 | 5.1 s | 2.8 s | 68 ms |
+| 16 | 18 | 12.1 s | 5.8 s | 79 ms |
+
+warmscene, forkex and uchron cannot run this benchmark at all.
+
 ## How it works
 
 Every request an agent's machine makes goes through the gateway, and nothing else can reach the world. A guess is saved to disk before anyone hears of it; a refusal puts the whole machine back, memory included.
