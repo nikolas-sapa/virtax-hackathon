@@ -121,6 +121,9 @@ journal_ok || {
     exit 1
 }
 echo "up: the journal listens on $JOURNAL and keeps what it is told"
+# The tests read the journal's address from here, and never one that a script remembered.
+env_file="${VIRTAX_DIR:-$PWD/.virtax}/env"
+{ grep -v '^JOURNAL_ADDRESS=' "$env_file" 2>/dev/null || true; echo "JOURNAL_ADDRESS=$JOURNAL"; } > "$env_file.next" && mv "$env_file.next" "$env_file"
 # And a machine must reach it, for it is machines that tell it. The same check that the gateway gets, below.
 echo "up: a small machine asks the journal"
 reach="reach-journal-$$"
