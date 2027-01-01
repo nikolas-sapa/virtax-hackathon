@@ -6,7 +6,9 @@
 #   - the same program in a machine of ours calls the same website through the gateway, which asks the true
 #     website at once and holds nothing (a pass-through route): what every request costs in the gateway's door.
 #   - the same, on a route with a guess: every request is held, the machine saved, and a guess served. The
-#     requests a second are then the captures a second under load, for every guess is a capture.
+#     requests a second are then the captures a second under load, for every guess is a capture. The machine
+#     is one with python3, for only where the relay runs are guesses given (killtests/05 told us: a machine
+#     without python3 has its programs held the ordinary way).
 #
 # Then: how many forks a point gives a second. Every number says the hardware it was measured on.
 TEST=16-load
@@ -25,23 +27,24 @@ site=$!
 trap 'kill $site 2>/dev/null || true' EXIT
 for _ in $(seq 50); do curl -s -m 1 -o /dev/null http://127.0.0.1:9300/ && break; sleep 0.1; done
 
-machine=$(undo start load "$(infra/image.sh library/node:24-alpine)" -- sleep infinity)
-vx machine fs write "$machine" /tmp/load.mjs <killtests/load-client.mjs >/dev/null
+machine=$(undo start load "$(infra/image.sh library/python:3.13)" -- sleep infinity)
+vx machine fs write "$machine" /tmp/load.py <killtests/load-client.py >/dev/null
 
 say "the same loop on the server itself, over HTTPS: the baseline"
 # The stand-in's own certificate: it is ours, so the loop on the server does not check it. In the machine the
 # gateway's certificate is the one the machine trusts, and needs no such thing.
-plain() { NODE_TLS_REJECT_UNAUTHORIZED=0 node killtests/load-client.mjs https://127.0.0.1:9443/v1/charges "$N"; }
+plain() { UNVERIFIED=1 python3 killtests/load-client.py https://127.0.0.1:9443/v1/charges "$N"; }
 for _ in $(seq "$ROUNDS"); do plain "$N"; done | tee "$RESULTS/plain.jsonl"
 
 say "in a machine of ours, through the gateway, which asks the true website at once and holds nothing"
 for _ in $(seq "$ROUNDS"); do
-    inside "$machine" "node /tmp/load.mjs https://api.pass.example/v1/charges $N > /tmp/said && cat /tmp/said" | grep -o '{.*}' | tee -a "$RESULTS/pass.jsonl"
+    inside "$machine" "python3 /tmp/load.py https://api.pass.example/v1/charges $N > /tmp/said && cat /tmp/said" | grep -o '{.*}' | tee -a "$RESULTS/pass.jsonl"
 done
 
 say "in the machine, through the gateway, on a route with a guess: every request is held and the machine saved"
-inside "$machine" "rm -f /tmp/held.json; nohup node /tmp/load.mjs https://api.payments.example/v1/charges $NHELD /tmp/held.json >/tmp/held.said 2>&1 &"
+inside "$machine" "rm -f /tmp/held.json /tmp/held.json.new; nohup python3 /tmp/load.py https://api.payments.example/v1/charges $NHELD /tmp/held.json >/tmp/held.said 2>&1 &"
 sleep 1
+holds "the loop with the guesses runs" test "$(inside "$machine" 'grep -l load.py /proc/[0-9]*/cmdline 2>/dev/null | wc -l')" -ge 1
 captures_ms=()
 for i in $(seq "$NCAPTURES"); do
     began=$(now_ms)
@@ -50,9 +53,10 @@ for i in $(seq "$NCAPTURES"); do
     captures_ms+=("$(($(now_ms) - began))")
 done
 for _ in $(seq 600); do [ "$(inside "$machine" 'test -f /tmp/held.json && echo yes' 2>/dev/null)" = yes ] && break; sleep 1; done
-inside "$machine" cat /tmp/held.json >"$RESULTS/held.last" || echo '{"url":"?","requests":0,"failed":1}' >"$RESULTS/held.last"
-inside "$machine" 'tail -5 /tmp/held.said' >"$RESULTS/held.said" || true
-held_failed=$(jq .failed "$RESULTS/held.last")
+inside "$machine" 'cat /tmp/held.said; cat /tmp/held.json' >"$RESULTS/held.last" || true
+sed -n '/^{/p' "$RESULTS/held.last" >"$RESULTS/held.json" || true
+held_failed=$(jq '.failed // 1' "$RESULTS/held.json" 2>/dev/null || echo 1)
+echo "the loop said: $(tr '\n' ' ' <"$RESULTS/held.last")"
 
 say "forks from one point, one after another"
 checkpoint=$(undo checkpoint "$machine" before-forks 2>/dev/null)
@@ -73,7 +77,7 @@ done
 
 plain_stats=$(jq -s '{rounds: length, req_per_s: (map(.req_per_s) | sort), median_ms: (map(.median_ms) | sort), p95_ms: (map(.p95_ms) | sort), failed: (map(.failed) | add)}' "$RESULTS/plain.jsonl")
 pass_stats=$(jq -s '{rounds: length, req_per_s: (map(.req_per_s) | sort), median_ms: (map(.median_ms) | sort), p95_ms: (map(.p95_ms) | sort), failed: (map(.failed) | add)}' "$RESULTS/pass.jsonl")
-held_stats=$(jq '{requests, failed, req_per_s, median_ms, p95_ms, slowest_ms}' "$RESULTS/held.last")
+held_stats=$(jq '{requests, failed, req_per_s, median_ms, p95_ms, slowest_ms}' "$RESULTS/held.json")
 captures_per_s=$(printf '%s\n' "${captures_ms[@]}" | jq -s '{runs: length, each_ms: sort, captures_per_s: ((1000 / .[length / 2 | floor]) * 100 | round / 100)}')
 forks_stats=$(jq -s '{runs: length, forks: (map(.forks) | add), forks_per_s: (map(.forks_per_s) | sort), ms: (map(.ms) | sort)}' "$RESULTS/forks.jsonl")
 
