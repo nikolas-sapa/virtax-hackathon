@@ -46,16 +46,20 @@ canary_machine=
 canary() { # WHERE: one known request through the gateway, from a machine of this run's own
     canary_wanted=$((canary_wanted + 1))
     local key="$CANARY-$canary_wanted" said image
-    image=${CANARY_IMAGE:-$(infra/image.sh library/node:24)}
+    # Started the way every machine of these tests is: from the server's own copy of the image (infra/image.sh),
+    # not from Docker Hub, which a server without an account cannot always ask, and a start then fails at once.
+    image=$(infra/image.sh "${CANARY_IMAGE:-library/node:24}")
     [ -n "$canary_machine" ] || canary_machine=$(undo start canary "$image" -- sleep infinity)
     vx machine fs write "$canary_machine" /canary.mjs <"$(dirname "${BASH_SOURCE[0]}")/canary.ts" >/dev/null
     said=$(inside "$canary_machine" "node /canary.mjs '$key' '$CANARY_SITE'" 2>&1)
     canary_said=$(printf '%s' "$said" | tr '\n\t' '  ' | cut -c1-300)
-    # The gateway answers out of its ledger: the id in the body (effect_id), or its own mark on the wire
-    # (x-undo: guess / held / answer), which canary.ts prints. From inside the machine the site resolves
-    # only through the gateway, so any answer of its shapes means the gateway was watching.
+    # The gateway answers out of its ledger: its own mark on the wire (x-undo: guess / held / answer) behind an
+    # HTTP status, or the effect's id in the body of what it holds (202, which carries no mark when it holds
+    # without a guess). canary.ts prints what it got: `<status> <x-undo> <body>`, or `no answer …` when nothing
+    # answered at all. A machine that never asked is not the gateway watching, whatever its words of failure say:
+    # "no answer" holds the word "answer", so the mark is counted only behind a status the gateway itself sent.
     case $said in
-        *effect_id*|*" guess"*|*" held"*|*" answer"*|*" guess"|" held"|" answer") canary_seen=$((canary_seen + 1));;
+        [0-9][0-9][0-9]\ *effect_id*|[0-9][0-9][0-9]\ guess\ *|[0-9][0-9][0-9]\ held\ *|[0-9][0-9][0-9]\ answer\ *) canary_seen=$((canary_seen + 1));;
         *) echo "the gateway did not see the canary $1 ($key). It answered: $said" | tee -a "$RESULTS/$TEST.canary" >&2; return 1 ;;
     esac
 }

@@ -120,4 +120,5 @@ jobs:
             .results/*.jsonl
             .results/*.answers
             .results/*.states
+            .results/*.canary
           include-hidden-files: true
