@@ -21,6 +21,9 @@ trap 'stopped $? $LINENO "$BASH_COMMAND"' ERR
 # How many seconds an `undo` may take. The start of a machine may have to fetch its image first, from the internet. Less than
 # the five minutes that our workflows give a test, or nobody would hear what took so long.
 limit() { if [ "$1" = start ]; then echo 240; elif [ "$1" = checkpoint ]; then echo 100; else echo 60; fi; }
+# The tests say their own undo when they need one that does more (a crash on the way, the model's key); this is
+# the one they all mean, and the canary's, when the test itself never says undo.
+undo() { timeout "$(limit "$1")" sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY "$(command -v node)" src/cli.ts "$@"; }
 
 say() { printf '\n== %s\n' "$*"; }
 now_ms() { echo $(($(date +%s%N) / 1000000)); }
@@ -51,7 +54,8 @@ canary() { # WHERE: one known request through the gateway, from a machine of thi
     image=$(infra/image.sh "${CANARY_IMAGE:-library/node:24}")
     [ -n "$canary_machine" ] || canary_machine=$(undo start canary "$image" -- sleep infinity)
     vx machine fs write "$canary_machine" /canary.mjs <"$(dirname "${BASH_SOURCE[0]}")/canary.ts" >/dev/null
-    said=$(inside "$canary_machine" "node /canary.mjs '$key' '$CANARY_SITE'" 2>&1)
+    # The canary's script takes the site first, then the key: the site is what it asks, the key is what it says.
+    said=$(inside "$canary_machine" "node /canary.mjs '$CANARY_SITE' '$key'" 2>&1)
     canary_said=$(printf '%s' "$said" | tr '\n\t' '  ' | cut -c1-300)
     # The gateway answers out of its ledger: its own mark on the wire (x-undo: guess / held / answer) behind an
     # HTTP status, or the effect's id in the body of what it holds (202, which carries no mark when it holds
