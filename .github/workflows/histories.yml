@@ -1,0 +1,44 @@
+# The full dose, on a machine of its own: the 100,000 random histories and the 72,000 of the group, the same
+# numbers as in docs/16-numbers.md. They are not a memory of a run someone made by hand once: CI makes them
+# again, every week, or whenever a person asks. One seed alone: gh workflow run histories.yml -f seed=1000000
+name: histories
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: One seed, such as 1000000. Left out, all four
+        default: ""
+  schedule:
+    # Every Monday at 03:00 UTC.
+    - cron: "0 3 * * 1"
+permissions:
+  contents: read
+concurrency:
+  group: histories-${{ github.event.schedule || github.ref }}
+  cancel-in-progress: true
+jobs:
+  histories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJSON(inputs.seed && format('[{0}]', inputs.seed) || '[1000000, 2000000, 3000000, 4000000]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      # The same four seeds as the README's numbers, one job each. What is said is kept, whatever the outcome:
+      # the counts of a failing run are worth as much as a passing one's.
+      - name: 25,000 random histories, and every planted fault noticed
+        run: set -o pipefail; mkdir -p .results && HISTORIES=25000 SEED=${{ matrix.seed }} node --test --test-reporter=tap test/histories.test.ts 2>&1 | tee .results/histories-${{ matrix.seed }}.tap
+      - name: 18,000 random histories of a group, and every planted fault noticed
+        run: set -o pipefail; HISTORIES=18000 SEED=${{ matrix.seed }} node --test --test-reporter=tap test/group.test.ts 2>&1 | tee .results/group-${{ matrix.seed }}.tap
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: histories-${{ matrix.seed }}
+          path: |
+            .results/*.tap
+          include-hidden-files: true

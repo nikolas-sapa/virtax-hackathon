@@ -170,6 +170,7 @@ Measured on virtax 0.1.21, the one release every workflow pins, on GitHub's serv
 | Saving a small running machine, 12 times | median 79 ms, slowest 192 ms | median 233 ms, slowest 1,103 ms |
 | Saving the shop of the demo for each guess | median 188 ms. The slowest one of a run took 0.7 to 2.3 seconds, 10 runs | median 428 ms, slowest 2.7 seconds, 1 run |
 | A copy of a running machine, until it can be used | 204 ms. A new machine from nothing takes 1,271 ms | 290 ms, and 1,617 ms |
+| A call through the gateway, with nothing held | median 3.3 ms, 4.8 ms at the 95th, 177 to 365 a second. The same call straight to the website costs 4.6 ms when it opens a fresh connection every time, 0.12 ms when it keeps one. With every request held and the machine saved: 2.4 to 3.1 a second. Five runs | not run there |
 
 A copy of a running machine, next to a new one from nothing (GitHub's servers):
 
@@ -237,7 +238,7 @@ sequenceDiagram
 ## How it uses virtax
 
 - **Points** are the saves: memory, programs and disks at one instant. An undo and a copy are machines started from one.
-- **A host service** is the gateway. Machines reach it though they can reach nothing else, and virtax's `WhoIs` says which machine is asking.
+- **A host service** is the gateway. Machines reach it though they can reach nothing else, and virtax's `WhoIs` says which machine is really asking — so an undo is attributed to the right machine, never to a copy that claims to be the source.
 - **Egress and networks** make the gateway the only way out. Each machine has a network of its own.
 - **Exec and files** put the websites' names and our certificate into the machine. After an undo they close the connections that are dead.
 - **Copy-on-write disks** make the disk of a copy cost nothing until something is written.
@@ -303,4 +304,4 @@ See the [comparison with prior work on distributed recovery](docs/19-a-belief-th
 
 ## Read more
 
-[Guess and rewind](docs/15-guess-and-rewind.md) · [A mistake that has spread](docs/19-a-belief-that-spread.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [The seven holes, and which are closed](docs/18-security.md#the-seven-holes-and-which-are-closed) · [Contributing](CONTRIBUTING.md)
+[Guess and rewind](docs/15-guess-and-rewind.md) · [A mistake that has spread](docs/19-a-belief-that-spread.md) · [The four papers this stands on](docs/21-papers.md) · [Ordinary programs](docs/14-ordinary-programs.md) · [The spec](docs/11-project-spec.md) · [How we attacked the idea](docs/13-attack.md) · [Numbers](docs/16-numbers.md) · [Security](docs/18-security.md) · [The seven holes, and which are closed](docs/18-security.md#the-seven-holes-and-which-are-closed) · [Contributing](CONTRIBUTING.md)
