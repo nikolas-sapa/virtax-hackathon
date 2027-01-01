@@ -52,11 +52,15 @@ start_fleet() {
     for name in "${names[@]:1}"; do
         start_one "$name" & starts+=($!)
         while [ "${#starts[@]}" -ge 8 ]; do
-            wait "${starts[0]}" 2>/dev/null || true
+            wait "${starts[0]}"
             starts=("${starts[@]:1}")
         done
     done
-    for each in "${starts[@]}"; do wait "$each" 2>/dev/null || true; done
+    for each in "${starts[@]}"; do wait "$each"; done
+    # The starts ran in subshells: what machine each began as comes from the files, here in this shell.
+    for name in "${names[@]}"; do
+        now[$name]=$(cat "$RESULTS/$name.machine") first[$name]=$(cat "$RESULTS/$name.machine")
+    done
 }
 
 # NAME PROGRAM ENVS: writes the program into the machine of now and starts it. Each listens on 8080, as the group says.
