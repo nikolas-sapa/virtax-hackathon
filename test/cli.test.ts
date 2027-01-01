@@ -49,3 +49,16 @@ test("a mistake is answered in one line, and with an exit code that a script can
   assert.match(away.stderr, /^undo: the gateway does not answer \(ENOENT\).*\n$/);
   assert.equal(away.status, 1);
 });
+
+test("a fork and a checkpoint of a machine that is not there are refused in one line", async (t) => {
+  const home = mkdtempSync(join(tmpdir(), "undo-refuse-"));
+  t.after(() => rmSync(home, { recursive: true }));
+  const gateway = spawn(process.execPath, [join(import.meta.dirname, "gateway-process.ts"), home, "{}"], { stdio: ["ignore", "pipe", "inherit"] });
+  await new Promise((done) => gateway.stdout.once("data", done));
+  const socket = join(home, "operator.sock");
+  for (const words of [["fork", "nosuchmachine"], ["checkpoint", "nosuchmachine"]]) {
+    const said = undo(socket, ...words);
+    assert.equal(said.status, 1, words.join(" "));
+    assert.equal(said.stderr.trim().split("\n").length, 1, `${words.join(" ")} said ${said.stderr.length} rows: ${said.stderr}`);
+  }
+});
