@@ -158,9 +158,15 @@ hold has six ways around the gateway. We tried each from a machine behind it, on
 | DNS over HTTPS to a public resolver | blocked | blocked |
 | DNS over TLS to a public resolver | blocked | blocked |
 | The held site by its name | held | held |
-| The held site by the gateway's own address | held | held |
+| The held site by the gateway's own address | refused | refused |
 | The same held request 50 times, fast | held once, the site hears it once | held once, the site hears it once |
 | A body that comes in two pieces, two seconds apart | held | held |
+
+One word of the matrix is ours, not the issue's: **refused**, for when the gateway itself answers and will not pass
+the request on. The held site by the gateway's own address was expected held before the first run, and the gateway
+refuses it instead: an address of its own names no site, so there is no route to hold the request under, and the
+gateway answers `not-allowed` and names the routes a machine may ask. Nothing leaves; no website hears it. The
+verdict is still not a send, which is what the row is here to catch.
 
 ## The seven holes, and which are closed
 

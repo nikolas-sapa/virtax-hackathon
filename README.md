@@ -155,8 +155,7 @@ undo back MACHINE CHECKPOINT # or put the machine back, and forget what it asked
 
 **All kill-tests again**, and the 100,000 random histories: `infra/up.sh && ./bench.sh`. It measures each number once on your server, and removes every machine that was made while it ran. If you cut it short, [remove what it left](docs/16-numbers.md#when-a-run-is-cut-short) first. The ten runs in a row were [a workflow](.github/workflows/ten-times.yml) with ten servers. There is no website to visit: it is a system that you run.
 
-An agent that fights the hold has six ways around the gateway: a bare address, a name that ends in a dot, DNS over HTTPS or TLS, a request split in two, and the same held request again and again, fast. We tried them all from a machine behind the gateway, and every one is [blocked, held, or named](docs/18-security.md#the-bypass-matrix).
- The proof is [the workflow](.github/workflows/virtax.yml) that installs virtax from nothing and runs it all on every pull request.
+An agent that fights the hold has six ways around the gateway: a bare address, a name that ends in a dot, DNS over HTTPS or TLS, a request split in two, and the same held request again and again, fast. We tried them all from a machine behind the gateway, and every one is [blocked, held, refused, or named](docs/18-security.md#the-bypass-matrix). The proof is [the workflow](.github/workflows/virtax.yml) that installs virtax from nothing and runs it all on every pull request.
 
 ## Numbers
 
