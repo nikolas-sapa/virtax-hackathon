@@ -76,18 +76,18 @@ start_program() {
 # T0: when the bank's no reached the gateway. The bank holds every answer for 300 ms first, as in kill-test 13.
 T0=0
 
-# NAME: one look at the machine of now. If its program answers again, from another machine than it began on,
-# write the ms since T0.
+# NAME: one look at the machine of now, which the ledger already replaced. When its program answers, write the ms
+# since T0. The program that answers has the born it drew at its start, out of the memory that came back.
 probe() {
     local said
     said=$(state "$1" 2>/dev/null || true)
     [ -n "$said" ] || return 1
-    jq -e --arg born "${first[$1]}" '.born != $born' >/dev/null 2>&1 <<<"$said" || return 1
     echo $((($(now_ms) - T0))) >"$RESULTS/$1.answered"
 }
 
 # NAME…: as each machine is put back and its program answers again, writes .results/NAME.answered, in ms since T0.
-# One look at the ledger per round says who is back; the program of each is asked, a few at a time.
+# The ledger is read once per round: a machine is back when another machine is in its place, as kill-test 13's
+# went_back sees it. The program of each is asked, a few at a time, until every one has answered.
 back_at() {
     local listed machine name missing
     local -a asked=()
@@ -98,16 +98,18 @@ back_at() {
         asked=()
         for name in "$@"; do
             if [ -f "$RESULTS/$name.answered" ]; then continue; fi
+            missing+=" $name"
             machine=$(machine_of "${host[$name]}" <<<"$listed")
-            if [ -z "$machine" ]; then missing+=" $name"; continue; fi
-            now[$name]=$machine
-            probe "$name" & asked+=($!)
+            if [ -n "$machine" ] && [ "$machine" != "${first[$name]}" ]; then
+                now[$name]=$machine
+                probe "$name" & asked+=($!)
+            fi
             while [ "${#asked[@]}" -ge 16 ]; do
-                wait "${asked[0]}" 2>/dev/null || true
+                wait "${asked[0]}"
                 asked=("${asked[@]:1}")
             done
         done
-        for each in "${asked[@]}"; do wait "$each" 2>/dev/null || true; done
+        for each in "${asked[@]}"; do wait "$each"; done
         [ -n "$missing" ] || return 0
         sleep 0.1
     done
@@ -149,6 +151,9 @@ spread_ms=$(($(now_ms) - began))
 for name in "${hearers[@]}"; do
     check "$name believes what it was told" '"paid"' "$(state "$name" | jq -c '.heard[0].status')"
 done
+# What each program drew at its start, out of its memory: a machine that goes back and says the same drew it again
+# out of the memory that came back. A program started again draws another.
+for name in "${names[@]}"; do born[$name]=$(state "$name" | jq -r .born); done
 
 say "a yes for the group: every machine that asks for a save is saved, one after the other"
 hold
@@ -181,8 +186,10 @@ check "the shop has the truth now, and the id of the guess is gone from its memo
     "$(state shop | jq -r '.orders[0].status') $(state shop | jq -r --arg g "$guessed_id" 'if .orders[0].charge == $g then "present" else "gone" end')"
 for name in shop "${hearers[@]}"; do
     check "$name went back once" 1 "$(undone "${first[$name]}")"
+    check "$name says what it drew at its start: the memory came back" "${born[$name]}" "$(state "$name" | jq -r .born)"
 done
-check "the one that could not have heard is the same machine" "${first[quiet]}" "$(state quiet | jq -r .born)"
+check "the one that could not have heard is the same machine, and drew the same" "${first[quiet]} ${born[quiet]}" \
+    "$(where "${host[quiet]}") $(state quiet | jq -r .born)"
 holds "the one that could not have heard never stopped counting" test "$(state quiet | jq .count)" -gt "$count_before"
 check "no machine that could not have heard was saved" 0 "$(watched | grep -c "${first[quiet]} was saved" || true)"
 check "the bank saw the one charge, said no once, and was asked nothing twice" "1 0 0" \
@@ -192,7 +199,7 @@ settled
 
 # Per machine: the ms since the no at which it was back and its program answered again.
 per=$(for name in shop "${hearers[@]}"; do
-    jq -n --arg name "$name" --argjson ms "$(cat "$RESULTS/$name.answered")" '{[$name]: $ms}'
+    jq -n --arg name "$name" --argjson ms "$(cat "$RESULTS/$name.answered")" '{($name): $ms}'
 done | jq -s 'add')
 slowest=$(jq '[.[] | max]' <<<"$per")
 quiet_ms=$(state quiet | jq .longest_pause_ms)
