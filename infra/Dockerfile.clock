@@ -1,0 +1,11 @@
+# The clock as a virtax host service, built the way the gateway is (infra/Dockerfile.gateway): a static
+# program on scratch, so the worker runs it from the unpacked files with no library of its own to find.
+ARG ALPINE=alpine:3.22
+FROM ${ALPINE} AS build
+RUN apk add --no-cache gcc musl-dev
+COPY infra/clock.c /clock.c
+RUN gcc -std=gnu17 -Wall -Wextra -Werror -Os -s -static -o /clock /clock.c
+
+FROM scratch
+COPY --from=build /clock /clock
+CMD ["/clock"]

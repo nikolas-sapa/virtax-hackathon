@@ -30,6 +30,9 @@
 #   GROUP='{ "front.internal" = 8080, "warehouse.internal" = 8080 }'
 #
 # Needs what infra/virtax-up.sh needs, and docker.
+#
+# CLOCK=yes adds the clock host service (kill-test 20, issue #136): the worker's own clocks, answered
+# at 10.64.255.201/now, so a machine's view of time can be compared against the host's across a fork.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -n "${ROUTES:-}" ] || ROUTES='{ pay = { url = "http://127.0.0.1:9100/pay" }, charge = { url = "http://127.0.0.1:9200/charge", idempotent = true }, "api.payments.example" = { url = "http://127.0.0.1:9300" } }' SITES=api.payments.example
@@ -64,6 +67,20 @@ text() { if [ ${#names[@]} = 0 ]; then echo '""'; else base64 -w0 "$certificates
 
 config="routes = $ROUTES, group = $GROUP, sites = { names = $(jq -nc '$ARGS.positional' --args "${sites[@]}"), ca = $(text ca.pem), cert = $(text site.pem), key = $(text site.key) }"
 settings=$(printf '%s\n' "$digest" "$config" "$VARIABLES" | sha256sum | cut -d' ' -f1)
+extra=
+if [ "${CLOCK:-}" = yes ]; then
+    CLOCK_AT=10.64.255.201 # one past the gateway, still inside the machines' block
+    docker build -q --provenance=false --build-arg "ALPINE=$(infra/image.sh --build library/alpine:3.22)" \
+        -t 127.0.0.1:5000/undo-clock -f infra/Dockerfile.clock . >/dev/null
+    docker push -q 127.0.0.1:5000/undo-clock >/dev/null
+    clock_digest=$(docker inspect 127.0.0.1:5000/undo-clock --format '{{index .RepoDigests 0}}' | sed 's/.*@//')
+    extra="
+[[cluster.host_services]]
+name = \"clock\"
+at = \"$CLOCK_AT\"
+image = \"$registry/undo-clock@$clock_digest\"
+"
+fi
 export VIRTAX_EXTRA_TOML="
 [[cluster.host_services]]
 name = \"undo\"
@@ -71,6 +88,7 @@ at = \"$GATEWAY\"
 image = \"$registry/undo-gateway@$digest\"
 config = { settings = \"$settings\", $config }
 variables = $VARIABLES
+$extra
 "
 infra/virtax-up.sh
 # shellcheck disable=SC1091
