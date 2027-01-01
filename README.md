@@ -164,6 +164,7 @@ Measured on virtax 0.1.21, the one release every workflow pins, on GitHub's serv
 | The stuck shop, with a killed gateway and a declined card | right in 10 of 10 runs | right in 10 of 10 runs, on [a faster disk](docs/16-numbers.md#the-disk-matters) than the rest of this column |
 | A real AI does a job with money and e-mails, and never waits for approval | nothing wrong left in 10 of 10 runs | not run there |
 | Four machines that talk to each other, and a declined card that three of them had heard was paid | right in 10 of 10 runs. With the gateway killed twice, in 1 of 1 | not run there |
+| A lie that spreads by the size of the fleet: N = 16, and the fleet of 25 ([the table](#numbers), [doc 16](docs/16-numbers.md#a-lie-that-spreads-by-the-size-of-the-fleet)) | 17 machines back, all answering again in 5.8 s; the one that could not have heard never paused for more than 79 ms. The fleet: 17 of 25 rewound in 9.4 s, 8 never stopped | not run there |
 | Random histories of saves, undos, copies, a person's no's and crashes, checked after every step | on [a Mac, on 1 January](docs/bench/runs/2027-01-01/manifest.md): 100,000 histories, 127,034 no's, 532,904 crashes, 0 broken promises | 0 broken promises, before a person could say no: 100,000 histories, 518,163 crashes ([the old run](docs/bench/runs/2026-12-23/00-histories.json)) |
 | Faults that we put in on purpose, to test those checks | 14 of 14 noticed | 12 of the 12 there were |
 | Putting a machine back after a wrong guess | median 316 ms, slowest 426 ms, 10 runs | 526 ms, 1 run |
@@ -194,6 +195,13 @@ while one that could not have heard never stops. One run of each on a GitHub ser
 | 16 | 18 | 12.1 s | 5.8 s | 79 ms |
 
 warmscene, forkex and uchron cannot run this benchmark at all.
+
+**The demo fleet.** 25 machines from one image, each isolated behind the gateway: a shop, 16 in the chain of the lie,
+and 8 that never hear anything. **We rewound the 17 machines that could have heard it in 9.4 seconds, memory
+included, and the 8 that could not have heard never stopped** — their longest pause was 61 ms. A fleet of 100 does
+not fit a GitHub runner of 16 GiB: its worker refuses machines beyond about two dozen (its own line: "no worker has
+room for the machine"). On a server with the room for it, one command runs it:
+[`BENCH_N=100 BENCH_QUIET=12 killtests/spread-bench.sh`](docs/16-numbers.md#the-demo-fleet).
 
 ## How it works
 
