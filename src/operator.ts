@@ -11,7 +11,7 @@ export interface Operator {
   undone(machine: string, checkpoint: string): Promise<{ left: Effect[] }>;
   /** Of messages and replies only who said them to whom, and never what. */
   ledger(): Promise<{ segments: Segment[]; effects: Effect[]; messages: { id: string; segment: string; to: string; method?: string; path?: string }[]; replies: { id: string; segment: string; message: string }[] }>;
-  checkpoint(id: string): Promise<{ path: Segment[]; releases: Effect[]; manifest: string; atOnce: Record<string, number>; refusedAgain: Effect[]; waits: Waits[] }>;
+  checkpoint(id: string): Promise<{ path: Segment[]; releases: Effect[]; manifest: string; atOnce: Record<string, number>; refusedAgain: Effect[]; waits: Waits[]; asked: Effect[] }>;
   /** The machines of the group. `gone`: it was removed, and what it had saved can still be sent. `back`: how many of them are to go back first. */
   group(): Promise<{ machines: { name: string; machine: string; checkpoint?: string; unsaved: string[]; gone?: true }[]; back: number }>;
   /** What the guesses ask of whoever moves machines: which to save, which to put back, and

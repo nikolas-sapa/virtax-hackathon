@@ -267,6 +267,10 @@ It uses no other library than `virtax` when it runs. [The spec](docs/11-project-
 - A guessed HTTP 200 must match the real status and body, subject to [reviewed exceptions](docs/15-guess-and-rewind.md). Use this only where response headers do not affect decisions.
 - A restarted group relay can return a saved reply. An interrupted call with an uncertain result gets a 502. Check before retrying. [Recovery limits](docs/19-a-belief-that-spread.md)
 - What was sent stays sent. If the third of five fails, two have left and the rest wait for you.
+- **A site named to be asked at once is a hole in "nothing leaves", dug on purpose.** The agent's questions to its model leave at once,
+  before anyone has reviewed them, and an undo of a branch does not take them back — the model has already read them. The audit names
+  every one and where it went, and the model's key stays in the gateway, so the machine never has it. But what the agent said, the model
+  has heard, whatever you undo. Name only sites that can be trusted with what the agent may ever think.
 - **A receiver's "no" blocks everything behind it** until you say `undo pass`, unless the program has already heard it.
 - "Could have heard" is more than "heard". We follow machines, not thoughts: whoever a mistaken machine has answered since goes back too, also if it was about something else. And machines hear each other only over HTTPS through the gateway.
 - What an agent writes to its own model has left, also from a history that is undone. The model's company can read it. We refuse a question to Claude, `POST /v1/messages`, that asks Anthropic to [act for the agent](docs/18-security.md#the-hole-for-an-agents-model), such as to open a page.

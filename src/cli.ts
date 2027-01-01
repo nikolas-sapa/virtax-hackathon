@@ -12,7 +12,7 @@ const USAGE = `undo start NAME IMAGE [--cpus N] [--memory GIB] [--as HOST] [-- A
                                      warehouse.internal. The gateway must know that name (GROUP in infra/up.sh)
 undo checkpoint MACHINE [LABEL]      save the machine, memory included
 undo ls                              checkpoints, machines and effects
-undo review CHECKPOINT [--json]      what a commit would release, in full
+undo review CHECKPOINT [--json]      what a commit would release, in full, and what was asked at once
 undo review --group [--json]         the same for the last save of each machine of the group, in one look
 undo commit CHECKPOINT MANIFEST [CHECKPOINT MANIFEST…]
                                      release exactly what was reviewed, and give up every other branch.
@@ -99,17 +99,19 @@ switch (verb) {
   case "review": {
     if (rest[0] === "--group") {
       const { machines, back } = await gateway.group();
-      const all = await Promise.all(machines.map(async (each) => ({ ...each, ...(each.checkpoint === undefined ? { releases: [], manifest: "nothing", atOnce: {}, refusedAgain: [], waits: [] } : (({ path: _, ...review }) => review)(await gateway.checkpoint(each.checkpoint))) })));
+      const all = await Promise.all(machines.map(async (each) => ({ ...each, ...(each.checkpoint === undefined ? { releases: [], manifest: "nothing", atOnce: {}, refusedAgain: [], waits: [], asked: [] } : (({ path: _, ...review }) => review)(await gateway.checkpoint(each.checkpoint))) })));
       if (rest.includes("--json")) {
         console.log(JSON.stringify({ back, machines: all }));
         break;
       }
       if (!all.length) console.log("  no machine is in a group");
-      for (const { name, machine, checkpoint, releases, unsaved, atOnce, refusedAgain, waits, gone } of all) {
+      for (const { name, machine, checkpoint, releases, unsaved, atOnce, refusedAgain, waits, asked, gone } of all) {
         console.log(`${name}  ${machine}  ${checkpoint ?? "not saved yet"}${gone ? "  removed since then" : ""}\n${releases.map(line).join("\n") || "  nothing"}`);
         if (waits.length) console.log(waitsAccount(waits));
         if (Object.keys(atOnce).length) console.log(atOnceAccount(atOnce));
         if (refusedAgain.length) console.log(`  Refused by itself, because a person had said always to the same request:\n${refusedAgain.map(line).join("\n")}`);
+        const atOnceAsked = asked ?? [];
+        if (atOnceAsked.length) console.log(`  ASKED AT ONCE, the site was named for this: ${[...atOnceAsked.reduce((count, { route }) => count.set(route, (count.get(route) ?? 0) + 1), new Map<string, number>())].map(([site, count]) => `${count} to ${site}`).join(", ")}\n${atOnceAsked.map(line).join("\n")}`);
         if (unsaved.length) console.log(`  NOT HERE YET: ${unsaved.join(", ")}, asked for since that save. To see it here: undo checkpoint ${machine}`);
         console.log();
       }
@@ -118,15 +120,24 @@ switch (verb) {
       else if (some.length) console.log(`undo commit ${some.map(({ checkpoint, manifest }) => `${checkpoint} ${word(manifest)}`).join(" ")}`);
       break;
     }
-    const { releases, manifest, atOnce, refusedAgain, waits } = await gateway.checkpoint(need(0));
+    const { releases, manifest, atOnce, refusedAgain, waits, asked } = await gateway.checkpoint(need(0));
     if (rest.includes("--json")) {
-      console.log(JSON.stringify({ releases, manifest, atOnce, refusedAgain, waits }));
+      console.log(JSON.stringify({ releases, manifest, atOnce, refusedAgain, waits, asked }));
       break;
     }
     console.log(releases.map(line).join("\n") || "  nothing");
     if (waits.length) console.log(`\nOther machines must go first:\n${waitsAccount(waits)}`);
     if (Object.keys(atOnce).length) console.log(`\nBy this agent, its copies and the histories it was put back from:\n${atOnceAccount(atOnce)}`);
     if (refusedAgain.length) console.log(`\nRefused by itself, because a person had said always to the same request. \`undo allow EFFECT\` takes that back:\n${refusedAgain.map(line).join("\n")}`);
+    // What left at once, without this commit and without any: the sites a person named for this. It is not
+    // released here — it already left, and no undo of a branch takes it back, so it is named wherever the
+    // history is read.
+    const atOnceAsked = asked ?? [];
+    if (atOnceAsked.length) {
+      const where = [...atOnceAsked.reduce((count, { route }) => count.set(route, (count.get(route) ?? 0) + 1), new Map<string, number>())];
+      console.log(`\nASKED AT ONCE, the site was named for this: ${where.map(([site, count]) => `${count} to ${site}`).join(", ")}`);
+      console.log(atOnceAsked.map(line).join("\n"));
+    }
     console.log(`\nundo commit ${need(0)} ${word(manifest)}`);
     const no = releases.find((effect) => effect.guess !== undefined);
     if (no) console.log(`undo refuse ${no.id} "the reason"     # or no to one of them`);
