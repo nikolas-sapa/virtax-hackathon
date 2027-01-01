@@ -168,6 +168,20 @@ refuses it instead: an address of its own names no site, so there is no route to
 gateway answers `not-allowed` and names the routes a machine may ask. Nothing leaves; no website hears it. The
 verdict is still not a send, which is what the row is here to catch.
 
+## What the journal says left, and what the site says arrived
+
+For [#134](https://github.com/nikolas-sapa/virtax-hackathon/issues/134), 1 January 2027. Until now, that the gateway
+heard everything was our word: the journal is ours, and the site a stand-in we wrote. So the kill-test now reads the
+two receipts against each other and diffs them, at the end of the same run: what `undo review` held and released
+(the journal's side, fifty storm retries folded into the one ask the journal itself says they are) against the
+site's own log of what arrived, line by line. [`killtests/reconcile.ts`](../killtests/reconcile.ts) is that reader;
+it shares no code with what wrote either side. The diff must be empty — every effect the ledger says was sent, the
+site heard exactly once, and every request the site heard, the journal can name — and it is kept as its own
+artifact, `19-bypass-reconcile.json`, beside the site's final log, so anyone can diff the two again. In the
+committed review of this matrix the journal holds 52 effects, and by its own marking they are 3 requests on the
+wire: the storm's fifty, as one. What the reconciliation cannot prove is that the site's log is honest; the worth
+of the diff is that the gateway's word alone is no longer the evidence.
+
 ## The seven holes, and which are closed
 
 Named in one place, for [#153](https://github.com/nikolas-sapa/virtax-hackathon/issues/153). A hole is **closed** when the code
