@@ -50,6 +50,21 @@ test("a mistake is answered in one line, and with an exit code that a script can
   assert.equal(away.status, 1);
 });
 
+test("a fork and a checkpoint of a machine that is not there are refused in one line", async (t) => {
+  const home = mkdtempSync(join(tmpdir(), "undo-refuse-"));
+  const gateway = spawn(process.execPath, [join(import.meta.dirname, "gateway-process.ts"), home, "{}"], { stdio: ["ignore", "pipe", "inherit"] });
+  t.after(() => {
+    gateway.kill("SIGKILL");
+    rmSync(home, { recursive: true });
+  });
+  await new Promise((done) => gateway.stdout.once("data", done));
+  const socket = join(home, "operator.sock");
+  for (const words of [["fork", "nosuchmachine"], ["checkpoint", "nosuchmachine"]]) {
+    const said = undo(socket, ...words);
+    assert.equal(said.status, 1, words.join(" "));
+    assert.equal(said.stderr.trim().split("\n").length, 1, `${words.join(" ")} said ${said.stderr.length} rows: ${said.stderr}`);
+  }
+});
 test("blame names the request that was the mistake, and who it was told to", async (t) => {
   const home = mkdtempSync(join(tmpdir(), "undo-blame-"));
   t.after(() => rmSync(home, { recursive: true }));

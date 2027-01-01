@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only) || '["01-platform", "02-session", "03-outbox", "04-three-copies", "05-normal-programs", "06-guess", "09-declined", "10-agent-memory", "11-a-person-says-no", "12-real-job", "13-a-group", "14-three-ways", "15-a-person-picks", "19-bypass"]') }}
+        test: ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only) || '["01-platform", "02-session", "03-outbox", "04-three-copies", "05-normal-programs", "06-guess", "09-declined", "10-agent-memory", "11-a-person-says-no", "12-real-job", "13-a-group", "14-three-ways", "15-a-person-picks", "18-fork-honesty", "19-bypass"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

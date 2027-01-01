@@ -773,3 +773,26 @@ test("a save whose machine is undone meanwhile leaves nothing in the pool", asyn
   await assert.rejects(slow.checkpoint(agent.id), /the gateway refused/);
   assert.deepEqual((await client.point.list()).map(({ id }) => id), [kept]);
 });
+
+test("what was cut short is found: an old network goes, and a machine or a disk is only named", async (t) => {
+  const { client, controller, gateway, agent } = await setUp(t);
+  const { checkpoint } = await controller.checkpoint(agent.id);
+  const nothing = { networks: [], machines: [], disks: [] };
+  assert.deepEqual(await controller.leftBehind(), nothing, "what runs, and what a save needs, is not left over");
+
+  const cut = (step: string): Controller => new Controller(client, gateway, { at(now) { if (now === step) throw new Error("cut short"); } });
+  await assert.rejects(cut("undo-networked").fork(checkpoint), /cut short/);
+  assert.deepEqual(await controller.leftBehind(), nothing, "a copy may be under way, and needs its network");
+  const old = new Controller(client, gateway, { abandoned: 0 });
+  assert.equal((await old.leftBehind()).networks.length, 1);
+  assert.equal((await client.network.list()).length, 1, "the agent keeps its own");
+
+  await assert.rejects(cut("undo-created").fork(checkpoint), /cut short/);
+  const lost = (await client.machine.list()).map(({ id }) => id).find((id) => id !== agent.id)!;
+  const disk = await client.disk.fromImage("docker.io/library/busybox:1.37", { labels: { "undo-for-agents": "disk" } });
+  await client.disk.fromImage("docker.io/library/busybox:1.37"); // somebody else's
+  await client.network.create({ name: "somebody else's" });
+  assert.deepEqual(await old.leftBehind(), { networks: [], machines: [lost], disks: [disk.id] });
+  assert.equal((await client.machine.list()).length, 2, "it is not removed: it may hold somebody's work");
+  await client.disk.get(disk);
+});

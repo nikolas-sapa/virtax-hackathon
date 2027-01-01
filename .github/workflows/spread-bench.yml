@@ -8,6 +8,9 @@ on:
       ns:
         description: How many machines hear the lie, separated by spaces
         default: "2 4 8 16"
+      quiet:
+        description: How many machines of each run never hear anything
+        default: "1"
   push:
     branches: ["feature/**"]
     paths: [".github/workflows/spread-bench.yml", "killtests/spread-bench.sh", "killtests/bench/*", "killtests/group.sh", "killtests/lib.sh", "killtests/routes.sh"]
@@ -21,13 +24,17 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       ns: ${{ steps.set.outputs.ns }}
+      quiet: ${{ steps.set.outputs.quiet }}
     steps:
       - id: set
-        run: echo "ns=$(echo "${{ inputs.ns || '2 4 8 16' }}" | tr ' ' ',' | tr -cd '0-9,' | jq -Rsc 'split(",") | map(select(length > 0)) | map(tonumber) | unique')" >> "$GITHUB_OUTPUT"
+        env: { QUIET: "${{ inputs.quiet || '1' }}" }
+        run: |
+          echo "ns=$(echo "${{ inputs.ns || '2 4 8 16' }}" | tr ' ' ',' | tr -cd '0-9,' | jq -Rsc 'split(",") | map(select(length > 0)) | map(tonumber) | unique')" >> "$GITHUB_OUTPUT"
+          echo "quiet=$((QUIET + 0))" >> "$GITHUB_OUTPUT"
   bench:
     needs: plan
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -38,12 +45,16 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts --omit=dev
       - name: Install virtax and the gateway with the bench's group
-        env: { BENCH_N: "${{ matrix.n }}" }
+        env:
+          BENCH_N: ${{ matrix.n }}
+          BENCH_QUIET: ${{ needs.plan.outputs.quiet }}
         run: |
           source killtests/routes.sh spread-bench
           infra/up.sh
-      - timeout-minutes: 20
-        env: { BENCH_N: "${{ matrix.n }}" }
+      - timeout-minutes: 35
+        env:
+          BENCH_N: ${{ matrix.n }}
+          BENCH_QUIET: ${{ needs.plan.outputs.quiet }}
         run: |
           source .virtax/env
           echo "::add-mask::$VIRTAX_API_KEY"
