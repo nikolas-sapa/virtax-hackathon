@@ -201,7 +201,7 @@ settled
 per=$(for name in shop "${hearers[@]}"; do
     jq -n --arg name "$name" --argjson ms "$(cat "$RESULTS/$name.answered")" '{($name): $ms}'
 done | jq -s 'add')
-slowest=$(jq '[.[] | max]' <<<"$per")
+slowest=$(jq '[.[]] | max' <<<"$per")
 quiet_ms=$(state quiet | jq .longest_pause_ms)
 finish "$(jq -n --argjson n "$N" --argjson spread "$spread_ms" --argjson fanout "$fan_out_ms" --argjson saves "$saves" \
     --argjson untell "$all_answered_ms" --argjson truth "$truth_ms" --argjson rewound "$((N + 1))" --argjson untouched 1 \
