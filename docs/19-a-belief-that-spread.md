@@ -51,6 +51,14 @@ undo commit cp_4 eff_3 cp_12 eff_9
 That is one yes for all of it. It is written down in one step before anything is sent, and all of it is refused if any part would release anything but what was shown.
 The order does not matter: what is built on a guess leaves after that guess is confirmed. Something that a machine asked for after its last save is named, and has to be saved first.
 
+### Which request was the mistake
+
+When a person asks who let the belief out, `undo blame EFFECT` names it from the journal alone: the request's id, route and body, the machine that asked, the machines that were told of it, and what was undone because of it. It walks the ledger and adds nothing to it.
+
+```
+undo blame eff_2
+```
+
 ### A machine that was removed
 
 Somebody removes a machine of the group with `vx machine remove`. We still count it, for a machine that virtax does not show for a moment is not gone. So a person says it: `undo forget MACHINE`. It is refused

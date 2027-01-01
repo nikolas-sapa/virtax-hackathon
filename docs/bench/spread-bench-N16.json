@@ -1,0 +1,397 @@
+{
+  "test": "spread-bench-N16",
+  "at": "2027-01-01T14:30:21Z",
+  "run": "53150824517",
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 4,
+    "kernel": "7.0.0-1024-azure",
+    "virtualization": "microsoft"
+  },
+  "virtax": "0.1.21",
+  "virtax_build": "a20f353194aa25dc6cea55ca4836cb338bdca8cc7418c6bdef5cd4d4d70d0ee1",
+  "pass": true,
+  "checks": [
+    {
+      "name": "h1 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h2 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h3 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h4 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h5 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h6 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h7 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h8 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h9 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h10 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h11 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h12 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h13 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h14 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h15 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "h16 believes what it was told",
+      "wanted": "\"paid\"",
+      "got": "\"paid\"",
+      "pass": true
+    },
+    {
+      "name": "the commit command says the guess was wrong, and the others go back too",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "the shop has the truth now, and the id of the guess is gone from its memory",
+      "wanted": "declined gone",
+      "got": "declined gone",
+      "pass": true
+    },
+    {
+      "name": "shop went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "shop says what it drew at its start: the memory came back",
+      "wanted": "0bd142287b7043c7",
+      "got": "0bd142287b7043c7",
+      "pass": true
+    },
+    {
+      "name": "h1 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h1 says what it drew at its start: the memory came back",
+      "wanted": "5bf6e4de78e8dc8c",
+      "got": "5bf6e4de78e8dc8c",
+      "pass": true
+    },
+    {
+      "name": "h2 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h2 says what it drew at its start: the memory came back",
+      "wanted": "175ea22008713f90",
+      "got": "175ea22008713f90",
+      "pass": true
+    },
+    {
+      "name": "h3 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h3 says what it drew at its start: the memory came back",
+      "wanted": "eca4094d4f5e6e05",
+      "got": "eca4094d4f5e6e05",
+      "pass": true
+    },
+    {
+      "name": "h4 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h4 says what it drew at its start: the memory came back",
+      "wanted": "303ee96a5bb647a8",
+      "got": "303ee96a5bb647a8",
+      "pass": true
+    },
+    {
+      "name": "h5 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h5 says what it drew at its start: the memory came back",
+      "wanted": "56b78d7db97f61a8",
+      "got": "56b78d7db97f61a8",
+      "pass": true
+    },
+    {
+      "name": "h6 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h6 says what it drew at its start: the memory came back",
+      "wanted": "933ec14a76bff6cf",
+      "got": "933ec14a76bff6cf",
+      "pass": true
+    },
+    {
+      "name": "h7 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h7 says what it drew at its start: the memory came back",
+      "wanted": "99bcde442517b358",
+      "got": "99bcde442517b358",
+      "pass": true
+    },
+    {
+      "name": "h8 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h8 says what it drew at its start: the memory came back",
+      "wanted": "287da792621ddfb1",
+      "got": "287da792621ddfb1",
+      "pass": true
+    },
+    {
+      "name": "h9 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h9 says what it drew at its start: the memory came back",
+      "wanted": "f999813e8e7016bf",
+      "got": "f999813e8e7016bf",
+      "pass": true
+    },
+    {
+      "name": "h10 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h10 says what it drew at its start: the memory came back",
+      "wanted": "ff948fd6a968349a",
+      "got": "ff948fd6a968349a",
+      "pass": true
+    },
+    {
+      "name": "h11 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h11 says what it drew at its start: the memory came back",
+      "wanted": "edf1dded441d0ff1",
+      "got": "edf1dded441d0ff1",
+      "pass": true
+    },
+    {
+      "name": "h12 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h12 says what it drew at its start: the memory came back",
+      "wanted": "7e33554c6d71595e",
+      "got": "7e33554c6d71595e",
+      "pass": true
+    },
+    {
+      "name": "h13 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h13 says what it drew at its start: the memory came back",
+      "wanted": "a044833e2598e5b4",
+      "got": "a044833e2598e5b4",
+      "pass": true
+    },
+    {
+      "name": "h14 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h14 says what it drew at its start: the memory came back",
+      "wanted": "4801c8c22df1ef27",
+      "got": "4801c8c22df1ef27",
+      "pass": true
+    },
+    {
+      "name": "h15 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h15 says what it drew at its start: the memory came back",
+      "wanted": "483fb1dfc76b6796",
+      "got": "483fb1dfc76b6796",
+      "pass": true
+    },
+    {
+      "name": "h16 went back once",
+      "wanted": "1",
+      "got": "1",
+      "pass": true
+    },
+    {
+      "name": "h16 says what it drew at its start: the memory came back",
+      "wanted": "9a94ccf41eadf6cd",
+      "got": "9a94ccf41eadf6cd",
+      "pass": true
+    },
+    {
+      "name": "the one that could not have heard is the same machine, and drew the same",
+      "wanted": "mch_026a5ec52ef88f370e91 85b5611b5743740a",
+      "got": "mch_026a5ec52ef88f370e91 85b5611b5743740a",
+      "pass": true
+    },
+    {
+      "name": "the one that could not have heard never stopped counting",
+      "wanted": "yes",
+      "got": "yes",
+      "pass": true
+    },
+    {
+      "name": "no machine that could not have heard was saved",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "the bank saw the one charge, said no once, and was asked nothing twice",
+      "wanted": "1 0 0",
+      "got": "1 0 0",
+      "pass": true
+    },
+    {
+      "name": "no id that we made up ever left",
+      "wanted": "0",
+      "got": "0",
+      "pass": true
+    },
+    {
+      "name": "nobody goes back any more, no gate is closed, and no undo is unfinished",
+      "wanted": "{\"save\":[],\"rewind\":[],\"finish\":[],\"gated\":[]}",
+      "got": "{\"save\":[],\"rewind\":[],\"finish\":[],\"gated\":[]}",
+      "pass": true
+    }
+  ],
+  "numbers": {
+    "n": 16,
+    "machines": 18,
+    "lie_spread_ms": 12094,
+    "checkpoint_saves": 17,
+    "checkpoint_save_ms_median": 392,
+    "checkpoint_save_ms_slowest": 597,
+    "untell_ms": 5812,
+    "truth_reaches_last_ms": 8542,
+    "machines_rewound": 17,
+    "machines_untouched": 1,
+    "slowest_rewind_ms": 5466,
+    "untouched_longest_pause_ms": 79,
+    "per_machine_rewind_ms": {
+      "shop": 4654,
+      "h1": 5466,
+      "h2": 4653,
+      "h3": 3592,
+      "h4": 4063,
+      "h5": 4318,
+      "h6": 4435,
+      "h7": 3854,
+      "h8": 4172,
+      "h9": 3812,
+      "h10": 5431,
+      "h11": 5407,
+      "h12": 4351,
+      "h13": 4220,
+      "h14": 3524,
+      "h15": 3976,
+      "h16": 5420
+    }
+  }
+}
