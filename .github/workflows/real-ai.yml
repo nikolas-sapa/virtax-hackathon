@@ -119,6 +119,7 @@ jobs:
           name: real-ai-${{ inputs.models }}-${{ matrix.time }}
           path: |
             .results/1[0125]-*-real.json
+            .results/*-told.json
             .results/job
             .results/bank.jsonl.nos
             .results/*.report
