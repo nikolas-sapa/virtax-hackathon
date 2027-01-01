@@ -60,18 +60,25 @@ in each machine, is recorded rather than asserted — it is in the run's artifac
 
 ## What the measurements said
 
-The run that goes with this doc: [the CI run of kill-test 20 on this branch](https://github.com/nikolas-sapa/virtax-hackathon/actions)
-(its artifact is committed under `docs/bench/`). The short of it:
+The run that goes with this doc: [run 53206189290](https://github.com/nikolas-sapa/virtax-hackathon/actions/runs/53206189290),
+kill-test 20 on a real virtax 0.1.21, 2 January 2027. All 13 checks passed
+([`docs/bench/20-guest-clock.json`](../docs/bench/20-guest-clock.json), both machines' raw records under
+`docs/bench/runs/2027-01-01/raw/20-guest-clock/`). The short of it:
 
 - **A fork's clock does not stall and does not hold.** The clock ran strictly forward in the source and
-  in the fork, on the host's word and by each machine's own kernel, and the fork's first answer was of a
-  time past the point's instant, not at it. A program that asks the time on a forked machine is not
+  in the fork, on the host's word and by each machine's own kernel. The fork's first answer came
+  **4.71 s past the point's instant**, not at it. A program that asks the time on a forked machine is not
   frozen at the moment it was copied: it sees time go on. That is the friendly answer for an ordinary
   program, and it is the hostile one for a deterministic replay — the fork's clock cannot be trusted to
   repeat the point's time, because it does not.
-- **The drift a program can see is small.** The exact numbers — machine against host, before the fork,
-  after it, and under load — are in the artifact's `machine_vs_host_drift_s`, measured to the millisecond
-  on our runner, not quoted from anywhere.
+- **The drift a program can see is small.** Machine against host, worst ask in the minute:
+  **28 ms before the fork, 18 ms in the source after it, 23 ms in the fork** — and the load was real:
+  1,657 pool loops in the source and 1,587 in the fork in the twenty seconds the watch ran under it.
+- **The ask that was in flight at the fork broke in the copy.** In the source, the held ask came back
+  whole with the host's answer. In the fork, the same ask, still waiting in its memory, got
+  `RemoteDisconnected: Remote end closed connection without response` — what any program sees when a
+  server breaks a connection off, the same answer [`guest/cut.c`](../guest/cut.c) hands a program after
+  a rewind. A program that dials again is answered with a time that has moved on.
 
 **When a program would need uchron's clock service:** a deterministic replay wants the opposite of what
 virtax does. It wants the fork to wake believing it is still at the point's instant, so the replayed
