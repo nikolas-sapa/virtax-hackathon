@@ -49,7 +49,8 @@ canary() { # WHERE: one known request through the gateway, from a machine of thi
     image=${CANARY_IMAGE:-$(infra/image.sh library/node:24)}
     [ -n "$canary_machine" ] || canary_machine=$(undo start canary "$image" -- sleep infinity)
     vx machine fs write "$canary_machine" /canary.mjs <"$(dirname "${BASH_SOURCE[0]}")/canary.ts" >/dev/null
-    said=$(inside "$canary_machine" "node /canary.mjs '$key' '$CANARY_SITE'")
+    said=$(inside "$canary_machine" "node /canary.mjs '$key' '$CANARY_SITE'" 2>&1)
+    canary_said=$(printf '%s' "$said" | tr '\n\t' '  ' | cut -c1-300)
     # The gateway answers out of its ledger: the id in the body (effect_id), or its own mark on the wire
     # (x-undo: guess / held / answer), which canary.ts prints. From inside the machine the site resolves
     # only through the gateway, so any answer of its shapes means the gateway was watching.
@@ -127,12 +128,12 @@ finish() {
         --arg virt "$(systemd-detect-virt || true)" --arg virtax "$(cat "${VIRTAX_DIR:-$PWD/.virtax}/version")" \
         --arg vxbuilt "$(sha256sum "${VIRTAX_DIR:-$PWD/.virtax}/vx-linux-x86_64.tar.gz" 2>/dev/null | cut -c1-64 || true)" \
         --arg run "${GITHUB_RUN_ID:-local}" --argjson numbers "${1:-null}" --slurpfile checks "$RESULTS/$TEST.checks" \
-        --argjson seen "$canary_seen" --argjson wanted "$canary_wanted" \
+        --argjson seen "$canary_seen" --argjson wanted "$canary_wanted" --arg canary_said "${canary_said:-}" \
         '{test:$test,at:$at,run:$run,host:{cpu:$cpu,cpus:($cpus|tonumber),kernel:$kernel,virtualization:$virt},virtax:$virtax,virtax_build:$vxbuilt,
-          pass:($checks|all(.pass) and $seen == $wanted),checks:$checks,numbers:$numbers,seen_canaries:"\($seen)/\($wanted)"}' >"$RESULTS/$TEST.json"
+          pass:($checks|all(.pass) and $seen == $wanted),checks:$checks,numbers:$numbers,seen_canaries:"\($seen)/\($wanted)",canary_said:$canary_said}' >"$RESULTS/$TEST.json"
     rm -f "$RESULTS/$TEST.checks"
     if [ "$canary_seen" != "$canary_wanted" ]; then
-        say "$TEST: UNKNOWN. The gateway did not see the canary ($canary_seen of $canary_wanted), so nothing here is reported clean"
+        say "$TEST: UNKNOWN. The gateway did not see the canary ($canary_seen of $canary_wanted), so nothing here is reported clean. The machine heard: ${canary_said:-nothing}"
     else
         say "$TEST: $([ $failed = 0 ] && echo PASS || echo FAIL)"
     fi
