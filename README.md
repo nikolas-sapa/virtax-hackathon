@@ -148,6 +148,7 @@ undo commit CHECKPOINT …     # send exactly that. Every other copy is given up
 undo refuse EFFECT "reason"  # say no to one request that got a guess: its machine goes back to it, and hears why
                              # with --always the very same request gets the same no from then on, whatever was undone
 undo forget MACHINE          # say that a machine of a group was removed: nobody waits for it, and its name is free
+undo blame EFFECT            # who asked for the request, who heard of it, and what went back because of it
 undo back MACHINE CHECKPOINT # or put the machine back, and forget what it asked for since
 ```
 
