@@ -29,7 +29,10 @@ machine=$(undo start load "$(infra/image.sh library/node:24-alpine)" -- sleep in
 vx machine fs write "$machine" /tmp/load.mjs <killtests/load-client.mjs >/dev/null
 
 say "the same loop on the server itself, over HTTPS: the baseline"
-for _ in $(seq "$ROUNDS"); do plain() { node killtests/load-client.mjs https://127.0.0.1:9443/v1/charges "$N"; }; plain "$N"; done | tee "$RESULTS/plain.jsonl"
+# The stand-in's own certificate: it is ours, so the loop on the server does not check it. In the machine the
+# gateway's certificate is the one the machine trusts, and needs no such thing.
+plain() { NODE_TLS_REJECT_UNAUTHORIZED=0 node killtests/load-client.mjs https://127.0.0.1:9443/v1/charges "$N"; }
+for _ in $(seq "$ROUNDS"); do plain "$N"; done | tee "$RESULTS/plain.jsonl"
 
 say "in a machine of ours, through the gateway, which asks the true website at once and holds nothing"
 for _ in $(seq "$ROUNDS"); do
