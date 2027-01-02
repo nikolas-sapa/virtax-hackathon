@@ -68,4 +68,13 @@ commit "$machine" matrix
 # The by-name ask, the storm's one effect, and the two-piece body: three the gateway held, and each once.
 # The by-IP ask it refused: an address of its own names no site, so it cannot hold one, and nothing left.
 check "the site got each held request once, and nothing else" 3 "$(wc -l <"$world")"
+
+say "the journal and the site, against each other"
+# What the review held (the journal of the commit) against what the site itself logged (#134): every
+# effect the commit released, the site heard exactly once — the storm's fifty, as one — and every
+# request on the site's log, the journal can name. The diff is kept as its own artifact, and it must
+# be empty. The site's final log is kept beside it, so the two receipts travel together.
+node "$(dirname "$0")/reconcile.ts" "$RESULTS/matrix.json" "$world" "$RESULTS/$TEST-reconcile.json" || true
+check "what the journal says left, and what the site says arrived, are the same list" true "$(jq -r .match "$RESULTS/$TEST-reconcile.json")"
+cp "$world" "$RESULTS/$TEST-world.jsonl"
 finish
