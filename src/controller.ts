@@ -128,7 +128,7 @@ export class Controller {
     if (options.as === undefined) {
       await this.#gateway.run({ do: "begin", machine: made.id });
       const running = await machine.until(made, "running");
-      await this.#prepare(made.id, guest, false);
+      await this.#prepare(made.id, guest);
       await this.#storeOnce(made.id);
       return running;
     }
@@ -138,7 +138,7 @@ export class Controller {
     let naming = false;
     try {
       const running = await machine.until(made, "running");
-      await this.#prepare(made.id, guest, true);
+      await this.#prepare(made.id, guest, options.as);
       await this.#storeOnce(made.id);
       naming = true;
       await this.#gateway.run({ do: "begin", machine: made.id, name: options.as });
@@ -158,7 +158,8 @@ export class Controller {
    *  trust it under those names. The machine's own command has started by now: it finds the names a moment later.
    *  When a route names a guess, the names lead to the relay instead, which asks the gateway for the programs. In a group
    *  so do the names of the other machines, and the relay takes what they say to this one. */
-  async #prepare(id: Machine["id"], { address, sites, atOnce = [], ca, cut, relay: given, group = [] }: Guest, inGroup: boolean): Promise<void> {
+  async #prepare(id: Machine["id"], { address, sites, atOnce = [], ca, cut, relay: given, group = [], journal }: Guest, as?: string): Promise<void> {
+    const inGroup = as !== undefined;
     const relay = inGroup || !given?.onlyInGroup ? given : undefined;
     const { fs } = this.#client.machine;
     const root = { user: "root" };
@@ -198,7 +199,10 @@ export class Controller {
     for (const path of bundles) await add(path, ca);
     const names = [...sites.filter((site) => !atOnce.includes(site)), ...(inGroup ? group : [])];
     await add("/etc/hosts", `127.0.0.2 ${names.join(" ")}\n${atOnce.length ? `${address} ${atOnce.join(" ")}\n` : ""}`);
-    if (!(await this.#ran(id, ["sh", "-c", `nohup python3 ${RELAY} ${address}${inGroup ? ` --group=${group.join(",")}` : ""} >>/tmp/undo-relay.log 2>&1 &`]))) {
+    // The relay is told its own name in the group, so that what it says of itself to the journal is the same claim
+    // the gateway took at `begin`, and where the journal is, when there is one (docs/19).
+    const told = `${inGroup ? ` --group=${group.join(",")}${as ? ` --as=${as}` : ""}` : ""}${journal ? ` --journal=${journal}` : ""}`;
+    if (!(await this.#ran(id, ["sh", "-c", `nohup python3 ${RELAY} ${address}${told} >>/tmp/undo-relay.log 2>&1 &`]))) {
       throw new Error(`machine ${id} did not start the relay`);
     }
   }

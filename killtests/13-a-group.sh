@@ -8,7 +8,8 @@
 #
 # A person says yes to the whole group with one line. The gateway is killed while its payments go out, and again when the bank
 # has said no. Three machines go back by themselves, each to just before it could have heard, and the same processes go on with
-# the truth. The fourth never stops.
+# the truth. The fourth never stops. The journal (src/journal.ts), a second host service beside the gateway, is read at the
+# end: from it alone, without the ledger, the same machines must be the ones that could have heard (docs/19).
 #
 # The judge: the shop, the warehouse and the bookkeeper run on this server too, plainly, where everybody waits for the true answers.
 # In the end the three remember the same in both, and the bank and the courier have written down the same. Only the ids of the
@@ -85,6 +86,28 @@ for name in "${names[@]}"; do check "in $name it is the same process" "${born[$n
 check "each of the three went back once, and the counter never" "1 1 1, then 0 0 0, and 0" \
     "$(undone "${first[shop]}") $(undone "${first[warehouse]}") $(undone "${first[books]}"), then $(undone "${now[shop]}") $(undone "${now[warehouse]}") $(undone "${now[books]}"), and $(undone "${first[counter]}")"
 check "no parcel has left for order 2, or for what came after it" '[1]' "$(jq -cs '[.[].order]' "$bank.parcels")"
+
+say "the journal, the second book, says the same"
+# The journal (src/journal.ts) is a host service of its own, beside the gateway: what its machines told it is on the
+# worker's disk, outside every machine, and no rewind of a machine takes it back. From it alone, without the ledger,
+# the same question that the rewind answers: who could have heard of the shop since it began its orders? The counter
+# talked to the warehouse before that, and is not among them; the three that went back are.
+# The journal's file is on the worker, where the worker gives the service room: its address is read over HTTP, which
+# this server reaches, as up.sh proved. What was said on the way is in the journal's log.
+curl -s -m 10 "http://${JOURNAL_ADDRESS:-10.64.255.202}/contacts" >"$RESULTS/contacts.jsonl" 2>/dev/null || true
+# What the second book has, and what was said on the way to it: the journal's own log, and a relay's. A line that is
+# missing is silence, so before the checks are read, the silence is made loud.
+sudo cat /var/lib/virtax/services/host/undo-journal/log 2>/dev/null | tail -n 10 || true
+inside "${now[shop]}" 'tail -n 5 /tmp/undo-relay.log' 2>/dev/null || true
+journal() { node "$(dirname "$0")/contact-journal.ts" "$1" "$RESULTS/contacts.jsonl" "${@:2}"; }
+heard_of=$(journal heard "${host[shop]}" "$began" "${first[shop]},${first[warehouse]},${first[books]},${first[counter]}")
+check "from the journal alone: who could have heard of the shop since the orders began" \
+    "$(printf '%s\n' "${host[shop]}" "${host[warehouse]}" "${host[books]}" | sort | tr '\n' ' ' | sed 's/ $//')" "$heard_of"
+check "the journal says nothing of the counter, whose talk with the warehouse was before that" "0" \
+    "$(printf '%s\n' "$heard_of" | grep -c "${host[counter]}" || true)"
+check "the platform knew the machine that journalled as the shop: it is the one that went back" "${first[shop]}" \
+    "$(journal machines-of "${host[shop]}" | grep -o "${first[shop]}" | head -n 1)"
+
 hold
 
 say "a person looks again, and says yes to the rest"

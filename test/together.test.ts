@@ -425,7 +425,10 @@ test("a person sees what the whole group asks for and waits for, and says yes to
   assert.equal(out.trimEnd().split("\n").at(-1), yes);
   const { machines, back } = JSON.parse((await undo("review", "--group", "--json")).out) as { machines: { name: string; manifest: string; waits: unknown }[]; back: number };
   assert.equal(back, 0);
-  assert.deepEqual(machines.map(({ name, manifest }) => [name, manifest]), [[FRONT, pay], [WAREHOUSE, parcel], [BOOKS, "nothing"], [COUNTER, "nothing"]]);
+  // The four were started at once, so the order that they got their names in is a race; what each is asked for is not.
+  const byName = (one: [string, string], other: [string, string]): number => (one[0] < other[0] ? -1 : one[0] > other[0] ? 1 : 0);
+  assert.deepEqual(machines.map(({ name, manifest }) => [name, manifest] as [string, string]).sort(byName),
+    ([[FRONT, pay], [WAREHOUSE, parcel], [BOOKS, "nothing"], [COUNTER, "nothing"]] as [string, string][]).sort(byName));
 
   // Yes to the parcel alone: it waits, and that is said.
   const single = await undo("review", checkpoint);
