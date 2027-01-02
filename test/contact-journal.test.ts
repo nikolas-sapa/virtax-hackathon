@@ -131,6 +131,14 @@ test("from the journal alone: who could have heard of what a machine knew, and w
     "and a contact is read both ways: what the warehouse answered, the shop could hear");
   assert.deepEqual(heard(100, [...contacts, contact("counter", "warehouse", 900)]), ["books", "counter", "shop", "warehouse"],
     "but had the counter gone back to the warehouse after, the journal would have it among them");
+  // A busy machine speaks late: the journal heard of the counter's early word after the orders began. The contact
+  // was made before, and that is the time the derivation reads — the machine said when it was.
+  const late = { ...contact("counter", "warehouse", 90), at: 900, said: 90 };
+  assert.deepEqual([...heardSince([contact("shop", "warehouse", 150), late], "shop", 100).keys()].sort(), ["shop", "warehouse"],
+    "a report that arrived late is read at the time of the contact, not of the report");
+  assert.deepEqual([...heardSince([{ ...contact("counter", "warehouse", 900), at: 900 }, contact("shop", "warehouse", 150)], "shop", 100).keys()].sort(),
+    ["counter", "shop", "warehouse"],
+    "and one whose time was not said is read at the time the journal heard of it");
   assert.deepEqual([...heardSince([], "shop", 0).keys()], ["shop"], "and a journal with nothing in it says nothing");
 });
 

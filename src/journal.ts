@@ -23,13 +23,16 @@ import { dirname, join } from "node:path";
 import { hostServiceRuntime } from "virtax";
 
 /** One contact, as the journal keeps it: the machine that called (as the platform says it is), the name it gave
- *  itself, the name it called, the key of that call, and when the journal heard of it, in its own milliseconds. */
+ *  itself, the name it called, the key of that call, when the journal heard of it in its own milliseconds, and,
+ *  when the machine said so, when the contact was made — for a busy machine speaks late, and the two are not the
+ *  same moment. The derivation reads the contact's time, and the journal's own stamp stays for the order it heard. */
 export interface Contact {
   readonly machine: string;
   readonly as: string;
   readonly to: string;
   readonly key: string;
   readonly at: number;
+  readonly said?: number;
 }
 
 const same = (one: Contact, other: Contact): boolean =>
@@ -72,7 +75,8 @@ export function journalDoor(whoIs: (address: string) => Promise<string | undefin
       console.error(`the journal refused a call from ${request.socket.remoteAddress}: the platform does not know that address as a machine`);
       return reply(response, 403, { error: "not-a-machine", message: "only a machine of this worker journals here" });
     }
-    const contact: Contact = { machine, as: said.as, to: said.to, key: said.key, at: Date.now() };
+    const when = typeof said.said === "number" && said.said > 0 && said.said <= Date.now() + 1000 ? said.said : undefined;
+    const contact: Contact = { machine, as: said.as, to: said.to, key: said.key, at: Date.now(), ...(when === undefined ? {} : { said: when }) };
     if (!readContacts(file).some((kept) => same(kept, contact))) {
       keep(contact);
       console.error(`the journal heard of a contact: ${JSON.stringify(contact)}`);
@@ -83,20 +87,22 @@ export function journalDoor(whoIs: (address: string) => Promise<string | undefin
 
 /** From the journal alone: when each machine could first have heard of what `seed` knew at `since`, by the names
  *  that it saw talk. A contact carries what its caller knew when it was made, and what the other answered with
- *  when it answered, so it is read both ways. A contact from before `since` is not read at all: the journal keeps
- *  every run's contacts, and what was said before `seed` knew this has no part in it. What the journal has no
- *  word of — a call whose telling of it never arrived — it cannot speak of: this is the second book's answer,
+ *  when it answered, so it is read both ways, at the time the contact was made — what the machine said of it, or,
+ *  where it said nothing, when the journal heard. A contact from before `since` is not read at all: the journal
+ *  keeps every run's contacts, and what was said before `seed` knew this has no part in it. What the journal has
+ *  no word of — a call whose telling of it never arrived — it cannot speak of: this is the second book's answer,
  *  no more, and docs/19 says what that is worth. */
 export function heardSince(contacts: readonly Contact[], seed: string, since: number): Map<string, number> {
   const when = new Map<string, number>([[seed, since]]);
   for (let changed = true; changed; ) {
     changed = false;
-    for (const { as, to, at } of contacts) {
-      if (at < since) continue;
+    for (const { as, to, at, said } of contacts) {
+      const whenMade = said ?? at;
+      if (whenMade < since) continue;
       for (const [from, other] of [[as, to], [to, as]] as const) {
         const known = when.get(from);
         if (known === undefined) continue;
-        const reaches = Math.max(known, at);
+        const reaches = Math.max(known, whenMade);
         const had = when.get(other);
         if (had === undefined || reaches < had) {
           when.set(other, reaches);

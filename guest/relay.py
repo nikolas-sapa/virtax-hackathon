@@ -213,6 +213,7 @@ class Relay(http.server.BaseHTTPRequestHandler):
         try:
             while not gone.is_set():
                 try:
+                    before = time.time()  # when the contact was made, which the journal is told with the word
                     asked = Ask(name, trust)
                     asked.request("POST", self.path, body=body, headers=own)
                     came = asked.getresponse()
@@ -228,7 +229,7 @@ class Relay(http.server.BaseHTTPRequestHandler):
                     continue
                 if status != 202:
                     return (status, PLAIN, text), time.monotonic()
-                journal(name, key)
+                journal(name, key, round(before * 1000))
                 while not gone.is_set():
                     if call.answered.wait(0.5):
                         return call.answer, call.came_at
@@ -260,12 +261,13 @@ class Relay(http.server.BaseHTTPRequestHandler):
         pass
 
 
-def journal(to: str, key: str) -> None:
+def journal(to: str, key: str, said: int) -> None:
     """Tells the journal, a host service outside every machine, that this machine is talking to `to` (docs/19). It is
-    told once for a call, after the gateway has taken it: what never reached the gateway is nobody's contact. It is
-    told and forgotten, in a thread of its own: a journal that could hold a call up, or change what a program hears,
-    would be part of the story it is meant to check. So a call that fails is said here, in this log, and nothing more:
-    the line is lost, and the journal's readers are the ones who miss it."""
+    told once for a call, after the gateway has taken it: what never reached the gateway is nobody's contact. With the
+    word it says when the contact was made, for its own stamp is when the journal heard, and a busy machine may speak
+    late. It is told and forgotten, in a thread of its own: a journal that could hold a call up, or change what a
+    program hears, would be part of the story it is meant to check. So a call that fails is said here, in this log,
+    and nothing more: the line is lost, and the journal's readers are the ones who miss it."""
     if JOURNAL is None:
         return
     host, _, port = JOURNAL.rpartition(":")
@@ -273,12 +275,12 @@ def journal(to: str, key: str) -> None:
         try:
             connection = http.client.HTTPConnection(host, int(port), timeout=2)
             try:
-                connection.request("POST", "/contacts", body=json.dumps({"as": ME, "to": to, "key": key}),
+                connection.request("POST", "/contacts", body=json.dumps({"as": ME, "to": to, "key": key, "said": said}),
                                    headers={"Content-Type": "application/json"})
-                said = connection.getresponse()
-                said.read()
-                if said.status != 202:
-                    print(f"the journal refused the word about {to}: {said.status} {said.read()[:200]!r}", file=sys.stderr, flush=True)
+                came = connection.getresponse()
+                came.read()
+                if came.status != 202:
+                    print(f"the journal refused the word about {to}: {came.status} {came.read()[:200]!r}", file=sys.stderr, flush=True)
             finally:
                 connection.close()
         except (OSError, ValueError) as error:
