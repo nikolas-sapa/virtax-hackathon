@@ -6,7 +6,7 @@
 # shellcheck shell=bash
 unset ROUTES SITES VARIABLES GROUP CLOCK
 case "$1" in
-    06-guess)
+    06-guess | 20-capture-restore)
         export SITES="api.payments.example"
         export ROUTES='{ "api.payments.example" = { url = "http://127.0.0.1:9300", guess = "{\"status\":\"paid\"}" } }' ;;
     09-declined)
